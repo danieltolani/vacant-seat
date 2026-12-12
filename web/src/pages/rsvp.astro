@@ -42,17 +42,16 @@ const seats = [
     <div class="shade" aria-hidden="true"></div>
 
     <div class="stack">
-    <!-- Sticky note: the reservation roll. Its top sits on the chair seat (drives the chair), it only overlaps the card's
-         banner a little, and its bottom-right corner flaps like a page being turned. The visitor's nickname is written
-         into the next free number as they type. -->
+    <!-- Two sticky notes: the reservation roll, 1–5 and 6–10. The wrapper's top sits on the chair seat (drives the chair)
+         and the notes overlap the card's banner a little. The visitor's nickname is written into the next free number. -->
     <div class="sticky">
-      <span class="tape" aria-hidden="true"></span>
-      <div class="paper">
-        <ol class="roll" aria-label="Reservations">
-          {Array.from({ length: 10 }, (_, i) => <li><span class="n">{i + 1}.</span><span class="who"></span></li>)}
-        </ol>
-      </div>
-      <span class="fold" aria-hidden="true"></span>
+      {[0, 5].map((start) => (
+        <div class="note">
+          <ol class="roll" start={start + 1} aria-label={`Reservations ${start + 1} to ${start + 5}`}>
+            {Array.from({ length: 5 }, (_, i) => <li><span class="n">{start + i + 1}.</span><span class="who"></span></li>)}
+          </ol>
+        </div>
+      ))}
     </div>
 
     <main class="card">
@@ -272,38 +271,30 @@ const seats = [
   }
 
   .stack { position: relative; z-index: 1; flex: none; width: 100%; transform-origin: 50% -116px; }   /* scales from the note top, so the seat strip stays put */
-  /* sticky note: centred; its top sits on the chair seat and its bottom overlaps the card's banner by ~12 px */
-  @property --curl { syntax: '<length>'; inherits: true; initial-value: 12px; }
+  /* two square sticky notes side by side (reference: classic yellow Post-it — adhesive band along the top, bottom edge
+     lifting off with a soft shadow). The wrapper's top sits on the chair seat; the notes overlap the banner by ~12 px. */
   .sticky {
-    --curl: 12px;
-    position: absolute; z-index: 3; top: -116px; left: 50%; width: 100px; height: 128px; transform: translateX(-50%) rotate(-2deg);
-    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .16)) drop-shadow(0 6px 8px rgba(0, 0, 0, .1));
-    animation: flap 5.2s cubic-bezier(.45, 0, .55, 1) infinite;
+    position: absolute; z-index: 3; top: -116px; left: 50%; height: 128px; transform: translateX(-50%);
+    display: flex; gap: 10px; align-items: flex-end;
   }
-  .sticky .paper {
-    position: absolute; inset: 0; background: #fbf8f0; padding: 13px 9px 8px 10px; box-sizing: border-box;
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--curl)), calc(100% - var(--curl)) 100%, 0 100%);
+  .note {
+    position: relative; width: 124px; height: 124px; box-sizing: border-box; padding: 24px 10px 8px 10px;
+    background: linear-gradient(180deg, #f7e98f 0%, #f5e37e 14%, #f3df74 15.5%, #f6e384 60%, #f2dc72 100%);
+    box-shadow: 0 1px 1px rgba(0, 0, 0, .08);
   }
-  /* the turned-up corner: the corner reflected over the crease, shaded darker toward the fold */
-  .sticky .fold {
-    position: absolute; right: 0; bottom: 0; width: var(--curl); height: var(--curl);
-    background: linear-gradient(135deg, #f4efe2 0%, #e6dfcd 48%, #cfc6b1 50%, #cfc6b1 52%, transparent 52%);
-    clip-path: polygon(0 0, 100% 0, 0 100%);
-    filter: drop-shadow(-1px -1px 1px rgba(0, 0, 0, .12));
+  .note::before {   /* adhesive band: a slightly glossier strip with a faint edge line */
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 15%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .06)); border-bottom: 1px solid rgba(190, 160, 40, .14);
   }
-  @keyframes flap {
-    0%, 100% { --curl: 9px; }
-    18% { --curl: 22px; }
-    30% { --curl: 14px; }
-    42% { --curl: 19px; }
-    65% { --curl: 8px; }
-    80% { --curl: 12px; }
+  .note::after {    /* the bottom edge lifting off the page */
+    content: ''; position: absolute; z-index: -1; left: 6%; right: 6%; bottom: 2px; height: 14px;
+    box-shadow: 0 7px 9px rgba(0, 0, 0, .28); border-radius: 50%;
   }
-  @media (prefers-reduced-motion: reduce) { .sticky { animation: none; --curl: 14px; } }
-  .sticky .tape { position: absolute; z-index: 1; top: -6px; left: 50%; width: 38px; height: 12px; transform: translateX(-50%) rotate(3deg); background: rgba(235, 230, 214, .85); }
-  .roll { list-style: none; margin: 0; padding: 0; font-family: 'Nanum Pen Script', cursive; font-size: 14px; line-height: 10.6px; color: #F72F2F; }
-  .roll li { display: flex; gap: 3px; height: 10.6px; white-space: nowrap; }
-  .roll .n { flex: none; width: 12px; text-align: right; opacity: .75; }
+  .note:nth-child(1) { transform: rotate(-2.5deg); }
+  .note:nth-child(2) { transform: rotate(1.8deg) translateY(-3px); }
+  .roll { list-style: none; margin: 0; padding: 0; font-family: 'Nanum Pen Script', cursive; font-size: 21px; line-height: 18.4px; color: #F72F2F; }
+  .roll li { display: flex; gap: 4px; height: 18.4px; white-space: nowrap; }
+  .roll .n { flex: none; width: 18px; text-align: right; opacity: .75; }
   .roll .who { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .roll .who.me { color: #1d1d1d; }
 
