@@ -1,0 +1,17 @@
+---
+// Diagonal hatch from VACANT-SEAT (e.g. 1746:1628): 103 vertical lines, 4 px apart, stroke #008E9B (drawn 2 px to match how Figma renders it),
+// in a 408 × 217 frame rotated 20°. (Figma's dash 2 4 6 8 left off: in Figma it barely shows and in the browser it made bands.) Built as SVG because Figma's export is 4 MB.
+const xs = Array.from({ length: 103 }, (_, i) => i * 4);
+---
+<span class="hatch" aria-hidden="true">
+  <svg width="412" height="217" viewBox="0 0 412 217" fill="none" xmlns="http://www.w3.org/2000/svg">
+    {xs.map((x) => <line x1={x + 2} y1="0" x2={x + 2} y2="217" stroke="#008E9B" stroke-width="2" />)}
+  </svg>
+</span>
+<style>
+  .hatch {
+    position: absolute; left: 50%; top: 50%; width: 457.613px; height: 343.458px;
+    transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; pointer-events: none;
+  }
+  .hatch svg { flex: none; transform: rotate(20deg); display: block; }
+</style>

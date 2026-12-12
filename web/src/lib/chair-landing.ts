@@ -53,7 +53,7 @@ function sample(keys: Key[], f: number) {
 }
 
 /** Lowest points of the four legs, in the chair's own (unscaled) space. Front pair = the wider pair. */
-function legTips(chair: THREE.Object3D) {
+export function legTips(chair: THREE.Object3D) {
   chair.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(chair.matrixWorld).invert();
   const pts: THREE.Vector3[] = [];

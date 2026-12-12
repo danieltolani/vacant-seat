@@ -1,6 +1,8 @@
 # --- RAS repo: code + scripts on GitHub; heavy media lives in the cloud folder ---
 # Big binaries (synced via cloud folder, not git)
 Assets/
+# site source assets: case-insensitive Macs matched them to Assets/ above
+!web/src/assets/
 blender/*.blend
 blender/*.blend[0-9]*
 blender/renders/

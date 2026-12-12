@@ -1,0 +1,33 @@
+---
+// "Vector 266" from VACANT-SEAT 1746:1743: a 3 px HARDBOILED brush stroke along a 15-point zigzag.
+// Trim: the brushed outline (exported SVG) is shown through a mask, and the mask is the
+// zigzag centre line trimmed with stroke-dasharray/offset, so the brush trims along its path like in Figma.
+import raw from '../assets/rsvp-scribble.svg?raw';
+const brush = raw.match(/ d="([^"]+)"/)?.[1] ?? '';
+const id = 'scribble-draw';
+// centre line from Figma vectorPaths, shifted by the export's stroke bleed (0.652, 0.764)
+const centre = 'M 1.341 10.132 L 12.516 1.639 L 0 16.092 L 20.860 0.745 L 1.341 26.373 L 29.949 1.639 L 9.387 30.694 L 40.230 2.533 L 23.393 30.694 L 55.876 0.745 L 34.717 30.694 L 67.349 0 L 46.637 29.800 L 75.842 3.427 L 59.005 27.267';
+---
+<svg class="scribble" width="78" height="33" viewBox="0 0 78 33" fill="none" aria-hidden="true">
+  <defs>
+    <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="78" height="33">
+      <path class="draw" d={centre} transform="translate(0.652 0.764)" pathLength="1" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+    </mask>
+  </defs>
+  <path d={brush} fill="#FF450C" mask={`url(#${id})`} />
+</svg>
+<style>
+  /* Visible from the start and held 10 s, then trim start (erases from its first point) and trim end (draws back on).
+     One dash of the full length plus an equal gap: dashoffset 0 → -1 trims the start away,
+     -1 → -2 brings the end back in. Each trim takes 1.91 s like Figma's (95.683 % of 2 s), linear.
+     14 s loop: 0–10 s hold · 10–11.91 s trim out · 12–13.91 s redraw. */
+  .draw { stroke-dasharray: 1 1; stroke-dashoffset: 0; animation: scribble-trim 14s linear infinite; }
+  @keyframes scribble-trim {
+    0%, 71.43% { stroke-dashoffset: 0; }    /* hold 10 s */
+    85.07%     { stroke-dashoffset: -1; }   /* trim start: gone */
+    85.71%     { stroke-dashoffset: -1; }
+    99.36%     { stroke-dashoffset: -2; }   /* trim end: fully drawn again */
+    100%       { stroke-dashoffset: -2; }
+  }
+  @media (prefers-reduced-motion: reduce) { .draw { animation: none; } }
+</style>

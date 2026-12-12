@@ -1,0 +1,299 @@
+---
+// RSVP — mobile first. Front/modal from VACANT-SEAT 2008:2151 (frame 2008:1971, 440 × 956); background still from 1746:1624.
+import '../styles/global.css';
+import HatchFill from '../components/HatchFill.astro';
+import SeatScene from '../components/SeatScene.astro';
+import RsvpScribble from '../components/RsvpScribble.astro';
+const seats = [
+  { id: 'a', label: 'Seat A', left: 2, open: true },
+  { id: 'b', label: 'Seat B', open: false },
+  { id: 'c', label: 'Seat C', open: false },
+  { id: 'd', label: 'Seat D', open: false },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>RSVP · Reserve a seat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet" />
+  </head>
+  <body class="rsvp">
+    <!-- Background: the home page's chair + grass (SeatScene "home" preset), re-framed for the phone:
+         chair high in the frame and turned to face us, grass patch grown so it runs to the bottom of the screen. -->
+    <SeatScene preset="home" fullscreen overrides={{
+      patchReach: 2.3,                                   // home 1.465: grass edge pushed out so it fills to the bottom of a phone
+      blades: { desktop: 420_000, touch: 220_000 },      // ~ the home density over the bigger patch
+      chair: { scale: 1.25, x: 0, z: -0.145, turn: -10, style: 'newsprint', landing: true, stack: 3, stackArtOnly: true }, // home -28: turned to face us
+      fit: { width: 1, pad: 0.4, minHeight: 3.6, lift: 0.46, height: 1.9, mobile: { zoom: 1.2, shift: 0.108 },             // home's camera and zoom, so the grass reads exactly like home
+        anchor: { selector: '.sticky', seat: 0.47, front: 0.3, dy: 10, zoom: 1, mobileZoom: 1.2 } }, // the sticky note drives where the chair sits (phone + desktop): its top edge sits on the seat front face (notes 2021:2379)
+    }} />
+
+    <!-- Progressive blur between the scene and the foreground: sharp near the top (chair), heaviest at the bottom.
+         Stacked backdrop-blur layers, each faded in a little lower and blurring harder than the last. -->
+    <div class="pblur" aria-hidden="true">{[0.5, 1, 2, 4, 8, 8].map((b, i) => <i style={`--b:${b}px;--s:${20 + i * 12}%`}></i>)}</div>
+
+    <!-- Dark gradient from the bottom (Figma 2008:1976) so the foreground reads over the grass -->
+    <div class="shade" aria-hidden="true"></div>
+
+    <div class="stack">
+    <!-- Sticky note: the reservation roll. Its top sits on the chair seat (drives the chair), it only overlaps the card's
+         banner a little, and its bottom-right corner flaps like a page being turned. The visitor's nickname is written
+         into the next free number as they type. -->
+    <div class="sticky">
+      <span class="tape" aria-hidden="true"></span>
+      <div class="paper">
+        <ol class="roll" aria-label="Reservations">
+          {Array.from({ length: 10 }, (_, i) => <li><span class="n">{i + 1}.</span><span class="who"></span></li>)}
+        </ol>
+      </div>
+      <span class="fold" aria-hidden="true"></span>
+    </div>
+
+    <main class="card">
+      <div class="banner"><HatchFill /><p>vacant seat exb</p></div>
+
+      <h1 class="title">rsvp<br />reserve a seat</h1>
+      <RsvpScribble />
+
+      <form class="form" method="post" novalidate>
+        <label class="field">
+          <span class="sr">Name</span>
+          <input name="name" type="text" autocomplete="nickname" placeholder="a nickname or anything" required />
+        </label>
+        <label class="field">
+          <span class="sr">Phone number</span>
+          <input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="Phone number" required />
+          <button type="button" class="aside" data-hint="phone">why we need this?</button>
+        </label>
+        <label class="field">
+          <span class="sr">Code</span>
+          <input name="otp" type="text" autocomplete="one-time-code" inputmode="numeric" placeholder="code" />
+          <button type="button" class="getcode" data-action="get-code">Get code</button>
+        </label>
+
+        <fieldset class="consent">
+          <legend>I understand and have read what this exhibition will require me to do</legend>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="consent" value="yes" required /><span class="dot" aria-hidden="true"></span>Yes, I do.</label>
+            <label class="choice"><input type="radio" name="consent" value="no" checked /><span class="dot" aria-hidden="true"></span><span>No, <button type="button" class="inline" data-hint="about">read about it.</button></span></label>
+          </div>
+        </fieldset>
+
+        <button class="submit" type="submit" disabled>reserve seat</button>
+      </form>
+    </main>
+
+    <ul class="seats" aria-label="Seats">
+      {seats.map((s) => (
+        <li class:list={['seat', { open: s.open }]}>
+          <span>{s.label}</span>
+          {s.open ? <span class="left">{s.left} left</span> : <img src="/img/rsvp/lock.svg" alt="locked" width="10.094" height="10.094" />}
+        </li>
+      ))}
+    </ul>
+
+    <p class="where">This event is happening in Abuja.<br />Please, register if you will be there.</p>
+    </div>
+  </body>
+</html>
+
+<script>
+  // Reservation roll on the sticky note. `taken` will come from the backend; the visitor's nickname
+  // is written live into the next free number as they type.
+  const taken: string[] = [];
+  const slots = [...document.querySelectorAll<HTMLElement>('.roll .who')];
+  taken.slice(0, slots.length).forEach((n, i) => (slots[i].textContent = n));
+  const mine = slots[taken.length];
+  const input = document.querySelector<HTMLInputElement>('.form input[name="name"]');
+  // "Reserve seat" stays off until they pick "Yes, I do." ("No, read about it." is selected by default).
+  const submit = document.querySelector<HTMLButtonElement>('.submit');
+  const consent = [...document.querySelectorAll<HTMLInputElement>('input[name="consent"]')];
+  const syncSubmit = () => { if (submit) submit.disabled = !consent.some((r) => r.checked && r.value === 'yes'); };
+  consent.forEach((r) => r.addEventListener('change', syncSubmit));
+  syncSubmit();
+
+  if (mine && input) {
+    mine.classList.add('me');
+    const write = () => (mine.textContent = input.value.trim());
+    input.addEventListener('input', write);
+    write();
+  }
+
+  // Never scroll: the page is locked to the screen. When the stack (note + card + seats + line) plus room for the
+  // chair is taller than the screen, scale the whole stack down from the note top. The chair re-anchors to the note.
+  const stack = document.querySelector<HTMLElement>('.stack');
+  const fitStack = () => {
+    if (!stack) return;
+    stack.style.transform = '';
+    const cs = getComputedStyle(document.body);
+    const top = parseFloat(cs.paddingTop) || 0, bottom = parseFloat(cs.paddingBottom) || 0;
+    const k = Math.min(1, (innerHeight - top - bottom) / stack.offsetHeight);
+    if (k < 1) stack.style.transform = `scale(${k})`;
+    dispatchEvent(new Event('scroll'));                               // SeatScene re-anchors the chair on this
+  };
+  fitStack();
+  addEventListener('resize', () => requestAnimationFrame(fitStack));
+  document.fonts?.ready.then(fitStack);
+</script>
+
+<style is:global>
+  @font-face {
+    font-family: 'PP Nikkei Journal';
+    src: url('/fonts/PPNikkeiJournal-Ultrabold.woff2') format('woff2'), url('/fonts/PPNikkeiJournal-Ultrabold.woff') format('woff');
+    font-weight: 800; font-style: normal; font-display: swap;
+  }
+  /* Bottom-anchored: the stack (note, card, seats, line) sits on the bottom with a min padding and grows upward;
+     the note + a bit of chair always fit; short screens scale the stack down instead of scrolling at the top for the chair. Only screens too short for that scroll. On a 956-tall
+     phone the card lands at y 193, as in the design. */
+  /* no rubber-band bounce: the card must not spring/drag over the fixed chair + grass when pulled past the top or bottom */
+  html:has(body.rsvp), body.rsvp { overscroll-behavior: none; }
+  html:has(body.rsvp) { overflow: hidden; height: 100%; }
+  body.rsvp {
+    background: #f2f2f0; position: relative; height: 100vh; height: 100dvh; box-sizing: border-box; overflow: hidden;
+    --seat: 50px;   /* how much of the chair seat shows above the sticky note: just a strip of the flat base */
+    display: flex; flex-direction: column; padding: calc(var(--seat) + 116px) 0 40px;   /* top-anchored: note top sits --seat below the screen top (116 = note overhang above the card) */
+  }
+</style>
+
+<style>
+  .rsvp { --ink: #212121; --cyan: #00eaff; --deep: #00221b; --display: 'PP Nikkei Journal', var(--font-display), sans-serif; --ui: 'Inter', var(--font-body); --pill: 'Gilmer', 'Inter', var(--font-body); }
+
+  .pblur { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  .pblur i {
+    position: absolute; inset: 0; backdrop-filter: blur(var(--b));
+    mask-image: linear-gradient(to bottom, transparent var(--s), #000 calc(var(--s) + 16%));
+    -webkit-mask-image: linear-gradient(to bottom, transparent var(--s), #000 calc(var(--s) + 16%));
+  }
+
+  /* Figma 2008:1976: bottom 292 of the 956 frame, black 68% at 24.3% up fading to clear at 88.6% up */
+  .shade {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 30.544vh; height: 30.544dvh; z-index: 0; pointer-events: none;
+    background: linear-gradient(to top, rgba(0, 0, 0, .678) 24.304%, rgba(0, 0, 0, 0) 88.585%);
+  }
+
+  .stack { position: relative; z-index: 1; flex: none; width: 100%; transform-origin: 50% -116px; }   /* scales from the note top, so the seat strip stays put */
+  /* sticky note: centred; its top sits on the chair seat and its bottom overlaps the card's banner by ~12 px */
+  @property --curl { syntax: '<length>'; inherits: true; initial-value: 12px; }
+  .sticky {
+    --curl: 12px;
+    position: absolute; z-index: 3; top: -116px; left: 50%; width: 100px; height: 128px; transform: translateX(-50%) rotate(-2deg);
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .16)) drop-shadow(0 6px 8px rgba(0, 0, 0, .1));
+    animation: flap 5.2s cubic-bezier(.45, 0, .55, 1) infinite;
+  }
+  .sticky .paper {
+    position: absolute; inset: 0; background: #fbf8f0; padding: 13px 9px 8px 10px; box-sizing: border-box;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--curl)), calc(100% - var(--curl)) 100%, 0 100%);
+  }
+  /* the turned-up corner: the corner reflected over the crease, shaded darker toward the fold */
+  .sticky .fold {
+    position: absolute; right: 0; bottom: 0; width: var(--curl); height: var(--curl);
+    background: linear-gradient(135deg, #f4efe2 0%, #e6dfcd 48%, #cfc6b1 50%, #cfc6b1 52%, transparent 52%);
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+    filter: drop-shadow(-1px -1px 1px rgba(0, 0, 0, .12));
+  }
+  @keyframes flap {
+    0%, 100% { --curl: 9px; }
+    18% { --curl: 22px; }
+    30% { --curl: 14px; }
+    42% { --curl: 19px; }
+    65% { --curl: 8px; }
+    80% { --curl: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .sticky { animation: none; --curl: 14px; } }
+  .sticky .tape { position: absolute; z-index: 1; top: -6px; left: 50%; width: 38px; height: 12px; transform: translateX(-50%) rotate(3deg); background: rgba(235, 230, 214, .85); }
+  .roll { list-style: none; margin: 0; padding: 0; font-family: 'Nanum Pen Script', cursive; font-size: 14px; line-height: 10.6px; color: #F72F2F; }
+  .roll li { display: flex; gap: 3px; height: 10.6px; white-space: nowrap; }
+  .roll .n { flex: none; width: 12px; text-align: right; opacity: .75; }
+  .roll .who { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .roll .who.me { color: #1d1d1d; }
+
+  .banner p, .title {
+    margin: 0; font-family: var(--display); font-weight: 800; color: var(--ink); text-transform: uppercase; text-align: center;
+    line-height: .831; text-box: trim-both cap alphabetic;
+  }
+
+  /* card 2008:1978 — 392 × 563 at top 193 */
+  .card {
+    position: relative; z-index: 1; margin: 0 auto; padding: 0; width: min(392px, calc(100% - 48px)); height: 517.02px;
+    background: #fff; border-radius: 10px; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center;
+  }
+
+  .banner { position: relative; width: 100%; height: 47.949px; background: var(--cyan); overflow: hidden; flex: none; }
+  .banner p {
+    position: absolute; left: 50%; top: calc(50% - 15.62px); transform: translateX(-50%);
+    font-size: 45.913px; letter-spacing: -.9183px; white-space: nowrap;
+  }
+
+  .title { margin-top: 35.75px; width: 219.507px; font-size: 31.622px; letter-spacing: -.6324px; }   /* top 83.7 of card · 80% of the design size (was 39.527px, 274.384 wide) */
+  .card :global(.scribble) { position: absolute; top: 81.73px; left: calc(50% - 3.75px); width: 62.01px; height: 25.66px; transform: translateX(-50%); }   /* Vector 266 box 75.842 × 30.694 at top 114.85, plus its stroke bleed */
+
+  /* title shrunk 20% → everything below moves up 19.7 px (card 563 → 543.3); "you will need to" removed → one line less, up another 26.3 px (card 517.02). Design: fields 2008:2085 at top 205.77, gap 13 · consent 2008:2105 at 382.3 · button 2008:2102 at 474.59 */
+  .form { position: absolute; top: 159.79px; left: 50%; transform: translateX(-50%); width: min(337px, calc(100% - 28px)); display: flex; flex-direction: column; gap: 13px; margin: 0; }
+  .field {
+    position: relative; display: flex; align-items: center; height: 40px; padding: 0 14px; gap: 8px;
+    background: #fff; border: 1px solid #0d0d0d; border-radius: 2px;
+  }
+  .field input {
+    flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: none; outline: none;
+    font: 500 12px/normal var(--ui); letter-spacing: .72px; text-transform: uppercase; color: #0d0d0d;
+  }
+  .field input::placeholder { color: #646464; opacity: 1; }
+  .field:focus-within { outline: 1px solid var(--cyan); outline-offset: 0; }   /* focused field: cyan rule outside the black border (2008:2086) */
+  .aside {
+    flex: none; border: 0; padding: 0; background: none; cursor: pointer; white-space: nowrap;
+    font: 500 12px/normal var(--ui); letter-spacing: .72px; text-transform: uppercase; color: #0d0d0d;
+    text-decoration: underline; text-underline-position: from-font;
+  }
+  .getcode {
+    flex: none; border: 0; cursor: pointer; padding: 2.882px 6px; border-radius: 4px; background: var(--cyan); color: var(--deep);
+    font: 700 11.527px/1.12 var(--pill); text-transform: uppercase; white-space: nowrap;
+  }
+
+  .consent { margin: 17.53px 0 0; padding: 0; border: 0; width: 276.293px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .consent legend {
+    padding: 0; margin: 0 0 14px; width: 275.824px; font: 500 12px/normal var(--ui); color: #0d0d0d;
+    text-box: trim-both cap alphabetic;
+  }
+  .choices { display: flex; align-items: center; justify-content: space-between; width: 276px; }
+  .choice { position: relative; display: flex; align-items: center; gap: 6px; cursor: pointer; font: 500 12px/normal var(--ui); color: #0d0d0d; white-space: nowrap; }
+  .choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .dot { position: relative; flex: none; width: 13px; height: 13px; border: 1.5px solid #000; border-radius: 50%; box-sizing: border-box; }   /* whole-pixel sizes (design 12.75 / 1.53 / 6.65) so the fill centres exactly */
+  .choice input:checked + .dot::after {
+    content: ''; position: absolute; inset: 2px;   /* 10 px inside the border − 2 × 2 = a 6 px dot, dead centre */
+    background: #000; border-radius: 50%;
+  }
+  .choice input:focus-visible + .dot { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .inline { border: 0; padding: 0; background: none; cursor: pointer; font: inherit; color: inherit; text-decoration: underline; text-underline-position: from-font; text-decoration-skip-ink: none; }
+
+  .submit {
+    margin-top: 26.6px; height: 40px; width: 100%; border: 0; border-radius: 2px; background: var(--deep); color: #fff; cursor: pointer;
+    font: 700 12px/normal var(--ui); letter-spacing: .72px; text-transform: uppercase;
+  }
+  .submit:hover:not(:disabled) { background: #003a2e; }
+  .submit { transition: background-color .2s, color .2s; }
+  .submit:disabled { background: #d9dcdb; color: #8a8f8d; cursor: not-allowed; }   /* off until "Yes, I do." is picked */
+
+  /* seat pills 2008:2115, 11 px under the card, gap 12 */
+  .seats { list-style: none; margin: 11px auto 0; padding: 0; display: flex; justify-content: center; align-items: center; gap: 12px; position: relative; z-index: 1; }
+  .seat {
+    display: flex; align-items: center; justify-content: center; gap: 4px; padding: 2.882px 6px; border-radius: 4px; border: 1px solid #fff;
+    font: 700 11.527px/1.12 var(--pill); text-transform: uppercase; white-space: nowrap; color: #fff;
+  }
+  .seat img { display: block; width: 10.094px; height: 10.094px; }
+  .seat.open { background: var(--cyan); border-color: transparent; color: var(--deep); gap: 9.606px; padding: 2.882px 3px 2.882px 6px; }
+  .seat .left { background: #000; color: #fff; border-radius: 3px; padding: 1px 4px; text-align: center; }
+
+  /* 2008:2129 — white, sits on the (coming) background */
+  .where {
+    position: relative; z-index: 1; margin: 38.8px auto 0; width: 240.781px; text-align: center;
+    font: 600 14px/normal var(--ui); color: #fff; text-box: trim-both cap alphabetic;
+  }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
