@@ -17,8 +17,8 @@ function paint(ctx: CanvasRenderingContext2D, i: number, name: string, font: str
   const r = rng(1000 + i * 97), c = SIZE / 2, R = SIZE * 0.47;
   ctx.clearRect(0, 0, SIZE, SIZE);
   ctx.save();
-  // out-of-round edge with a few chipped / torn bits (all the wear below is dialled to 64% of the first strong pass)
-  const chips = Array.from({ length: 3 }, () => ({ at: r() * Math.PI * 2, w: 0.12 + r() * 0.22, d: 0.026 + r() * 0.045 }));
+  // out-of-round edge with a few chipped / torn bits (all the wear below is dialled to 51% of the first strong pass)
+  const chips = Array.from({ length: 3 }, () => ({ at: r() * Math.PI * 2, w: 0.12 + r() * 0.22, d: 0.021 + r() * 0.036 }));
   ctx.beginPath();
   for (let a = 0; a <= 96; a++) {
     const t = (a / 96) * Math.PI * 2;
@@ -34,54 +34,54 @@ function paint(ctx: CanvasRenderingContext2D, i: number, name: string, font: str
   for (let b = 0; b < 2; b++) {
     const bx = c + (r() - 0.5) * R * 1.2, by = c + (r() - 0.5) * R * 1.2, br = R * (0.45 + r() * 0.4);
     const g = ctx.createRadialGradient(bx, by, 0, bx, by, br);
-    g.addColorStop(0, 'rgba(236,244,196,.19)'); g.addColorStop(1, 'rgba(240,248,190,0)');
+    g.addColorStop(0, 'rgba(236,244,196,.15)'); g.addColorStop(1, 'rgba(240,248,190,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, SIZE, SIZE);
   }
   // paper grain + speckles of grime
   const img = ctx.getImageData(0, 0, SIZE, SIZE), d = img.data;
   const cell: number[] = [];
-  for (let k = 0; k < (SIZE / 4) ** 2; k++) cell.push((r() - 0.5) * 30);
+  for (let k = 0; k < (SIZE / 4) ** 2; k++) cell.push((r() - 0.5) * 24);
   for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
-    const p = (y * SIZE + x) * 4, n = cell[(y >> 2) * (SIZE / 4) + (x >> 2)] + (r() - 0.5) * 11;
+    const p = (y * SIZE + x) * 4, n = cell[(y >> 2) * (SIZE / 4) + (x >> 2)] + (r() - 0.5) * 9;
     d[p] += n; d[p + 1] += n; d[p + 2] += n * 0.6;
   }
   ctx.putImageData(img, 0, 0);
-  for (let g = 0; g < 17; g++) {                  // specks of grime
-    ctx.fillStyle = `rgba(55,62,22,${0.16 + r() * 0.22})`;
+  for (let g = 0; g < 14; g++) {                  // specks of grime
+    ctx.fillStyle = `rgba(55,62,22,${0.13 + r() * 0.18})`;
     ctx.beginPath(); ctx.arc(c + (r() - 0.5) * R * 1.8, c + (r() - 0.5) * R * 1.8, 1.2 + r() * 2.8, 0, Math.PI * 2); ctx.fill();
   }
   // grubby, darker edge where hands and dirt catch it, then a pale worn rim
   const dirt = ctx.createRadialGradient(c, c, R * 0.7, c, c, R);
-  dirt.addColorStop(0, 'rgba(80,90,30,0)'); dirt.addColorStop(0.8, 'rgba(80,90,30,.11)'); dirt.addColorStop(1, 'rgba(80,90,30,.04)');
+  dirt.addColorStop(0, 'rgba(80,90,30,0)'); dirt.addColorStop(0.8, 'rgba(80,90,30,.09)'); dirt.addColorStop(1, 'rgba(80,90,30,.03)');
   ctx.fillStyle = dirt; ctx.fillRect(0, 0, SIZE, SIZE);
   const rim = ctx.createRadialGradient(c, c, R * 0.9, c, c, R);
-  rim.addColorStop(0, 'rgba(250,255,225,0)'); rim.addColorStop(1, 'rgba(250,255,225,.48)');
+  rim.addColorStop(0, 'rgba(250,255,225,0)'); rim.addColorStop(1, 'rgba(250,255,225,.38)');
   ctx.fillStyle = rim; ctx.fillRect(0, 0, SIZE, SIZE);
   // scratches: several pale scores, a few with a darker groove beside them
   ctx.lineCap = 'round';
   for (let s = 0; s < 5; s++) {
     const x = c + (r() - 0.5) * R * 1.5, y = c + (r() - 0.5) * R * 1.5, a = r() * Math.PI, l = R * (0.15 + r() * 0.6);
     const x0 = x - Math.cos(a) * l, y0 = y - Math.sin(a) * l, x1 = x + Math.cos(a) * l, y1 = y + Math.sin(a) * l;
-    ctx.lineWidth = 1.9 + r() * 2.6; ctx.strokeStyle = `rgba(252,253,235,${0.45 + r() * 0.19})`;
+    ctx.lineWidth = 1.5 + r() * 2.1; ctx.strokeStyle = `rgba(252,253,235,${0.36 + r() * 0.15})`;
     ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x + (r() - 0.5) * 10, y + (r() - 0.5) * 10, x1, y1); ctx.stroke();
-    if (r() < 0.5) { ctx.lineWidth = 1.3; ctx.strokeStyle = 'rgba(70,80,25,.29)'; ctx.beginPath(); ctx.moveTo(x0 + 2, y0 + 2); ctx.lineTo(x1 + 2, y1 + 2); ctx.stroke(); }
+    if (r() < 0.5) { ctx.lineWidth = 1.0; ctx.strokeStyle = 'rgba(70,80,25,.23)'; ctx.beginPath(); ctx.moveTo(x0 + 2, y0 + 2); ctx.lineTo(x1 + 2, y1 + 2); ctx.stroke(); }
   }
   // rubbed-off patches where the print has worn through to white paper
   for (let w = 0; w < 2; w++) {
     const px = c + (r() - 0.5) * R * 1.3, py = c + (r() - 0.5) * R * 1.3;
     for (let k = 0; k < 3; k++) {
-      const qx = px + (r() - 0.5) * R * 0.3, qy = py + (r() - 0.5) * R * 0.3, pr = R * (0.08 + r() * 0.09);
+      const qx = px + (r() - 0.5) * R * 0.3, qy = py + (r() - 0.5) * R * 0.3, pr = R * (0.064 + r() * 0.072);
       const rub = ctx.createRadialGradient(qx, qy, 0, qx, qy, pr);
-      rub.addColorStop(0, 'rgba(246,246,232,.61)'); rub.addColorStop(0.55, 'rgba(242,244,220,.48)'); rub.addColorStop(1, 'rgba(240,245,210,0)');
+      rub.addColorStop(0, 'rgba(246,246,232,.49)'); rub.addColorStop(0.55, 'rgba(242,244,220,.38)'); rub.addColorStop(1, 'rgba(240,245,210,0)');
       ctx.fillStyle = rub; ctx.fillRect(0, 0, SIZE, SIZE);
     }
   }
   // a crease across it
   if (r() < 0.7) {
     const a = r() * Math.PI, ox = c + (r() - 0.5) * R * 0.6, oy = c + (r() - 0.5) * R * 0.6;
-    ctx.lineWidth = 1.9; ctx.strokeStyle = 'rgba(60,70,20,.22)';
+    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(60,70,20,.18)';
     ctx.beginPath(); ctx.moveTo(ox - Math.cos(a) * R, oy - Math.sin(a) * R); ctx.lineTo(ox + Math.cos(a) * R, oy + Math.sin(a) * R); ctx.stroke();
-    ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,255,235,.35)';
+    ctx.lineWidth = 1.3; ctx.strokeStyle = 'rgba(255,255,235,.28)';
     ctx.beginPath(); ctx.moveTo(ox - Math.cos(a) * R + 1.5, oy - Math.sin(a) * R - 1.5); ctx.lineTo(ox + Math.cos(a) * R + 1.5, oy + Math.sin(a) * R - 1.5); ctx.stroke();
   }
   // the name, in marker, not quite level
