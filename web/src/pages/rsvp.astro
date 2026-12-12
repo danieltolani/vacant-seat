@@ -127,6 +127,7 @@ const seats = [
       if (!b) return;
       el.classList.toggle('open', b.open);
       el.classList.toggle('full', b.open && b.left <= 0);
+      el.classList.toggle('low', b.open && b.left > 0 && b.left <= 2);
       el.classList.toggle('picked', b.id === seatId);
       const left = el.querySelector('.left');
       if (left) left.textContent = b.left > 0 ? `${b.left} left` : 'full';
@@ -379,9 +380,10 @@ const seats = [
   .seat.open { cursor: pointer; opacity: .55; }
   .seat.open.picked { opacity: 1; }
   .seat.open.full { cursor: default; }
+  .seat.low .left { background: #ff450c; }   /* 2 or fewer places left */
   .seat.full .left { background: #aab5b0; }
   .seat.open { background: none; border-color: #fff; color: #fff; gap: 9.606px; padding: 2.882px 3px 2.882px 6px; }
-  .seat .left { background: #ff450c; color: #000; border-radius: 3px; padding: 1px 4px; text-align: center; }
+  .seat .left { background: #fff; color: #000; border-radius: 3px; padding: 1px 4px; text-align: center; }
 
   /* 2008:2129 — white, sits on the (coming) background */
   .where {
