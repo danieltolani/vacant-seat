@@ -5,7 +5,8 @@
 // Env vars (Vercel → Project → Settings → Environment Variables):
 //   RESEND_API_KEY     required — from resend.com → API Keys
 //   RESEND_FROM        optional — sender, default "Vacant Seat <seat@onevacantseat.com>" (domain must be verified in Resend)
-//   RESEND_SEGMENT_ID  optional — Resend segment that reservations are added to as contacts
+//   RSVP_NOTIFY_TO     optional — inbox that gets one email per reservation, default onevacantseat@gmail.com
+//   RESEND_SEGMENT_ID  optional — Resend segment that reservations are added to as contacts (needs a Full access key)
 
 const enc = new TextEncoder();
 export const CODE_TTL_MS = 15 * 60 * 1000;
