@@ -71,7 +71,7 @@ const seats = [
         </label>
         <label class="field">
           <span class="sr">Code</span>
-          <input name="otp" type="text" autocomplete="one-time-code" inputmode="numeric" placeholder="Code" />
+          <input name="otp" type="text" autocomplete="one-time-code" inputmode="numeric" placeholder="Code" disabled />
           <button type="button" class="getcode" data-action="get-code">Get code</button>
         </label>
 
@@ -197,7 +197,7 @@ const seats = [
     try {
       ({ token } = await post('/api/rsvp/code', { email })); sentTo = email.toLowerCase();
       say(`Code sent to ${email}. Check your inbox (and spam).`);
-      codeIn?.focus();
+      if (codeIn) { codeIn.disabled = false; codeIn.focus(); }   // code box opens once a code is on its way
       let s = 30;
       const tick = () => { if (s <= 0) { getCode.disabled = false; getCode.textContent = 'Resend'; return; } getCode.textContent = `Resend ${s--}s`; setTimeout(tick, 1000); };
       tick();
@@ -324,6 +324,9 @@ const seats = [
     font: 500 14px/normal var(--ui); letter-spacing: .2px; text-transform: none; color: #0d0d0d;   /* typed text as typed (email stays lower case); 14 px (design 12) so it reads on phones */
   }
   .field input::placeholder { color: #646464; opacity: 1; }
+  .field input:disabled { cursor: not-allowed; -webkit-text-fill-color: currentColor; }
+  .field input:disabled::placeholder { color: #b4b4b4; }   /* code box stays shut until "Get code" */
+  .field:has(input:disabled) { cursor: not-allowed; }
   .field:focus-within { outline: 1px solid var(--cyan); outline-offset: 0; }   /* focused field: cyan rule outside the black border (2008:2086) */
   .aside {
     flex: none; border: 0; padding: 0; background: none; cursor: pointer; white-space: nowrap;
