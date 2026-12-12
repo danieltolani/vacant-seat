@@ -1,0 +1,91 @@
+---
+// Seat admin: see who has reserved each seat and open the next one. Password = ADMIN_PASSWORD (Vercel env var).
+import '../styles/global.css';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>Seats admin · Vacant Seat</title>
+  </head>
+  <body class="admin">
+    <main>
+      <h1>Seats admin</h1>
+      <form class="login">
+        <input name="pass" type="password" placeholder="Admin password" autocomplete="current-password" required />
+        <button type="submit">Open</button>
+      </form>
+      <p class="msg" role="status"></p>
+      <section class="board" hidden></section>
+    </main>
+    <script>
+      const form = document.querySelector<HTMLFormElement>('.login')!;
+      const board = document.querySelector<HTMLElement>('.board')!;
+      const msg = document.querySelector<HTMLElement>('.msg')!;
+      let pass = sessionStorage.getItem('vs-admin') ?? '';
+      const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+      type Seat = { id: string; label: string; open: boolean; people: { name: string; email: string; at: string }[] };
+      const render = (seats: Seat[], cap: number) => {
+        board.hidden = false; form.hidden = true;
+        const nextClosed = seats.find((s) => !s.open);
+        board.innerHTML = seats.map((s) => `
+          <article class="${s.open ? 'open' : 'closed'}">
+            <header><h2>${s.label}</h2><span>${s.open ? `${s.people.length}/${cap}${s.people.length >= cap ? ' · full' : ''}` : 'locked'}</span></header>
+            ${s.open ? `<ol>${s.people.map((p) => `<li><b>${esc(p.name)}</b> <a href="mailto:${esc(p.email)}">${esc(p.email)}</a> <time>${esc(new Date(p.at.replace(' ', 'T')).toLocaleString('en-GB'))}</time></li>`).join('') || '<li class="none">No one yet</li>'}</ol>`
+              : s === nextClosed ? `<button data-open="${s.id}">Open ${s.label}</button>` : ''}
+          </article>`).join('') + `<p class="csv"><button data-csv>Download everyone (CSV)</button> <button data-refresh>Refresh</button></p>`;
+        (board as any)._seats = seats;
+      };
+      const api = async (method: string, body?: unknown) => {
+        const r = await fetch('/api/rsvp/admin', { method, headers: { 'x-admin-key': pass, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || 'Something went wrong.');
+        return j;
+      };
+      const load = async () => {
+        msg.textContent = 'Loading…';
+        try { const j = await api('GET'); sessionStorage.setItem('vs-admin', pass); render(j.seats, j.capacity); msg.textContent = ''; }
+        catch (e) { msg.textContent = (e as Error).message; form.hidden = false; board.hidden = true; }
+      };
+      form.addEventListener('submit', (e) => { e.preventDefault(); pass = (form.elements.namedItem('pass') as HTMLInputElement).value; load(); });
+      board.addEventListener('click', async (e) => {
+        const t = e.target as HTMLElement;
+        if (t.dataset.refresh !== undefined) return load();
+        if (t.dataset.open) {
+          if (!confirm(`Open ${t.dataset.open.toUpperCase()}? People will be able to reserve it straight away.`)) return;
+          msg.textContent = 'Opening…';
+          try { const j = await api('POST', { open: t.dataset.open }); render(j.seats, j.capacity); msg.textContent = ''; } catch (err) { msg.textContent = (err as Error).message; }
+        }
+        if (t.dataset.csv !== undefined) {
+          const seats: Seat[] = (board as any)._seats ?? [];
+          const rows = [['seat', 'position', 'nickname', 'email', 'reserved_at'], ...seats.flatMap((s) => s.people.map((p, i) => [s.label, String(i + 1), p.name, p.email, p.at]))];
+          const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+          const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: 'vacant-seat-rsvps.csv' });
+          a.click();
+        }
+      });
+      if (pass) load();
+    </script>
+  </body>
+</html>
+<style>
+  body.admin { margin: 0; background: #f2f2f0; color: #0d0d0d; font: 500 15px/1.4 Inter, system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 28px; margin: 0 0 20px; }
+  .login { display: flex; gap: 8px; }
+  input, button { font: inherit; padding: 10px 14px; border: 1px solid #0d0d0d; border-radius: 2px; background: #fff; }
+  button { background: #062e26; color: #fff; border-color: #062e26; cursor: pointer; }
+  .msg { min-height: 1.4em; color: #c62828; }
+  article { background: #fff; border: 1px solid #0d0d0d; border-radius: 2px; padding: 14px 16px; margin: 0 0 12px; }
+  article.closed { opacity: .65; }
+  article header { display: flex; justify-content: space-between; align-items: baseline; }
+  h2 { font-size: 18px; margin: 0; }
+  ol { margin: 10px 0 0; padding-left: 22px; }
+  li { margin: 4px 0; } li a { color: #0d0d0d; } li time { color: #646464; font-size: 13px; }
+  li.none { list-style: none; margin-left: -22px; color: #646464; }
+  article button { margin-top: 10px; }
+  .csv button + button { background: #fff; color: #0d0d0d; border-color: #0d0d0d; }
+</style>

@@ -10,7 +10,7 @@ if (process.env.VERCEL !== '1') {
   process.exit(0);
 }
 const pages = 'src/pages', parked = '.home-only-parked';
-const PUBLIC = ['index.astro', 'rsvp.astro'];
+const PUBLIC = ['index.astro', 'rsvp.astro', 'admin.astro'];
 mkdirSync(parked, { recursive: true });
 for (const name of readdirSync(pages)) {
   if (PUBLIC.includes(name)) continue;

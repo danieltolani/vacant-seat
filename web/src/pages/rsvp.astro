@@ -4,8 +4,9 @@ import '../styles/global.css';
 import HatchFill from '../components/HatchFill.astro';
 import SeatScene from '../components/SeatScene.astro';
 import RsvpScribble from '../components/RsvpScribble.astro';
+// Starting state only; the live board comes from /api/rsvp/seats (Resend segments) once the page loads.
 const seats = [
-  { id: 'a', label: 'Seat A', left: 2, open: true },
+  { id: 'a', label: 'Seat A', left: 10, open: true },
   { id: 'b', label: 'Seat B', open: false },
   { id: 'c', label: 'Seat C', open: false },
   { id: 'd', label: 'Seat D', open: false },
@@ -91,9 +92,10 @@ const seats = [
 
     <ul class="seats" aria-label="Seats">
       {seats.map((s) => (
-        <li class:list={['seat', { open: s.open }]}>
+        <li class:list={['seat', { open: s.open, picked: s.id === 'a' }]} data-seat={s.id}>
           <span>{s.label}</span>
-          {s.open ? <span class="left">{s.left} left</span> : <img src="/img/rsvp/lock.svg" alt="locked" width="10.094" height="10.094" />}
+          <span class="left">{s.left ?? 0} left</span>
+          <img src="/img/rsvp/lock.svg" alt="locked" width="10.094" height="10.094" />
         </li>
       ))}
     </ul>
@@ -104,13 +106,50 @@ const seats = [
 </html>
 
 <script>
-  // Reservation roll on the sticky note. `taken` will come from the backend; the visitor's nickname
-  // is written live into the next free number as they type.
-  const taken: string[] = [];
+  // Reservation roll on the sticky note: the nicknames already on the picked seat (from /api/rsvp/seats),
+  // and the visitor's nickname written live into the next free number as they type.
+  type SeatInfo = { id: string; label: string; open: boolean; left: number; names: string[] };
+  let board: SeatInfo[] = [], seatId = 'a', done = false;
   const slots = [...document.querySelectorAll<HTMLElement>('.roll .who')];
-  taken.slice(0, slots.length).forEach((n, i) => (slots[i].textContent = n));
-  const mine = slots[taken.length];
+  const pills = [...document.querySelectorAll<HTMLElement>('.seats .seat')];
   const input = document.querySelector<HTMLInputElement>('.form input[name="name"]');
+  const writeMine = () => {
+    const me = document.querySelector<HTMLElement>('.roll .who.me');
+    if (me && input && !done) me.textContent = input.value.trim();
+  };
+  const renderRoll = () => {
+    const taken = board.find((x) => x.id === seatId)?.names ?? [];
+    slots.forEach((el, i) => { el.classList.toggle('me', !done && i === taken.length); el.textContent = taken[i] ?? ''; });
+    writeMine();
+  };
+  const renderBoard = () => {
+    pills.forEach((el) => {
+      const b = board.find((x) => x.id === el.dataset.seat);
+      if (!b) return;
+      el.classList.toggle('open', b.open);
+      el.classList.toggle('full', b.open && b.left <= 0);
+      el.classList.toggle('picked', b.id === seatId);
+      const left = el.querySelector('.left');
+      if (left) left.textContent = b.left > 0 ? `${b.left} left` : 'full';
+    });
+    renderRoll();
+  };
+  pills.forEach((el) => el.addEventListener('click', () => {
+    const b = board.find((x) => x.id === el.dataset.seat);
+    if (!b?.open || b.left <= 0) return;
+    seatId = b.id; renderBoard();
+  }));
+  const loadBoard = async () => {
+    try {
+      const j = await (await fetch('/api/rsvp/seats')).json();
+      if (!Array.isArray(j.seats)) return;
+      board = j.seats;
+      const cur = board.find((x) => x.id === seatId);
+      if (!cur?.open || cur.left <= 0) seatId = (board.find((x) => x.open && x.left > 0) ?? board[0]).id;
+      renderBoard();
+    } catch {}
+  };
+  loadBoard();
   // "Reserve seat" stays off until they pick "Yes, I do." ("No, read about it." is selected by default).
   const submit = document.querySelector<HTMLButtonElement>('.submit');
   const consent = [...document.querySelectorAll<HTMLInputElement>('input[name="consent"]')];
@@ -155,18 +194,18 @@ const seats = [
     if (!/^\d{6}$/.test(code)) { say('Enter the 6-digit code from the email.', true); codeIn?.focus(); return; }
     submit.disabled = true; submit.textContent = 'reserving…';
     try {
-      await post('/api/rsvp/reserve', { name, email, code, token, consent: 'yes' });
+      await post('/api/rsvp/reserve', { name, email, code, token, consent: 'yes', seat: seatId });
       submit.textContent = 'seat reserved ✓'; say(`See you there, ${name}.`);
       form.querySelectorAll('input, button').forEach((el) => ((el as HTMLInputElement).disabled = true));
+      done = true;                                                          // their name stays on the roll as a real entry
+      const b = board.find((x) => x.id === seatId);
+      if (b && !b.names.includes(name)) { b.names.push(name); b.left = Math.max(0, b.left - 1); }
+      renderBoard();
     } catch (e) { say((e as Error).message, true); submit.textContent = 'reserve seat'; syncSubmit(); }
   });
 
-  if (mine && input) {
-    mine.classList.add('me');
-    const write = () => (mine.textContent = input.value.trim());
-    input.addEventListener('input', write);
-    write();
-  }
+  slots[0]?.classList.add('me');
+  input?.addEventListener('input', writeMine);
 
   // Never scroll: the page is locked to the screen. When the stack (note + card + seats + line) plus room for the
   // chair is taller than the screen, scale the whole stack down from the note top. The chair re-anchors to the note.
@@ -345,6 +384,11 @@ const seats = [
     font: 700 11.527px/1.12 var(--pill); text-transform: uppercase; white-space: nowrap; color: #aab5b0;   /* locked seats: grey */
   }
   .seat img { display: block; width: 10.094px; height: 10.094px; }
+  .seat:not(.open) .left, .seat.open img { display: none; }
+  .seat.open { cursor: pointer; opacity: .55; }
+  .seat.open.picked { opacity: 1; }
+  .seat.open.full { cursor: default; }
+  .seat.full .left { background: #aab5b0; }
   .seat.open { background: none; border-color: #fff; color: #fff; gap: 9.606px; padding: 2.882px 3px 2.882px 6px; }
   .seat .left { background: #ff450c; color: #000; border-radius: 3px; padding: 1px 4px; text-align: center; }
 
