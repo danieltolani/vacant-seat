@@ -29,7 +29,7 @@ const seats = [
     <SeatScene preset="home" fullscreen overrides={{
       patchReach: 2.3,                                   // home 1.465: grass edge pushed out so it fills to the bottom of a phone
       blades: { desktop: 420_000, touch: 220_000 },      // ~ the home density over the bigger patch
-      chair: { scale: 1.25, x: 0, z: -0.145, turn: -10, style: 'newsprint', landing: true, stack: 3, stackArtOnly: true }, // home -28: turned to face us
+      chair: { scale: 1.6, x: 0, z: -0.145, turn: -10, style: 'newsprint', landing: true, stack: 3, stackArtOnly: true }, // home -28: turned to face us · scale 1.6 (was 1.25) so the seat sits wider than the two sticky notes; grass + butterflies unchanged
       fit: { width: 1, pad: 0.4, minHeight: 3.6, lift: 0.46, height: 1.9, mobile: { zoom: 1.2, shift: 0.108 },             // home's camera and zoom, so the grass reads exactly like home
         anchor: { selector: '.sticky', seat: 0.47, front: 0.3, dy: 10, zoom: 1, mobileZoom: 1.2 } }, // the sticky note drives where the chair sits (phone + desktop): its top edge sits on the seat front face (notes 2021:2379)
     }} />
