@@ -15,7 +15,7 @@ const seats = [
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, interactive-widget=overlays-content" />   <!-- no iOS auto-zoom on input focus (fields are < 16px); keyboard overlays instead of resizing -->
     <link rel="icon" href="/favicon.svg" />
     <title>RSVP · Reserve a seat</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -132,12 +132,23 @@ const seats = [
     stack.style.transform = '';
     const cs = getComputedStyle(document.body);
     const top = parseFloat(cs.paddingTop) || 0, bottom = parseFloat(cs.paddingBottom) || 0;
-    const k = Math.min(1, (innerHeight - top - bottom) / stack.offsetHeight);
+    const k = Math.min(1, (appH - top - bottom) / stack.offsetHeight);
     if (k < 1) stack.style.transform = `scale(${k})`;
     dispatchEvent(new Event('scroll'));                               // SeatScene re-anchors the chair on this
   };
-  fitStack();
-  addEventListener('resize', () => requestAnimationFrame(fitStack));
+  // Keyboard-proof: the page height is frozen in --app-h. While someone is typing, the on-screen keyboard
+  // shrinks the viewport, but we keep the old height so nothing (stack, chair, grass, blur) rescales or jumps.
+  // It only updates when nobody is typing, or when the width changes (rotation / desktop window resize).
+  let appH = innerHeight, appW = innerWidth;
+  const typing = () => !!document.activeElement?.matches('input:not([type="radio"]), textarea');
+  const setAppH = () => {
+    if (innerWidth !== appW || !typing()) { appH = innerHeight; appW = innerWidth; }
+    document.documentElement.style.setProperty('--app-h', appH + 'px');
+  };
+  const refit = () => requestAnimationFrame(() => { setAppH(); fitStack(); });
+  setAppH(); fitStack();
+  addEventListener('resize', refit);
+  document.addEventListener('focusout', () => setTimeout(() => { if (!typing()) { refit(); scrollTo(0, 0); } }, 300));
   document.fonts?.ready.then(fitStack);
 </script>
 
@@ -153,8 +164,9 @@ const seats = [
   /* no rubber-band bounce: the card must not spring/drag over the fixed chair + grass when pulled past the top or bottom */
   html:has(body.rsvp), body.rsvp { overscroll-behavior: none; }
   html:has(body.rsvp) { overflow: hidden; height: 100%; }
+  body.rsvp .seat-scene.fullscreen { bottom: auto; height: var(--app-h, 100dvh); }   /* frozen with the page while the keyboard is up */
   body.rsvp {
-    background: #f2f2f0; position: relative; height: 100vh; height: 100dvh; box-sizing: border-box; overflow: hidden;
+    background: #f2f2f0; position: relative; height: 100vh; height: var(--app-h, 100dvh); box-sizing: border-box; overflow: hidden;
     --seat: 50px;   /* how much of the chair seat shows above the sticky note: just a strip of the flat base */
     display: flex; flex-direction: column; padding: calc(var(--seat) + 116px) 0 40px;   /* top-anchored: note top sits --seat below the screen top (116 = note overhang above the card) */
   }
@@ -163,7 +175,7 @@ const seats = [
 <style>
   .rsvp { --ink: #212121; --cyan: #00eaff; --deep: #00221b; --display: 'PP Nikkei Journal', var(--font-display), sans-serif; --ui: 'Inter', var(--font-body); --pill: 'Gilmer', 'Inter', var(--font-body); }
 
-  .pblur { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  .pblur { position: fixed; top: 0; left: 0; right: 0; height: var(--app-h, 100dvh); z-index: 0; pointer-events: none; }
   .pblur i {
     position: absolute; inset: 0; backdrop-filter: blur(var(--b));
     mask-image: linear-gradient(to bottom, transparent var(--s), #000 calc(var(--s) + 16%));
@@ -172,7 +184,7 @@ const seats = [
 
   /* Figma 2008:1976: bottom 292 of the 956 frame, black 68% at 24.3% up fading to clear at 88.6% up */
   .shade {
-    position: fixed; left: 0; right: 0; bottom: 0; height: 30.544vh; height: 30.544dvh; z-index: 0; pointer-events: none;
+    position: fixed; left: 0; right: 0; top: calc(var(--app-h, 100dvh) * .69456); height: calc(var(--app-h, 100dvh) * .30544); z-index: 0; pointer-events: none;
     background: linear-gradient(to top, rgba(0, 0, 0, .678) 24.304%, rgba(0, 0, 0, 0) 88.585%);
   }
 
