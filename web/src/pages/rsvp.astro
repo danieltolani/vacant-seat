@@ -253,7 +253,7 @@ const seats = [
   }
   .field input {
     flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: none; outline: none;
-    font: 500 12px/normal var(--ui); letter-spacing: .72px; text-transform: uppercase; color: #0d0d0d;
+    font: 500 14px/normal var(--ui); letter-spacing: .84px; text-transform: uppercase; color: #0d0d0d;   /* 14 px (design 12) so it reads on phones */
   }
   .field input::placeholder { color: #646464; opacity: 1; }
   .field:focus-within { outline: 1px solid var(--cyan); outline-offset: 0; }   /* focused field: cyan rule outside the black border (2008:2086) */
@@ -267,13 +267,13 @@ const seats = [
     font: 700 11.527px/1.12 var(--pill); text-transform: uppercase; white-space: nowrap;
   }
 
-  .consent { margin: 17.53px 0 0; padding: 0; border: 0; width: 276.293px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .consent { margin: 17.53px 0 0; padding: 0; border: 0; width: 100%; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
   .consent legend {
-    padding: 0; margin: 0 0 14px; width: 275.824px; font: 500 12px/normal var(--ui); color: #0d0d0d;
+    padding: 0; margin: 0 0 14px; width: 100%; font: 500 14px/1.2 var(--ui);   /* 14 px (design 12) */ color: #0d0d0d;
     text-box: trim-both cap alphabetic;
   }
-  .choices { display: flex; align-items: center; justify-content: space-between; width: 276px; }
-  .choice { position: relative; display: flex; align-items: center; gap: 6px; cursor: pointer; font: 500 12px/normal var(--ui); color: #0d0d0d; white-space: nowrap; }
+  .choices { display: flex; align-items: center; justify-content: space-between; width: min(300px, 100%); }
+  .choice { position: relative; display: flex; align-items: center; gap: 6px; cursor: pointer; font: 500 14px/normal var(--ui); color: #0d0d0d; white-space: nowrap; }
   .choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .dot { position: relative; flex: none; width: 13px; height: 13px; border: 1.5px solid #000; border-radius: 50%; box-sizing: border-box; }   /* whole-pixel sizes (design 12.75 / 1.53 / 6.65) so the fill centres exactly */
   .choice input:checked + .dot::after {
@@ -291,15 +291,15 @@ const seats = [
   .submit { transition: background-color .2s, color .2s; }
   .submit:disabled { background: #d9dcdb; color: #8a8f8d; cursor: not-allowed; }   /* off until "Yes, I do." is picked */
 
-  /* seat pills 2008:2115, 11 px under the card, gap 12 */
+  /* seat pills 2051:3723 (open seat: white outline + orange "left" tag; locked seats grey #AAB5B0), 11 px under the card, gap 12 */
   .seats { list-style: none; margin: 11px auto 0; padding: 0; display: flex; justify-content: center; align-items: center; gap: 12px; position: relative; z-index: 1; }
   .seat {
-    display: flex; align-items: center; justify-content: center; gap: 4px; padding: 2.882px 6px; border-radius: 4px; border: 1px solid #fff;
-    font: 700 11.527px/1.12 var(--pill); text-transform: uppercase; white-space: nowrap; color: #fff;
+    display: flex; align-items: center; justify-content: center; gap: 4px; padding: 2.882px 6px; border-radius: 4px; border: 1px solid #aab5b0;
+    font: 700 11.527px/1.12 var(--pill); text-transform: uppercase; white-space: nowrap; color: #aab5b0;   /* locked seats: grey */
   }
   .seat img { display: block; width: 10.094px; height: 10.094px; }
-  .seat.open { background: var(--cyan); border-color: transparent; color: var(--deep); gap: 9.606px; padding: 2.882px 3px 2.882px 6px; }
-  .seat .left { background: #000; color: #fff; border-radius: 3px; padding: 1px 4px; text-align: center; }
+  .seat.open { background: none; border-color: #fff; color: #fff; gap: 9.606px; padding: 2.882px 3px 2.882px 6px; }
+  .seat .left { background: #ff450c; color: #000; border-radius: 3px; padding: 1px 4px; text-align: center; }
 
   /* 2008:2129 — white, sits on the (coming) background */
   .where {
