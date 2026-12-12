@@ -330,12 +330,13 @@ const seats = [
     font: 500 12px/normal var(--ui); letter-spacing: .2px; color: #0d0d0d;
     text-decoration: underline; text-underline-position: from-font;
   }
-  /* long email: " we need this" slides out to the right, leaving "Why?" (exits quicker than it comes back) */
+  /* long email: " we need this" slides out to the right, leaving "Why?". Both ways use a strong ease-out (fast start, soft settle), exit 200ms, return 300ms; opacity on ease */
   .aside .more { display: inline-block; vertical-align: bottom; overflow: hidden; white-space: pre; max-width: var(--mw, 12em);
-    transition: max-width .5s cubic-bezier(0,0,0,1); }
-  .aside .more > span { display: inline-block; text-decoration: inherit; text-decoration-line: underline; text-underline-position: from-font; transition: transform .5s cubic-bezier(0,0,0,1), opacity .5s linear; }
-  .field.short .aside .more { max-width: 0; transition: max-width .32s cubic-bezier(1,0,1,1); }
-  .field.short .aside .more > span { transform: translateX(110%); opacity: 0; transition: transform .32s cubic-bezier(1,0,1,1), opacity .32s linear; }
+    transition: max-width .3s cubic-bezier(.23,1,.32,1); }
+  .aside .more > span { display: inline-block; text-decoration: inherit; text-decoration-line: underline; text-underline-position: from-font; transition: transform .3s cubic-bezier(.23,1,.32,1), opacity .3s ease; }
+  .field.short .aside .more { max-width: 0; transition: max-width .2s cubic-bezier(.23,1,.32,1); }
+  .field.short .aside .more > span { transform: translateX(110%); opacity: 0; transition: transform .2s cubic-bezier(.23,1,.32,1), opacity .2s ease; }
+  @media (prefers-reduced-motion: reduce) { .aside .more, .aside .more > span { transition: none !important; } }
   .getcode {
     flex: none; border: 0; cursor: pointer; padding: 2.882px 6px; border-radius: 4px; background: var(--cyan); color: var(--deep);
     font: 700 11.527px/1.12 var(--pill); white-space: nowrap;
