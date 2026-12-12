@@ -4,12 +4,6 @@ import '../styles/global.css';
 import HatchFill from '../components/HatchFill.astro';
 import SeatScene from '../components/SeatScene.astro';
 import RsvpScribble from '../components/RsvpScribble.astro';
-// Where each name sticker sits on the chair: [u,v,w] fractions of the chair model's box (left→right, floor→top, depth), turn.
-const STICKERS: [string, number][] = [
-  ['0.22,0.48,0.70', -8], ['0.42,0.48,0.62', 6], ['0.62,0.48,0.70', -3], ['0.80,0.48,0.62', 9],   // seat top
-  ['0.35,0.44,1', -6], ['0.65,0.44,1', 5],                                                        // seat front edge
-  ['0.11,0.33,0.95', -10], ['0.90,0.36,0.95', 7], ['0.11,0.20,0.95', -2], ['0.90,0.24,0.95', 4],  // front legs
-]
 // Starting state only; the live board comes from /api/rsvp/seats (Resend segments) once the page loads.
 const seats = [
   { id: 'a', label: 'Seat A', left: 10, open: true },
@@ -36,6 +30,14 @@ const seats = [
       patchReach: 2.3,                                   // home 1.465: grass edge pushed out so it fills to the bottom of a phone
       blades: { desktop: 420_000, touch: 220_000 },      // ~ the home density over the bigger patch
       chair: { scale: 1.25, x: 0, z: -0.145, turn: -10, style: 'newsprint', landing: true, stack: 3, stackArtOnly: true }, // home -28: turned to face us
+      // name stickers wrapped onto the chair (lib/chair-stickers.ts): u left→right, v floor→top, w back→front of the chair's box
+      // only on the seat's grey front edge and down the two front legs (VACANT-SEAT 2153:11653), never the seat top
+      stickers: { size: 0.085, spots: [
+        { u: 0.20, v: 0.48, from: 'front', turn: -6 }, { u: 0.32, v: 0.485, from: 'front', turn: 5 }, { u: 0.44, v: 0.48, from: 'front', turn: -3 },
+        { u: 0.56, v: 0.485, from: 'front', turn: 8 }, { u: 0.68, v: 0.48, from: 'front', turn: -7 }, { u: 0.80, v: 0.485, from: 'front', turn: 4 },   // seat's front edge (v 0.46–0.51)
+        { u: 0.08, v: 0.42, from: 'front', turn: -9 }, { u: 0.93, v: 0.41, from: 'front', turn: 6 },                                                 // front legs
+        { u: 0.08, v: 0.32, from: 'front', turn: 3 }, { u: 0.93, v: 0.31, from: 'front', turn: -5 },
+      ] },
       fit: { width: 1, pad: 0.4, minHeight: 3.6, lift: 0.46, height: 1.9, mobile: { zoom: 1.2, shift: 0.108 },             // home's camera and zoom, so the grass reads exactly like home
         anchor: { selector: '.sticky', seat: 0.47, front: 0.3, dy: 10, zoom: 1, mobileZoom: 1.2 } }, // the sticky note drives where the chair sits (phone + desktop): its top edge sits on the seat front face (notes 2021:2379)
     }} />
@@ -46,12 +48,6 @@ const seats = [
 
     <!-- Dark gradient from the bottom (Figma 2008:1976) so the foreground reads over the grass -->
     <div class="shade" aria-hidden="true"></div>
-
-    <!-- Name stickers stuck on the chair. SeatScene pins each one to a spot on the chair model (data-chair-pt), so they stay
-         on the seat and legs at any screen size and rock with it when it lands. Blank until a name is written on. -->
-    <ol class="stickers" aria-label="Reservations">
-      {STICKERS.map(([pt, r], i) => <li data-chair-pt={pt} style={`--r:${r}deg;--i:${i}`}><span class="who"></span></li>)}
-    </ol>
 
     <div class="stack">
     <!-- Chair anchor: the front of the seat sits on this box's top edge (SeatScene fit.anchor). Stays empty. -->
@@ -108,27 +104,19 @@ const seats = [
 </html>
 
 <script>
-  // Name stickers on the chair: one per nickname already on the picked seat (from /api/rsvp/seats), plus the
-  // visitor's own (dashed) that fills in live as they type.
+  // Name stickers wrapped onto the chair (SeatScene, cfg.stickers): the nicknames already on the picked seat
+  // (from /api/rsvp/seats), then the visitor's own, written on live as they type.
   type SeatInfo = { id: string; label: string; open: boolean; left: number; names: string[] };
   let board: SeatInfo[] = [], seatId = 'a', done = false;
-  const slots = [...document.querySelectorAll<HTMLElement>('.stickers .who')];
   const pills = [...document.querySelectorAll<HTMLElement>('.seats .seat')];
   const input = document.querySelector<HTMLInputElement>('.form input[name="name"]');
-  // shrink the type so the longest word fits on the sticker without breaking mid-word
-  const fit = (el: HTMLElement) => {
-    const longest = Math.max(1, ...el.textContent!.split(/\s+/).map((w) => w.length));
-    el.style.fontSize = `${Math.max(5.5, Math.min(10, 42 / longest))}px`;
-  };
-  const writeMine = () => {
-    const me = document.querySelector<HTMLElement>('.stickers .who.me');
-    if (me && input && !done) { me.textContent = input.value.trim(); fit(me); }
-  };
   const renderRoll = () => {
-    const taken = board.find((x) => x.id === seatId)?.names ?? [];
-    slots.forEach((el, i) => { el.classList.toggle('me', !done && i === taken.length); el.textContent = taken[i] ?? ''; fit(el); });
-    writeMine();
+    const names = [...(board.find((x) => x.id === seatId)?.names ?? [])].slice(0, 10);
+    if (!done && input && names.length < 10) names.push(input.value.trim());
+    (window as any).__seatStickers = names;                       // picked up by the scene if it isn't ready yet
+    dispatchEvent(new CustomEvent('seat:stickers', { detail: names }));
   };
+  const writeMine = renderRoll;
   const renderBoard = () => {
     pills.forEach((el) => {
       const b = board.find((x) => x.id === el.dataset.seat);
@@ -212,8 +200,8 @@ const seats = [
     } catch (e) { say((e as Error).message, true); submit.textContent = 'reserve seat'; syncSubmit(); }
   });
 
-  slots[0]?.classList.add('me');
   input?.addEventListener('input', writeMine);
+  renderRoll();
 
   // Never scroll: the page is locked to the screen. When the stack (note + card + seats + line) plus room for the
   // chair is taller than the screen, scale the whole stack down from the note top. The chair re-anchors to the note.
@@ -280,36 +268,7 @@ const seats = [
   }
 
   .stack { position: relative; z-index: 1; flex: none; width: 100%; transform-origin: 50% -116px; }   /* scales from the note top, so the seat strip stays put */
-  /* name stickers (reference: round matte lime sticker on a bench), pinned to the chair by SeatScene (--cx/--cy) */
-  .sticky { position: absolute; top: -116px; left: 50%; width: 100px; height: 128px; transform: translateX(-50%); pointer-events: none; }
-  .stickers { list-style: none; margin: 0; padding: 0; position: fixed; inset: 0; z-index: 1; pointer-events: none; }
-  .stickers li {
-    --r: 0deg; --sx: 30%; --sy: 70%; --d: clamp(26px, calc(var(--chair-h, 300px) * .1), 52px);
-    position: absolute; left: var(--cx, -100px); top: var(--cy, -100px); width: var(--d); height: var(--d); transform: translate(-50%, -50%) rotate(var(--r));
-    border-radius: 50% 48% 52% 49% / 49% 52% 47% 51%;
-    display: grid; place-items: center; padding: 5px; box-sizing: border-box; text-align: center;
-    background:
-      linear-gradient(calc(var(--r) * -3 + 30deg), transparent 47%, rgba(246, 250, 220, .7) 48.2%, transparent 49.4%),        /* a scratch */
-      linear-gradient(calc(var(--r) * 5 + 110deg), transparent 62%, rgba(246, 250, 220, .45) 62.8%, transparent 63.6%),      /* a finer scratch */
-      radial-gradient(ellipse 6px 4px at var(--sx) var(--sy), rgba(232, 238, 200, .6), rgba(232, 238, 200, 0)),               /* a dull, rubbed patch */
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 40px 40px,                                                                                                  /* fine paper grain */
-      linear-gradient(160deg, #dcf545 0%, #d6f03f 100%);                                                                         /* flat matte paper, no sheen */
-    background-blend-mode: normal, normal, normal, multiply, normal;
-    box-shadow: 0 .5px .5px rgba(0, 0, 0, .3);   /* stuck flat: only a hairline of shadow */
-    filter: saturate(.95);
-  }
-  .stickers li:nth-child(2n) { --sx: 70%; --sy: 30%; }
-  .stickers li:nth-child(3n) { --sx: 40%; --sy: 25%; }
-  .stickers li:nth-child(5n) { --sx: 75%; --sy: 65%; }
-  .stickers li::after {   /* the edge lifting a touch on one side */
-    content: ''; position: absolute; right: 2px; bottom: 4px; width: 10px; height: 5px; border-radius: 0 0 50% 50%;
-    background: linear-gradient(180deg, rgba(255, 255, 255, .0), rgba(255, 255, 255, .35)); transform: rotate(-38deg); pointer-events: none;
-  }
-  .stickers .who {
-    font: 400 12px/1 'Permanent Marker', 'Nanum Pen Script', cursive; color: #252a25; opacity: .9;
-    overflow: hidden; overflow-wrap: normal; word-break: normal; max-height: 100%; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
-    transform: rotate(-4deg);   /* written by hand, not quite level */
-  }
+  .sticky { position: absolute; top: -116px; left: 50%; width: 100px; height: 128px; transform: translateX(-50%); pointer-events: none; }   /* chair anchor (empty) */
 
   .banner p, .title {
     margin: 0; font-family: var(--display); font-weight: 800; color: var(--ink); text-transform: uppercase; text-align: center;

@@ -30,6 +30,7 @@ const config = sceneConfig(preset, overrides);
   import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
   import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
   import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+  import { wrapStickers } from '../lib/chair-stickers';
   import { GroundData, createGrass } from '../lib/grass';
   import { Footsteps } from '../lib/footsteps';
   import { Butterflies } from '../lib/butterflies';
@@ -208,6 +209,15 @@ const config = sceneConfig(preset, overrides);
       toPx(pinTop.set((pinBox.min.x + pinBox.max.x) / 2, pinBox.max.y, (pinBox.min.z + pinBox.max.z) / 2));
       document.documentElement.style.setProperty('--chair-h', `${(Math.abs(pinP.y - pinTop.y) * 0.5 * h).toFixed(1)}px`);
     };
+
+    // Name stickers wrapped onto the chair mesh (cfg.stickers). The page sends the names with
+    // dispatchEvent(new CustomEvent('seat:stickers', { detail: ['Ada', 'Tunde', ''] })).
+    if (cfg.stickers?.spots?.length) {
+      const st = wrapStickers(chair, cfg.stickers);
+      const pending = (window as any).__seatStickers as string[] | undefined;
+      if (pending) st.set(pending);
+      addEventListener('seat:stickers', (e) => st.set((e as CustomEvent<string[]>).detail ?? []));
+    }
 
     let figTick = (_t: number) => {};
     const figFreeze = new URLSearchParams(location.search).has('figt') ? Number(new URLSearchParams(location.search).get('figt')) : null; // ?figt=2 freezes the person at 2 s (for checking poses)

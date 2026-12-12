@@ -57,6 +57,8 @@ export type SceneConfig = {
     mode?: 'approach' | 'sit'; sitHold?: number; seatHeight?: number; sitFlip?: boolean; sitAxis?: number; seatBack?: number }; // reach: metres they walk in and back out; walk: the walk clip; creep: approach speed (m/s)
   /** A hat resting on the seat: url, size, seat height as a share of the chair's height, offset from the chair (m), turn/tilt (deg). */
   /** A model far behind the seat (e.g. the Abuja City Gate): url, size (the gate is 10 units tall), position, turn (deg), outline (world units). */
+  /** Name stickers wrapped onto the chair mesh (lib/chair-stickers.ts); pages fill them with dispatchEvent(new CustomEvent('seat:stickers', { detail: names })). */
+  stickers?: { spots: { u: number; v: number; w?: number; from: 'front' | 'top'; turn?: number }[]; size?: number };
   backdrop?: { url: string; scale: number; x: number; y?: number; z: number; turn?: number; outline?: number };
   hat?: { url: string; scale: number; seat: number; x: number; z: number; turn?: number; tilt?: number;
     /** look: 'fedora' (straw + brown band) or 'cap' (red cap + white logo); fall: false keeps it on the seat when the chair lands */
@@ -142,7 +144,7 @@ export type SceneOverrides = DeepPartial<SceneConfig>;
 export function sceneConfig(preset: ScenePreset, overrides: SceneOverrides = {}): SceneConfig {
   const base: SceneConfig = structuredClone(scenes[preset]);
   for (const [k, v] of Object.entries(overrides) as [keyof SceneConfig, unknown][]) {
-    if (v && typeof v === 'object' && !Array.isArray(v)) Object.assign(base[k] as object, v);
+    if (v && typeof v === 'object' && !Array.isArray(v) && base[k] && typeof base[k] === 'object') Object.assign(base[k] as object, v);
     else if (v !== undefined) (base as Record<string, unknown>)[k] = v;
   }
   return base;
