@@ -28,7 +28,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (!seat || !seat.open || !seat.segment) return json({ error: "That seat isn't open yet." }, 400);
   // one mailbox, one seat, across every seat (gmail dots / +tags count as the same person)
   const mine = mailboxKey(email), had = seats.find((s) => s.people.some((p) => mailboxKey(p.email) === mine));
-  if (had) return json({ error: `This email already has a seat (${had.label}). One seat per person.`, already: had.id }, 409);
+  if (had) return json({ error: `This email already has a seat (${had.label}).`, already: had.id }, 409);
   if (seat.people.length >= cap) return json({ error: `${seat.label} is full.` }, 409);
 
   // 1. the list: contact in the seat's segment (if they already exist as a contact, just add them to the segment)

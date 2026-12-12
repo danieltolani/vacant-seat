@@ -15,7 +15,7 @@ export const POST: APIRoute = async ({ request }) => {
   try {
     const k = mailboxKey(to), seats = await seatState(key);
     const had = seats.find((s) => s.people.some((p) => mailboxKey(p.email) === k));
-    if (had) return json({ error: `This email already has a seat (${had.label}). One seat per person.`, already: had.id }, 409);
+    if (had) return json({ error: `This email already has a seat (${had.label}).`, already: had.id }, 409);
   } catch (e) { console.error('[rsvp/code] seats', (e as Error).message); }
 
   const code = newCode();
