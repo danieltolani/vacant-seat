@@ -86,7 +86,8 @@ function paint(ctx: CanvasRenderingContext2D, i: number, name: string, font: str
   }
   // the name, in marker, not quite level
   if (name) {
-    const words = name.toUpperCase().split(/\s+/).slice(0, 3);
+    // nicknames are 6 characters max; on the sticker each line holds at most 4 ("CHIOMA" → "CHIO" / "MA")
+    const words = name.toUpperCase().trim().slice(0, 6).split(/\s+/).flatMap((w) => w.match(/.{1,4}/gu) ?? []).slice(0, 3);
     const longest = Math.max(...words.map((w) => w.length), 1);
     const fs = Math.max(26, Math.min(64, 300 / longest));
     ctx.translate(c, c); ctx.rotate(-0.07);

@@ -62,12 +62,12 @@ const seats = [
       <form class="form" method="post" novalidate>
         <label class="field">
           <span class="sr">Name</span>
-          <input name="name" type="text" autocomplete="nickname" placeholder="A nickname or anything" required />
+          <input name="name" type="text" autocomplete="nickname" placeholder="A nickname or anything" maxlength="6" required />
         </label>
         <label class="field">
           <span class="sr">Email</span>
           <input name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Email address" required />
-          <button type="button" class="aside" data-hint="email">Why we need this?</button>
+          <button type="button" class="aside" data-hint="email">Why<span class="more"><span> we need this</span></span>?</button>
         </label>
         <label class="field">
           <span class="sr">Code</span>
@@ -161,6 +161,23 @@ const seats = [
   const getCode = document.querySelector<HTMLButtonElement>('.getcode');
   const msg = document.querySelector<HTMLElement>('.form .msg');
   let token = '', sentTo = '';
+  // long email → "why we need this?" eases down to "why?"
+  const whyBtn = emailIn?.closest('.field')?.querySelector<HTMLElement>('.aside');
+  const more = whyBtn?.querySelector<HTMLElement>('.more');
+  const meter = document.createElement('canvas').getContext('2d');
+  const fitWhy = () => {
+    if (!emailIn || !whyBtn || !more || !meter) return;
+    const field = emailIn.closest('.field') as HTMLElement, cs = getComputedStyle(emailIn), fcs = getComputedStyle(field);
+    if (!more.style.getPropertyValue('--mw')) more.style.setProperty('--mw', `${(more.firstElementChild as HTMLElement).offsetWidth + 1}px`);
+    meter.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const text = meter.measureText(emailIn.value).width + emailIn.value.length * (parseFloat(cs.letterSpacing) || 0);
+    const room = field.clientWidth - parseFloat(fcs.paddingLeft) - parseFloat(fcs.paddingRight) - parseFloat(fcs.columnGap || '8');
+    const full = whyBtn.scrollWidth - more.offsetWidth + parseFloat(more.style.getPropertyValue('--mw'));
+    field.classList.toggle('short', text > room - full - 6);
+  };
+  emailIn?.addEventListener('input', fitWhy);
+  addEventListener('resize', fitWhy);
+  document.fonts?.ready.then(fitWhy);
   // email always reads lower case, even if a phone capitalises the first letter
   emailIn?.addEventListener('input', () => {
     const v = emailIn.value, lo = v.toLowerCase();
@@ -313,6 +330,12 @@ const seats = [
     font: 500 12px/normal var(--ui); letter-spacing: .2px; color: #0d0d0d;
     text-decoration: underline; text-underline-position: from-font;
   }
+  /* long email: " we need this" slides out to the right, leaving "Why?" (exits quicker than it comes back) */
+  .aside .more { display: inline-block; vertical-align: bottom; overflow: hidden; white-space: pre; max-width: var(--mw, 12em);
+    transition: max-width .5s cubic-bezier(0,0,0,1); }
+  .aside .more > span { display: inline-block; text-decoration: inherit; text-decoration-line: underline; text-underline-position: from-font; transition: transform .5s cubic-bezier(0,0,0,1), opacity .5s linear; }
+  .field.short .aside .more { max-width: 0; transition: max-width .32s cubic-bezier(1,0,1,1); }
+  .field.short .aside .more > span { transform: translateX(110%); opacity: 0; transition: transform .32s cubic-bezier(1,0,1,1), opacity .32s linear; }
   .getcode {
     flex: none; border: 0; cursor: pointer; padding: 2.882px 6px; border-radius: 4px; background: var(--cyan); color: var(--deep);
     font: 700 11.527px/1.12 var(--pill); white-space: nowrap;
