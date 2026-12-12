@@ -62,16 +62,16 @@ const seats = [
       <form class="form" method="post" novalidate>
         <label class="field">
           <span class="sr">Name</span>
-          <input name="name" type="text" autocomplete="nickname" placeholder="a nickname or anything" required />
+          <input name="name" type="text" autocomplete="nickname" placeholder="A nickname or anything" required />
         </label>
         <label class="field">
           <span class="sr">Email</span>
           <input name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Email address" required />
-          <button type="button" class="aside" data-hint="email">why we need this?</button>
+          <button type="button" class="aside" data-hint="email">Why we need this?</button>
         </label>
         <label class="field">
           <span class="sr">Code</span>
-          <input name="otp" type="text" autocomplete="one-time-code" inputmode="numeric" placeholder="code" />
+          <input name="otp" type="text" autocomplete="one-time-code" inputmode="numeric" placeholder="Code" />
           <button type="button" class="getcode" data-action="get-code">Get code</button>
         </label>
 
@@ -83,7 +83,7 @@ const seats = [
           </div>
         </fieldset>
 
-        <button class="submit" type="submit" disabled>reserve seat</button>
+        <button class="submit" type="submit" disabled>Reserve seat</button>
         <p class="msg" role="status" aria-live="polite"></p>
       </form>
     </main>
@@ -161,6 +161,11 @@ const seats = [
   const getCode = document.querySelector<HTMLButtonElement>('.getcode');
   const msg = document.querySelector<HTMLElement>('.form .msg');
   let token = '', sentTo = '';
+  // email always reads lower case, even if a phone capitalises the first letter
+  emailIn?.addEventListener('input', () => {
+    const v = emailIn.value, lo = v.toLowerCase();
+    if (v !== lo) { const p = emailIn.selectionStart; emailIn.value = lo; try { emailIn.setSelectionRange(p, p); } catch {} }
+  });
   const say = (t: string, bad = false) => { if (msg) { msg.textContent = t; msg.classList.toggle('bad', bad); } };
   const post = async (url: string, body: unknown) => {
     const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -188,16 +193,16 @@ const seats = [
     if (!name) { say('Add a nickname.', true); input?.focus(); return; }
     if (!token || email.toLowerCase() !== sentTo) { say('Tap "Get code" first; we will email you a code.', true); return; }
     if (!/^\d{6}$/.test(code)) { say('Enter the 6-digit code from the email.', true); codeIn?.focus(); return; }
-    submit.disabled = true; submit.textContent = 'reserving…';
+    submit.disabled = true; submit.textContent = 'Reserving…';
     try {
       await post('/api/rsvp/reserve', { name, email, code, token, consent: 'yes', seat: seatId });
-      submit.textContent = 'seat reserved ✓'; say(`See you there, ${name}.`);
+      submit.textContent = 'Seat reserved ✓'; say(`See you there, ${name}.`);
       form.querySelectorAll('input, button').forEach((el) => ((el as HTMLInputElement).disabled = true));
       done = true;                                                          // their name stays on the roll as a real entry
       const b = board.find((x) => x.id === seatId);
       if (b && !b.names.includes(name)) { b.names.push(name); b.left = Math.max(0, b.left - 1); }
       renderBoard();
-    } catch (e) { say((e as Error).message, true); submit.textContent = 'reserve seat'; syncSubmit(); }
+    } catch (e) { say((e as Error).message, true); submit.textContent = 'Reserve seat'; syncSubmit(); }
   });
 
   input?.addEventListener('input', writeMine);
@@ -299,18 +304,18 @@ const seats = [
   }
   .field input {
     flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: none; outline: none;
-    font: 500 14px/normal var(--ui); letter-spacing: .84px; text-transform: uppercase; color: #0d0d0d;   /* 14 px (design 12) so it reads on phones */
+    font: 500 14px/normal var(--ui); letter-spacing: .2px; text-transform: none; color: #0d0d0d;   /* typed text as typed (email stays lower case); 14 px (design 12) so it reads on phones */
   }
   .field input::placeholder { color: #646464; opacity: 1; }
   .field:focus-within { outline: 1px solid var(--cyan); outline-offset: 0; }   /* focused field: cyan rule outside the black border (2008:2086) */
   .aside {
     flex: none; border: 0; padding: 0; background: none; cursor: pointer; white-space: nowrap;
-    font: 500 12px/normal var(--ui); letter-spacing: .72px; text-transform: uppercase; color: #0d0d0d;
+    font: 500 12px/normal var(--ui); letter-spacing: .2px; color: #0d0d0d;
     text-decoration: underline; text-underline-position: from-font;
   }
   .getcode {
     flex: none; border: 0; cursor: pointer; padding: 2.882px 6px; border-radius: 4px; background: var(--cyan); color: var(--deep);
-    font: 700 11.527px/1.12 var(--pill); text-transform: uppercase; white-space: nowrap;
+    font: 700 11.527px/1.12 var(--pill); white-space: nowrap;
   }
 
   .consent { margin: 17.53px 0 0; padding: 0; border: 0; width: 100%; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -331,7 +336,7 @@ const seats = [
 
   .submit {
     margin-top: 26.6px; height: 40px; width: 100%; border: 0; border-radius: 2px; background: var(--deep); color: #fff; cursor: pointer;
-    font: 700 12px/normal var(--ui); letter-spacing: .72px; text-transform: uppercase;
+    font: 700 12px/normal var(--ui); letter-spacing: .2px;
   }
   .submit:hover:not(:disabled) { background: #003a2e; }
   .submit { transition: background-color .2s, color .2s; }
