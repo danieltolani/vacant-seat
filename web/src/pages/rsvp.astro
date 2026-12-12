@@ -372,6 +372,10 @@ const seats = [
     font: 700 12px/normal var(--ui); letter-spacing: .2px;
   }
   .submit:hover:not(:disabled) { background: #003a2e; }
+  @media (max-width: 600px) {   /* phones: inputs and the reserve button 2px bigger (16px inputs also stop iOS zooming in on focus) */
+    .field input { font-size: 16px; }
+    .submit { font-size: 14px; }
+  }
   .submit { transition: background-color .2s, color .2s; }
   .submit:disabled { background: #d9dcdb; color: #8a8f8d; cursor: not-allowed; }   /* off until "Yes, I do." is picked */
   .getcode { transition: background-color .2s ease, color .2s ease; }

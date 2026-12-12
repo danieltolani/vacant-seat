@@ -73,15 +73,15 @@ export async function resendGet(path: string, key: string) {
   return r.json();
 }
 
-// One mailbox, one seat. Gmail ignores dots and anything after "+", so t.unde+vs@gmail.com is tunde@gmail.com;
-// most big providers ignore "+tags" too. This key is only for spotting repeats; emails still go to the address typed.
-const PLUS = new Set(['gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com', 'icloud.com', 'me.com', 'mac.com', 'proton.me', 'protonmail.com', 'pm.me', 'fastmail.com']);
+// One mailbox, one seat, for every email address. Case never matters, a "+tag" never makes a new person
+// (ada+x@anything.com is ada@anything.com), and for Gmail dots don't count either (t.unde@gmail.com is tunde@gmail.com).
+// This key is only for spotting repeats; emails still go to the address typed.
 export function mailboxKey(email: string) {
   const e = String(email ?? '').trim().toLowerCase(), at = e.lastIndexOf('@');
   if (at < 1) return e;
   let user = e.slice(0, at), domain = e.slice(at + 1);
   if (domain === 'googlemail.com') domain = 'gmail.com';
-  if (PLUS.has(domain)) user = user.split('+')[0];
+  user = user.split('+')[0] || user;
   if (domain === 'gmail.com') user = user.replace(/\./g, '');
   return `${user}@${domain}`;
 }
