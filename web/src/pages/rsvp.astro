@@ -21,7 +21,7 @@ const seats = [
     <title>RSVP · Reserve a seat</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Nanum+Pen+Script&family=Permanent+Marker&display=swap" rel="stylesheet" />
   </head>
   <body class="rsvp">
     <!-- Background: the home page's chair + grass (SeatScene "home" preset), re-framed for the phone:
@@ -111,7 +111,7 @@ const seats = [
   // shrink the type so the longest word fits on the sticker without breaking mid-word
   const fit = (el: HTMLElement) => {
     const longest = Math.max(1, ...el.textContent!.split(/\s+/).map((w) => w.length));
-    el.style.fontSize = `${Math.max(6.5, Math.min(11, 52 / longest))}px`;
+    el.style.fontSize = `${Math.max(5.5, Math.min(10, 42 / longest))}px`;
   };
   const writeMine = () => {
     const me = document.querySelector<HTMLElement>('.stickers .who.me');
@@ -273,32 +273,45 @@ const seats = [
   }
 
   .stack { position: relative; z-index: 1; flex: none; width: 100%; transform-origin: 50% -116px; }   /* scales from the note top, so the seat strip stays put */
-  /* name stickers (reference: round matte lime sticker on a bench): scattered over the chair's seat front, slightly turned */
-  .sticky { position: absolute; z-index: 3; top: -116px; left: 50%; width: 290px; height: 128px; transform: translateX(-50%); pointer-events: none; }
+  /* name stickers (reference: round matte lime sticker on a bench): small, stuck on the chair itself: seat top, seat front edge and both front legs (placed for a 440-wide phone) */
+  .sticky { position: absolute; z-index: 3; top: -116px; left: 50%; width: 330px; height: 128px; transform: translateX(-50%); pointer-events: none; }
   .stickers { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; }
+  /* each sticker: matte lime paper, slightly out of round, with grain, scuffed pale patches, a worn rim and a faint
+     lifted edge. --sx/--sy move the scuffs so no two stickers wear the same way. */
   .stickers li {
-    --x: 0px; --y: 0px; --r: 0deg;
-    position: absolute; left: var(--x); top: var(--y); width: 54px; height: 54px; border-radius: 50%; transform: rotate(var(--r));
-    display: grid; place-items: center; padding: 6px; box-sizing: border-box; text-align: center;
-    background: radial-gradient(circle at 35% 30%, #e9ff6a 0%, #d6f238 55%, #c6e22e 100%);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35), 0 1px 1.5px rgba(0, 0, 0, .25);
+    --x: 0px; --y: 0px; --r: 0deg; --sx: 30%; --sy: 70%;
+    position: absolute; left: var(--x); top: var(--y); width: 38px; height: 38px; transform: rotate(var(--r));
+    border-radius: 50% 48% 52% 49% / 49% 52% 47% 51%;
+    display: grid; place-items: center; padding: 5px; box-sizing: border-box; text-align: center;
+    background:
+      linear-gradient(calc(var(--r) * -3 + 30deg), transparent 47%, rgba(246, 250, 220, .7) 48.2%, transparent 49.4%),        /* a scratch */
+      linear-gradient(calc(var(--r) * 5 + 110deg), transparent 62%, rgba(246, 250, 220, .45) 62.8%, transparent 63.6%),      /* a finer scratch */
+      radial-gradient(ellipse 6px 4px at var(--sx) var(--sy), rgba(232, 238, 200, .6), rgba(232, 238, 200, 0)),               /* a dull, rubbed patch */
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 40px 40px,                                                                                                  /* fine paper grain */
+      linear-gradient(160deg, #dcf545 0%, #d6f03f 100%);                                                                         /* flat matte paper, no sheen */
+    background-blend-mode: normal, normal, normal, multiply, normal;
+    box-shadow: 0 .5px .5px rgba(0, 0, 0, .3);   /* stuck flat: only a hairline of shadow */
+    filter: saturate(.95);
   }
-  .stickers li:has(.who:empty) { display: none; }
+  .stickers li::after {   /* the edge lifting a touch on one side */
+    content: ''; position: absolute; right: 2px; bottom: 4px; width: 10px; height: 5px; border-radius: 0 0 50% 50%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .0), rgba(255, 255, 255, .35)); transform: rotate(-38deg); pointer-events: none;
+  }
   .stickers .who {
-    font: 800 11px/1 var(--ui); letter-spacing: -.2px; text-transform: uppercase; color: #2f3330;
+    font: 400 12px/1 'Permanent Marker', 'Nanum Pen Script', cursive; color: #252a25; opacity: .9;
     overflow: hidden; overflow-wrap: normal; word-break: normal; max-height: 100%; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+    transform: rotate(-4deg);   /* written by hand, not quite level */
   }
-  .stickers li:has(.me) { background: radial-gradient(circle at 35% 30%, #f6ffc4 0%, #e9f79a 100%); outline: 1.5px dashed rgba(47, 51, 48, .55); outline-offset: -4px; }
-  .stickers li:nth-child(1)  { --x: 8px;   --y: 4px;  --r: -8deg; }
-  .stickers li:nth-child(2)  { --x: 64px;  --y: 0px;  --r: 6deg; }
-  .stickers li:nth-child(3)  { --x: 120px; --y: 7px;  --r: -3deg; }
-  .stickers li:nth-child(4)  { --x: 176px; --y: 1px;  --r: 9deg; }
-  .stickers li:nth-child(5)  { --x: 230px; --y: 6px;  --r: -6deg; }
-  .stickers li:nth-child(6)  { --x: 4px; --y: 60px; --r: 5deg; }
-  .stickers li:nth-child(7)  { --x: 60px; --y: 64px; --r: -10deg; }
-  .stickers li:nth-child(8)  { --x: 116px; --y: 58px; --r: 7deg; }
-  .stickers li:nth-child(9)  { --x: 172px; --y: 63px; --r: -2deg; }
-  .stickers li:nth-child(10) { --x: 228px; --y: 60px; --r: 4deg; }
+  .stickers li:nth-child(1)  { --x: 36px; --y: -31px; --r: -8deg; --sx: 28%; --sy: 72%; }
+  .stickers li:nth-child(2)  { --x: 76px; --y: -41px; --r: 6deg; --sx: 70%; --sy: 30%; }
+  .stickers li:nth-child(3)  { --x: 131px; --y: -45px; --r: -3deg; --sx: 40%; --sy: 25%; }
+  .stickers li:nth-child(4)  { --x: 191px; --y: -37px; --r: 9deg; --sx: 75%; --sy: 68%; }
+  .stickers li:nth-child(5)  { --x: 101px; --y: -9px; --r: -6deg; --sx: 22%; --sy: 40%; }
+  .stickers li:nth-child(6)  { --x: 166px; --y: -7px; --r: 5deg; --sx: 62%; --sy: 78%; }
+  .stickers li:nth-child(7)  { --x: 11px; --y: 26px; --r: -10deg; --sx: 35%; --sy: 60%; }
+  .stickers li:nth-child(8)  { --x: 258px; --y: 16px; --r: 7deg; --sx: 78%; --sy: 45%; }
+  .stickers li:nth-child(9)  { --x: 11px; --y: 76px; --r: -2deg; --sx: 50%; --sy: 20%; }
+  .stickers li:nth-child(10) { --x: 258px; --y: 69px; --r: 4deg; --sx: 30%; --sy: 35%; }
 
   .banner p, .title {
     margin: 0; font-family: var(--display); font-weight: 800; color: var(--ink); text-transform: uppercase; text-align: center;
