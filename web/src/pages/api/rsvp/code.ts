@@ -1,6 +1,7 @@
 // POST { email } → emails a 6-digit code with Resend and returns { token } for /api/rsvp/reserve.
 import type { APIRoute } from 'astro';
-import { EMAIL_RE, env, json, newCode, normEmail, resend, signCode } from '../../../lib/rsvp-otp';
+import { EMAIL_RE, env, json, mailboxKey, newCode, normEmail, resend, signCode } from '../../../lib/rsvp-otp';
+import { seatState } from '../../../lib/rsvp-seats';
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request }) => {
@@ -9,6 +10,13 @@ export const POST: APIRoute = async ({ request }) => {
   const { email } = await request.json().catch(() => ({}));
   const to = normEmail(email);
   if (to.length > 254 || !EMAIL_RE.test(to)) return json({ error: 'Enter a valid email address.' }, 400);
+
+  // one email, one seat: no code for a mailbox that already has a seat (checked again on reserve)
+  try {
+    const k = mailboxKey(to), seats = await seatState(key);
+    const had = seats.find((s) => s.people.some((p) => mailboxKey(p.email) === k));
+    if (had) return json({ error: `This email already has a seat (${had.label}). One seat per person.`, already: had.id }, 409);
+  } catch (e) { console.error('[rsvp/code] seats', (e as Error).message); }
 
   const code = newCode();
   const r = await resend('/emails', key, {

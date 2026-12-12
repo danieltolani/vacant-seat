@@ -3,7 +3,7 @@
 //  2. emails the team (RSVP_NOTIFY_TO, default onevacantseat@gmail.com)
 //  3. emails the person a confirmation
 import type { APIRoute } from 'astro';
-import { EMAIL_RE, checkCode, env, json, normEmail, resend } from '../../../lib/rsvp-otp';
+import { EMAIL_RE, checkCode, env, json, mailboxKey, normEmail, resend } from '../../../lib/rsvp-otp';
 import { capacity, seatState } from '../../../lib/rsvp-seats';
 export const prerender = false;
 
@@ -26,7 +26,9 @@ export const POST: APIRoute = async ({ request }) => {
   const cap = capacity();
   const seat = b.seat ? seats.find((s) => s.id === b.seat) : seats.find((s) => s.open && s.people.length < cap);
   if (!seat || !seat.open || !seat.segment) return json({ error: "That seat isn't open yet." }, 400);
-  if (seat.people.some((p) => p.email === email)) return json({ ok: true, name, seat: seat.id, already: true });
+  // one mailbox, one seat, across every seat (gmail dots / +tags count as the same person)
+  const mine = mailboxKey(email), had = seats.find((s) => s.people.some((p) => mailboxKey(p.email) === mine));
+  if (had) return json({ error: `This email already has a seat (${had.label}). One seat per person.`, already: had.id }, 409);
   if (seat.people.length >= cap) return json({ error: `${seat.label} is full.` }, 409);
 
   // 1. the list: contact in the seat's segment (if they already exist as a contact, just add them to the segment)
