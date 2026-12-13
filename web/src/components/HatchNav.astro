@@ -229,20 +229,30 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
       l.el.setAttribute('x2', x2.toFixed(2)); l.el.setAttribute('y2', y2.toFixed(2));
       l.el.style.display = l.head - l.tail > 0.001 ? '' : 'none';
     };
-    let mode: 'in' | 'out' = 'out', start = 0, raf = 0;
+    // 'sweep': draw in and erase right behind (no hold), like a light passing over — used for the EXHIBITION nudge
+    const TRAIL = 110;                                // ms the eraser runs behind the pen in a sweep
+    let mode: 'in' | 'out' | 'sweep' = 'out', start = 0, raf = 0;
     const tick = (now: number) => {
       let busy = false;
       for (const l of lines) {
         const t = Math.min(1, Math.max(0, (now - start - l.delay) / DUR)), e = ease(t);
-        if (mode === 'in') { l.tail = 0; l.head = l.h0 + (1 - l.h0) * e; }
+        if (mode === 'sweep') {
+          const t2 = Math.min(1, Math.max(0, (now - start - l.delay - TRAIL) / DUR));
+          l.head = e; l.tail = ease(t2);
+          if (t2 >= 1) { l.head = 0; l.tail = 0; } else busy = true;
+        }
+        else if (mode === 'in') { l.tail = 0; l.head = l.h0 + (1 - l.h0) * e; }
         else { l.tail = l.t0 + (l.head - l.t0) * e; if (l.tail >= l.head - 0.001) { l.tail = 0; l.head = 0; } }
         if (t < 1) busy = true;
         draw(l);
       }
+      if (!busy && mode === 'sweep') mode = 'out';
       raf = busy ? requestAnimationFrame(tick) : 0;
     };
-    const play = (m: 'in' | 'out') => {
+    const play = (m: 'in' | 'out' | 'sweep') => {
       if (m === mode) return;
+      if (m === 'sweep' && mode !== 'out') return;      // never interrupt a real hover
+      if (m === 'sweep') { mode = m; start = performance.now(); lines.forEach((l) => { l.head = 0; l.tail = 0; }); if (!raf) raf = requestAnimationFrame(tick); return; }
       mode = m; start = performance.now();
       for (const l of lines) {
         if (m === 'in') { if (l.tail > 0) { l.head = 0; l.tail = 0; } l.h0 = l.head; } // mid draw-out strokes restart from their top
@@ -266,6 +276,19 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
     btn.addEventListener('pointerleave', () => { if (!cur()) h.play('out'); });
     btn.addEventListener('focus', () => { if (!cur()) h.play('in'); });
     btn.addEventListener('blur', () => { if (!cur()) h.play('out'); });
+  });
+  // EXHIBITION 2027 (home): every few seconds the hatching sweeps across on its own (draws in, erases right
+  // behind), like a light passing over, to pull the eye. Skipped while it's really hovered/focused, when the tab is hidden, or with reduced motion.
+  document.querySelectorAll<HTMLElement>('.hn .hn-rsvp-desk, .hn .hn-rsvp-phone').forEach((btn) => {
+    const h = hatches.get(btn);
+    if (!h || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const GAP = 5000;                                 // ms between sweeps
+    const busy = () => btn.matches(':hover') || document.activeElement === btn;
+    const nudge = () => {
+      if (btn.offsetParent && !document.hidden && !busy()) h.play('sweep');   // draws in and erases straight after
+      setTimeout(nudge, GAP);
+    };
+    setTimeout(nudge, 2200);                          // first nudge shortly after the page settles
   });
   // phones: MENU toggles the top-row links; it stays hatched while open, and a tap outside closes it
   const nav = document.querySelector<HTMLElement>('.hn');
