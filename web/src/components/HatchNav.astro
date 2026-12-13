@@ -149,8 +149,12 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
     .hn-note { display: none; }
     .hn-rsvp-desk { display: none; }
     .hn-trow { flex-direction: column; align-items: flex-end; }
-    .hn-rsvp-phone { display: inline-flex; position: fixed; z-index: 20; left: 50%; bottom: 146px; transform: translateX(-50%); height: 42px; font-size: 14px; }
-    .hn-br { top: auto; right: auto; left: 50%; bottom: 76px; transform: translateX(-50%) scale(0.645); transform-origin: 50% 100%; } /* 269 wide, buttons end at y 776 */
+    .hn-br { top: auto; right: auto; left: 50%; bottom: 76px; transform: translateX(-50%) scale(0.78); transform-origin: 50% 100%; } /* 325 wide (was 0.645 / 269: too small, VACANT-SEAT 2203:12679), buttons end at y 776 */
+    .hn-rsvp-phone { display: inline-flex; position: fixed; z-index: 20; left: 50%; bottom: 160px; transform: translateX(-50%); height: 42px; font-size: 14px; }   /* 14 px above the bigger SEATS block */
+  }
+  @media (max-width: 359px) {   /* small phones: keep SEATS inside the screen */
+    .hn-br { transform: translateX(-50%) scale(0.7); }
+    .hn-rsvp-phone { bottom: 152px; }
   }
   :global(.hn-lines) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   :global(.hn-lines line) { stroke: #0d0d0d; stroke-linecap: butt; }
