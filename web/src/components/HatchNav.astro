@@ -231,14 +231,16 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
     };
     // 'sweep': draw in and erase right behind (no hold), like a light passing over — used for the EXHIBITION nudge
     const TRAIL = 110;                                // ms the eraser runs behind the pen in a sweep
+    const SLOW = 1.6;                                 // the sweep runs a bit slower than a hover
     let mode: 'in' | 'out' | 'sweep' = 'out', start = 0, raf = 0;
     const tick = (now: number) => {
       let busy = false;
       for (const l of lines) {
         const t = Math.min(1, Math.max(0, (now - start - l.delay) / DUR)), e = ease(t);
         if (mode === 'sweep') {
-          const t2 = Math.min(1, Math.max(0, (now - start - l.delay - TRAIL) / DUR));
-          l.head = e; l.tail = ease(t2);
+          const ts = (now - start) / SLOW;
+          const t1 = Math.min(1, Math.max(0, (ts - l.delay) / DUR)), t2 = Math.min(1, Math.max(0, (ts - l.delay - TRAIL) / DUR));
+          l.head = ease(t1); l.tail = ease(t2);
           if (t2 >= 1) { l.head = 0; l.tail = 0; } else busy = true;
         }
         else if (mode === 'in') { l.tail = 0; l.head = l.h0 + (1 - l.h0) * e; }
