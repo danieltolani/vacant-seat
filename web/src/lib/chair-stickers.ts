@@ -89,10 +89,15 @@ function paint(ctx: CanvasRenderingContext2D, i: number, name: string, font: str
     // nicknames are 6 characters max; on the sticker each line holds at most 4 ("CHIOMA" → "CHIO" / "MA")
     const words = name.toUpperCase().trim().slice(0, 6).split(/\s+/).flatMap((w) => w.match(/.{1,4}/gu) ?? []).slice(0, 3);
     const longest = Math.max(...words.map((w) => w.length), 1);
-    const fs = Math.max(26, Math.min(64, 300 / longest));
+    // big, near-black and doubled up with a stroke so it reads on the lime sticker even when small on screen
+    const fs = Math.max(40, Math.min(84, 330 / longest));
     ctx.translate(c, c); ctx.rotate(-0.07);
-    ctx.font = `${fs}px ${font}`; ctx.fillStyle = 'rgba(34,38,34,.82)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    words.forEach((w, k) => ctx.fillText(w, 0, (k - (words.length - 1) / 2) * fs * 0.95, R * 1.6));
+    ctx.font = `${fs}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.fillStyle = ctx.strokeStyle = '#0d100d'; ctx.lineWidth = fs * 0.07;
+    words.forEach((w, k) => {
+      const y = (k - (words.length - 1) / 2) * fs * 0.9;
+      ctx.strokeText(w, 0, y, R * 1.62); ctx.fillText(w, 0, y, R * 1.62);
+    });
   }
   ctx.restore();
 }
@@ -135,7 +140,7 @@ export function wrapStickers(chair: THREE.Object3D, cfg: StickerCfg) {
     geo.applyMatrix4(mesh.matrixWorld.clone().invert());   // into the mesh's own space, so it moves with the chair
     const canvas = document.createElement('canvas'); canvas.width = canvas.height = SIZE;
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-    const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, color: 0xe8e8e0 });
     const decal = new THREE.Mesh(geo, mat);
     decal.renderOrder = 2;
