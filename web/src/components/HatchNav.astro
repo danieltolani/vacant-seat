@@ -4,7 +4,7 @@
 // full; on hover the strokes draw in, staggered from top left to bottom right, and draw out the same way on leave.
 // seatMode 'filter' (stats page): the SEATS buttons don't navigate; clicking one makes it current and fires a
 // `ras:seat-filter` event on window with { detail: id }.
-// rsvp: show the orange RSVP button (Abuja exhibition) — on the home page
+// rsvp: show the EXHIBITION 2027 button (links to /rsvp) — on the home page
 interface Props { current?: string; seat?: string; seatMode?: 'link' | 'filter'; rsvp?: boolean }
 const { current = 'home', seat = 'presidential', seatMode = 'link', rsvp = false } = Astro.props;
 const linkSeats = [
@@ -45,16 +45,16 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
   </div>
   <!-- phones: the top row folds into MENU, so the RSVP button stays out on its own above SEATS -->
   {rsvp && (
-    <a class="hn-btn hn-rsvp hn-strong hn-rsvp-phone" href="/rsvp">
-      <span>RSVP · ABUJA, JAN 08</span><img src="/img/arrow-up-right.svg" alt="" width="16" height="16" />
+    <a class="hn-btn hn-hatch hn-strong hn-rsvp-phone" href="/rsvp">
+      <span class="hn-label">EXHIBITION 2027</span>
     </a>
   )}
 
   <div class="hn-tr" id="hn-tr">
     <div class="hn-trow">
       {rsvp && (
-        <a class="hn-btn hn-rsvp hn-strong hn-rsvp-desk" href="/rsvp">
-          <span>RSVP<span class="hn-rsvp-more"> · ABUJA, JAN 08</span></span><img src="/img/arrow-up-right.svg" alt="" width="16" height="16" />
+        <a class="hn-btn hn-hatch hn-strong hn-rsvp-desk" href="/rsvp">
+          <span class="hn-label">EXHIBITION 2027</span>
         </a>
       )}
       <a class:list={['hn-btn hn-hatch hn-strong', { 'is-current': current === 'about' }]} href="/about" aria-current={current === 'about' ? 'page' : undefined} aria-describedby="hn-note">
@@ -108,12 +108,8 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
   .hn-hatch { background: #fff; border: 1px solid #0d0d0d; color: #0d0d0d; }
   .hn-dark { background: #00221b; color: #fff; gap: 10px; padding: 0 16px; }
   .hn-dark:hover { background: #003a2e; }
-  .hn-rsvp { background: #ff450c; color: #fff; gap: 10px; padding: 0 16px; transition: background-color .2s ease; }
-  .hn-rsvp:hover { background: #e03a06; }
   .hn-rsvp-phone { display: none; }
   .hn-trow { display: flex; gap: 8px; }
-  /* smaller laptops: the full label would run into the centred logo, so it shortens to RSVP */
-  @media (min-width: 641px) and (max-width: 1279px) { .hn-rsvp-more { display: none; } }
   .hn-bar {
     height: 41px; display: flex; align-items: center; justify-content: center; border-radius: 2px;
     background: #00221b; color: #fff; font-size: 12px; letter-spacing: 0.72px; font-weight: 500;
