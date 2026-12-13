@@ -291,7 +291,8 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
     const GAP = 5000;                                 // ms between sweeps
     const busy = () => btn.matches(':hover') || document.activeElement === btn;
     const nudge = () => {
-      if (btn.offsetParent && !document.hidden && !busy()) h.play('sweep');   // draws in and erases straight after
+      // on screen? (offsetParent is always null for the fixed phone button, so check its boxes instead)
+      if (btn.getClientRects().length && !document.hidden && !busy()) h.play('sweep');   // draws in and erases straight after
       setTimeout(nudge, GAP);
     };
     setTimeout(nudge, 2200);                          // first nudge shortly after the page settles
