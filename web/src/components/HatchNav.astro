@@ -150,7 +150,11 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
     .hn-rsvp-desk { display: none; }
     .hn-trow { flex-direction: column; align-items: flex-end; }
     .hn-br { top: auto; right: auto; left: 50%; bottom: 76px; transform: translateX(-50%) scale(0.78); transform-origin: 50% 100%; } /* 325 wide (was 0.645 / 269: too small, VACANT-SEAT 2203:12679), buttons end at y 776 */
-    .hn-rsvp-phone { display: inline-flex; position: fixed; z-index: 20; left: 50%; bottom: 160px; transform: translateX(-50%); height: 42px; font-size: 14px; }   /* 14 px above the bigger SEATS block */
+    /* seat buttons: text 2 px bigger on screen (the block is scaled 0.78, so 12 → 14.6 px before scaling) */
+    .hn-row .hn-btn { font-size: 14.6px; padding: 0 10px; }
+    .hn-row .hn-btn[style] { width: auto !important; }
+    /* EXHIBITION 2027 matches the seat buttons as they appear on screen (30 px tall, same text size) */
+    .hn-rsvp-phone { display: inline-flex; position: fixed; z-index: 20; left: 50%; bottom: 158px; transform: translateX(-50%); height: 30px; padding: 0 8px; font-size: 11.4px; }   /* 14 px above the SEATS block */
   }
   @media (max-width: 359px) {   /* small phones: keep SEATS inside the screen */
     .hn-br { transform: translateX(-50%) scale(0.7); }
