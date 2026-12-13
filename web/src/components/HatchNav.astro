@@ -4,8 +4,9 @@
 // full; on hover the strokes draw in, staggered from top left to bottom right, and draw out the same way on leave.
 // seatMode 'filter' (stats page): the SEATS buttons don't navigate; clicking one makes it current and fires a
 // `ras:seat-filter` event on window with { detail: id }.
-interface Props { current?: string; seat?: string; seatMode?: 'link' | 'filter' }
-const { current = 'home', seat = 'presidential', seatMode = 'link' } = Astro.props;
+// rsvp: show the orange RSVP button (Abuja exhibition) — on the home page
+interface Props { current?: string; seat?: string; seatMode?: 'link' | 'filter'; rsvp?: boolean }
+const { current = 'home', seat = 'presidential', seatMode = 'link', rsvp = false } = Astro.props;
 const linkSeats = [
   { id: 'presidential', label: 'PRESIDENTIAL', href: '/seats/presidential' },
   { id: 'senate', label: 'SENATE', href: '/seats/senate' },
@@ -42,11 +43,24 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
       <span>VOTER EDUCATION</span><img src="/img/arrow-up-right.svg" alt="" width="16" height="16" />
     </a>
   </div>
+  <!-- phones: the top row folds into MENU, so the RSVP button stays out on its own above SEATS -->
+  {rsvp && (
+    <a class="hn-btn hn-rsvp hn-strong hn-rsvp-phone" href="/rsvp">
+      <span>RSVP · ABUJA, JAN 08</span><img src="/img/arrow-up-right.svg" alt="" width="16" height="16" />
+    </a>
+  )}
 
   <div class="hn-tr" id="hn-tr">
-    <a class:list={['hn-btn hn-hatch hn-strong', { 'is-current': current === 'about' }]} href="/about" aria-current={current === 'about' ? 'page' : undefined} aria-describedby="hn-note">
-      <span class="hn-label">WHAT IS THIS?</span>
-    </a>
+    <div class="hn-trow">
+      {rsvp && (
+        <a class="hn-btn hn-rsvp hn-strong hn-rsvp-desk" href="/rsvp">
+          <span>RSVP<span class="hn-rsvp-more"> · ABUJA, JAN 08</span></span><img src="/img/arrow-up-right.svg" alt="" width="16" height="16" />
+        </a>
+      )}
+      <a class:list={['hn-btn hn-hatch hn-strong', { 'is-current': current === 'about' }]} href="/about" aria-current={current === 'about' ? 'page' : undefined} aria-describedby="hn-note">
+        <span class="hn-label">WHAT IS THIS?</span>
+      </a>
+    </div>
     <!-- written in by hand on hover of WHAT IS THIS? (script below) -->
     <p class="hn-note" id="hn-note" data-write>{NOTE}</p>
   </div>
@@ -94,6 +108,12 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
   .hn-hatch { background: #fff; border: 1px solid #0d0d0d; color: #0d0d0d; }
   .hn-dark { background: #00221b; color: #fff; gap: 10px; padding: 0 16px; }
   .hn-dark:hover { background: #003a2e; }
+  .hn-rsvp { background: #ff450c; color: #fff; gap: 10px; padding: 0 16px; transition: background-color .2s ease; }
+  .hn-rsvp:hover { background: #e03a06; }
+  .hn-rsvp-phone { display: none; }
+  .hn-trow { display: flex; gap: 8px; }
+  /* smaller laptops: the full label would run into the centred logo, so it shortens to RSVP */
+  @media (min-width: 641px) and (max-width: 1279px) { .hn-rsvp-more { display: none; } }
   .hn-bar {
     height: 41px; display: flex; align-items: center; justify-content: center; border-radius: 2px;
     background: #00221b; color: #fff; font-size: 12px; letter-spacing: 0.72px; font-weight: 500;
@@ -131,6 +151,9 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
     .hn-tr { top: calc(11.03vh + 46px + 96px); }
     .hn.is-open .hn-tl, .hn.is-open .hn-tr { visibility: visible; opacity: 1; transform: none; transition: opacity 0.18s, transform 0.18s; }
     .hn-note { display: none; }
+    .hn-rsvp-desk { display: none; }
+    .hn-trow { flex-direction: column; align-items: flex-end; }
+    .hn-rsvp-phone { display: inline-flex; position: fixed; z-index: 20; left: 50%; bottom: 146px; transform: translateX(-50%); height: 42px; font-size: 14px; }
     .hn-br { top: auto; right: auto; left: 50%; bottom: 76px; transform: translateX(-50%) scale(0.645); transform-origin: 50% 100%; } /* 269 wide, buttons end at y 776 */
   }
   :global(.hn-lines) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -282,7 +305,7 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
   // reveal per letter), with small pauses after commas and full stops. On leave it is wiped off faster, in the
   // same direction.
   const note = document.querySelector<HTMLElement>('.hn [data-write]');
-  const trigger = note?.parentElement?.querySelector<HTMLElement>('.hn-btn');
+  const trigger = note?.parentElement?.querySelector<HTMLElement>('[aria-describedby="hn-note"]');   // WHAT IS THIS? (RSVP sits beside it on home)
   if (note && trigger) {
     const text = note.textContent ?? '';
     note.textContent = '';
