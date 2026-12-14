@@ -437,9 +437,9 @@ const seats = [
   @media (max-width: 600px) {
     body.rsvp { padding-bottom: 0; }
     .stack { flex: 1 0 auto; display: flex; flex-direction: column; }
-    .card { width: 100%; border-radius: 0; flex: 1 0 auto; overflow: visible; }
+    .card { width: 100%; border-radius: 10px 10px 0 0; flex: 1 0 auto; overflow: visible; }   /* 2273:148: 10 px top corners, square bottom */
     .card::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 100vh; background: #fff; }   /* white runs on past the bottom edge, so a scaled-down stack never shows grass under it */
-    .banner { overflow: hidden; }
+    .banner { overflow: hidden; border-radius: 10px 10px 0 0; }   /* the card can't clip (its white runs on below), so the banner rounds its own top */
     .form { width: calc(100% - 32px); }
   }
 
