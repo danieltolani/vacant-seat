@@ -444,7 +444,7 @@ const seats = [
   }
 
   /* "Why we need your email" note (2273:142): overlay #111 73%, card 396 × 449 with 12 px corners, 96 px off the bottom of a 956 screen.
-     In: strong ease-out, 300 ms. Out: shorter, 200 ms. Fades are linear. */
+     In: 500 ms, cubic-bezier(.32,.72,0,1). Out: shorter, 200 ms. Fades are linear. */
   .why { position: fixed; inset: 0; z-index: 20; display: flex; justify-content: center; align-items: flex-end;
     padding: 80px 22px max(24px, min(96px, 10dvh)); box-sizing: border-box; background: rgba(17, 17, 17, .73);
     opacity: 0; transition: opacity .2s linear; }
@@ -453,7 +453,7 @@ const seats = [
   .why-card { position: relative; width: min(396px, 100%); box-sizing: border-box; padding: 116px 25px 41px; background: #fff; border-radius: 12px; outline: none;
     display: flex; flex-direction: column; align-items: center; text-align: center;
     transform: translateY(24px); transition: transform .2s cubic-bezier(.55, 0, 1, .45); }
-  .why.on .why-card { transform: none; transition: transform .3s cubic-bezier(.23, 1, .32, 1); }
+  .why.on .why-card { transform: none; transition: transform .5s cubic-bezier(.32, .72, 0, 1); }   /* entry: 500 ms on the Vaul/iOS sheet curve (steep start, long gentle settle) */
   .why-art { position: absolute; top: -64px; left: 50%; width: 139px; height: auto; transform: translateX(-50%); pointer-events: none; }
   .why-title { margin: 0; max-width: 274px; font-family: var(--display); font-weight: 800; font-size: clamp(30px, 11.2vw, 39.527px); line-height: .831; letter-spacing: -.02em;
     text-transform: uppercase; color: var(--ink); text-box: trim-both cap alphabetic; }
