@@ -96,6 +96,19 @@ const seats = [
 
 
     </div>
+
+    <!-- "Why we need your email" (VACANT-SEAT 2273:142): dark overlay, white card low on the screen, the mailbox sitting over its top edge -->
+    <div class="why" hidden>
+      <div class="why-card" role="dialog" aria-modal="true" aria-labelledby="why-title" tabindex="-1">
+        <img class="why-art" src="/img/rsvp/mailbox.webp" alt="" width="139" height="143" />
+        <h2 class="why-title" id="why-title">Why we need your email</h2>
+        <div class="why-body">
+          <p>In order to keep the game open to a fair chance for everyone, we use your email to verify that we have no duplicate registration.</p>
+          <p>To stay updated as well, we will email you how to proceed on the day of the event.</p>
+        </div>
+        <button type="button" class="why-ok">Okay, got it</button>
+      </div>
+    </div>
   </body>
 </html>
 
@@ -260,6 +273,30 @@ const seats = [
   addEventListener('resize', refit);
   document.addEventListener('focusout', () => setTimeout(() => { if (!typing()) { refit(); scrollTo(0, 0); } }, 300));
   document.fonts?.ready.then(fitStack);
+
+  // "Why we need this?" opens the email note (2273:142). Closes on the button, a tap outside the card, or Escape.
+  const why = document.querySelector<HTMLElement>('.why');
+  const whyCard = why?.querySelector<HTMLElement>('.why-card');
+  let whyFrom: HTMLElement | null = null, whyTimer = 0;
+  const openWhy = (from: HTMLElement) => {
+    if (!why || !whyCard) return;
+    whyFrom = from; clearTimeout(whyTimer);
+    why.hidden = false; void why.offsetWidth; why.classList.add('on');
+    whyCard.focus({ preventScroll: true });
+  };
+  const closeWhy = () => {
+    if (!why || why.hidden) return;
+    why.classList.remove('on');
+    whyTimer = window.setTimeout(() => { why.hidden = true; }, 220);   // after the 200 ms exit
+    whyFrom?.focus({ preventScroll: true });
+  };
+  document.querySelector<HTMLElement>('[data-hint="email"]')?.addEventListener('click', (e) => { e.preventDefault(); openWhy(e.currentTarget as HTMLElement); });
+  why?.addEventListener('click', (e) => { if (e.target === why || (e.target as HTMLElement).closest('.why-ok')) closeWhy(); });
+  addEventListener('keydown', (e) => {
+    if (!why || why.hidden) return;
+    if (e.key === 'Escape') closeWhy();
+    if (e.key === 'Tab') { e.preventDefault(); why.querySelector<HTMLElement>('.why-ok')?.focus(); }   // one control inside: keep focus in the note
+  });
 </script>
 
 <style is:global>
@@ -405,6 +442,30 @@ const seats = [
     .banner { overflow: hidden; }
     .form { width: calc(100% - 32px); }
   }
+
+  /* "Why we need your email" note (2273:142): overlay #111 73%, card 396 × 449 with 12 px corners, 96 px off the bottom of a 956 screen.
+     In: strong ease-out, 300 ms. Out: shorter, 200 ms. Fades are linear. */
+  .why { position: fixed; inset: 0; z-index: 20; display: flex; justify-content: center; align-items: flex-end;
+    padding: 80px 22px max(24px, min(96px, 10dvh)); box-sizing: border-box; background: rgba(17, 17, 17, .73);
+    opacity: 0; transition: opacity .2s linear; }
+  .why[hidden] { display: none; }
+  .why.on { opacity: 1; transition: opacity .3s linear; }
+  .why-card { position: relative; width: min(396px, 100%); box-sizing: border-box; padding: 116px 25px 41px; background: #fff; border-radius: 12px; outline: none;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    transform: translateY(24px); transition: transform .2s cubic-bezier(.55, 0, 1, .45); }
+  .why.on .why-card { transform: none; transition: transform .3s cubic-bezier(.23, 1, .32, 1); }
+  .why-art { position: absolute; top: -64px; left: 50%; width: 139px; height: auto; transform: translateX(-50%); pointer-events: none; }
+  .why-title { margin: 0; max-width: 274px; font-family: var(--display); font-weight: 800; font-size: clamp(30px, 11.2vw, 39.527px); line-height: .831; letter-spacing: -.02em;
+    text-transform: uppercase; color: var(--ink); text-box: trim-both cap alphabetic; }
+  .why-body { margin-top: 28px; max-width: 305px; font: 500 14px/1.21 var(--ui); color: #0d0d0d; }
+  .why-body p { margin: 0; }
+  .why-body p + p { margin-top: 17px; }
+  .why-ok { margin-top: 69px; width: 100%; height: 40px; border: 0; border-radius: 2px; background: var(--deep); color: #fff; cursor: pointer;
+    font: 700 14px/normal var(--ui); letter-spacing: .2px; transition: background-color .2s; }
+  .why-ok:hover { background: #003a2e; }
+  .why-ok:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  @media (min-width: 601px) { .why { align-items: center; padding-bottom: 80px; } .why-ok { font-size: 12px; } }
+  @media (prefers-reduced-motion: reduce) { .why, .why-card { transition: none !important; } .why-card { transform: none; } }
 
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
