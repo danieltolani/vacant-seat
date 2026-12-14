@@ -42,13 +42,6 @@ const seats = [
         anchor: { selector: '.sticky', seat: 0.47, front: 0.3, dy: 10, zoom: 1, mobileZoom: 1.2 } }, // the sticky note drives where the chair sits (phone + desktop): its top edge sits on the seat front face (notes 2021:2379)
     }} />
 
-    <!-- Progressive blur between the scene and the foreground: sharp near the top (chair), heaviest at the bottom.
-         Stacked backdrop-blur layers, each faded in a little lower and blurring harder than the last. -->
-    <div class="pblur" aria-hidden="true">{[0.5, 1, 2, 4, 8, 8].map((b, i) => <i style={`--b:${b}px;--s:${20 + i * 12}%`}></i>)}</div>
-
-    <!-- Dark gradient from the bottom (Figma 2008:1976) so the foreground reads over the grass -->
-    <div class="shade" aria-hidden="true"></div>
-
     <div class="stack">
     <!-- Chair anchor: the front of the seat sits on this box's top edge (SeatScene fit.anchor). Stays empty. -->
     <div class="sticky" aria-hidden="true"></div>
@@ -86,19 +79,22 @@ const seats = [
         <button class="submit" type="submit" disabled>Reserve seat</button>
         <p class="msg" role="status" aria-live="polite"></p>
       </form>
+
+      <!-- seats + where line now live inside the card (VACANT-SEAT 2221:13059: full-width card, everything in one space) -->
+      <ul class="seats" aria-label="Seats">
+        {seats.map((s) => (
+          <li class:list={['seat', { open: s.open, picked: s.id === 'a' }]} data-seat={s.id}>
+            <span>{s.label}</span>
+            <span class="left">{s.left ?? 0} left</span>
+            <img src="/img/rsvp/lock.svg" alt="locked" width="10.094" height="10.094" />
+          </li>
+        ))}
+      </ul>
+
+      <p class="where">This event is happening in Abuja.<br />Please, register if you will be there.</p>
     </main>
 
-    <ul class="seats" aria-label="Seats">
-      {seats.map((s) => (
-        <li class:list={['seat', { open: s.open, picked: s.id === 'a' }]} data-seat={s.id}>
-          <span>{s.label}</span>
-          <span class="left">{s.left ?? 0} left</span>
-          <img src="/img/rsvp/lock.svg" alt="locked" width="10.094" height="10.094" />
-        </li>
-      ))}
-    </ul>
 
-    <p class="where">This event is happening in Abuja.<br />Please, register if you will be there.</p>
     </div>
   </body>
 </html>
@@ -239,11 +235,15 @@ const seats = [
   const stack = document.querySelector<HTMLElement>('.stack');
   const fitStack = () => {
     if (!stack) return;
-    stack.style.transform = '';
+    stack.style.transform = ''; stack.style.width = ''; stack.style.marginLeft = '';
     const cs = getComputedStyle(document.body);
     const top = parseFloat(cs.paddingTop) || 0, bottom = parseFloat(cs.paddingBottom) || 0;
     const k = Math.min(1, (appH - top - bottom) / stack.offsetHeight);
     if (k < 1) stack.style.transform = `scale(${k})`;
+    // phones: the card is edge to edge, so when the stack has to shrink, widen it by 1/k to keep it full width
+    const wide = k < 1 && matchMedia('(max-width: 600px)').matches;
+    stack.style.width = wide ? `${100 / k}%` : '';
+    stack.style.marginLeft = wide ? `${-(100 / k - 100) / 2}%` : '';
     dispatchEvent(new Event('scroll'));                               // SeatScene re-anchors the chair on this
   };
   // Keyboard-proof: the page height is frozen in --app-h. While someone is typing, the on-screen keyboard
@@ -285,19 +285,6 @@ const seats = [
 <style>
   .rsvp { --ink: #212121; --cyan: #00eaff; --deep: #00221b; --display: 'PP Nikkei Journal', var(--font-display), sans-serif; --ui: 'Inter', var(--font-body); --pill: 'Gilmer', 'Inter', var(--font-body); }
 
-  .pblur { position: fixed; top: 0; left: 0; right: 0; height: var(--app-h, 100dvh); z-index: 0; pointer-events: none; }
-  .pblur i {
-    position: absolute; inset: 0; backdrop-filter: blur(var(--b));
-    mask-image: linear-gradient(to bottom, transparent var(--s), #000 calc(var(--s) + 16%));
-    -webkit-mask-image: linear-gradient(to bottom, transparent var(--s), #000 calc(var(--s) + 16%));
-  }
-
-  /* Figma 2008:1976: bottom 292 of the 956 frame, black 68% at 24.3% up fading to clear at 88.6% up */
-  .shade {
-    position: fixed; left: 0; right: 0; top: calc(var(--app-h, 100dvh) * .69456); height: calc(var(--app-h, 100dvh) * .30544); z-index: 0; pointer-events: none;
-    background: linear-gradient(to top, rgba(0, 0, 0, .678) 24.304%, rgba(0, 0, 0, 0) 88.585%);
-  }
-
   .stack { position: relative; z-index: 1; flex: none; width: 100%; transform-origin: 50% -116px; }   /* scales from the note top, so the seat strip stays put */
   .sticky { position: absolute; top: -116px; left: 50%; width: 100px; height: 128px; transform: translateX(-50%); pointer-events: none; }   /* chair anchor (empty) */
 
@@ -308,7 +295,7 @@ const seats = [
 
   /* card 2008:1978 — 392 × 563 at top 193 */
   .card {
-    position: relative; z-index: 1; margin: 0 auto; padding: 0; width: min(392px, calc(100% - 48px)); height: 517.02px;
+    position: relative; z-index: 1; margin: 0 auto; padding: 0 0 30px; width: min(392px, calc(100% - 48px));   /* height follows the content (form, seats, where line) */
     background: #fff; border-radius: 10px; overflow: hidden;
     display: flex; flex-direction: column; align-items: center;
   }
@@ -323,7 +310,7 @@ const seats = [
   .card :global(.scribble) { position: absolute; top: 81.73px; left: calc(50% - 3.75px); width: 62.01px; height: 25.66px; transform: translateX(-50%); }   /* Vector 266 box 75.842 × 30.694 at top 114.85, plus its stroke bleed */
 
   /* title shrunk 20% → everything below moves up 19.7 px (card 563 → 543.3); "you will need to" removed → one line less, up another 26.3 px (card 517.02). Design: fields 2008:2085 at top 205.77, gap 13 · consent 2008:2105 at 382.3 · button 2008:2102 at 474.59 */
-  .form { position: absolute; top: 159.79px; left: 50%; transform: translateX(-50%); width: min(337px, calc(100% - 28px)); display: flex; flex-direction: column; gap: 13px; margin: 0; }
+  .form { position: relative; margin: 28.34px 0 0; width: min(337px, calc(100% - 28px)); display: flex; flex-direction: column; gap: 13px; }   /* same 159.79 px from the card top as before */
   .field {
     position: relative; display: flex; align-items: center; height: 40px; padding: 0 14px; gap: 8px;
     background: #fff; border: 1px solid #0d0d0d; border-radius: 2px;
@@ -388,7 +375,7 @@ const seats = [
   .msg.bad { color: #c62828; }
 
   /* seat pills 2051:3723 (open seat: white outline + orange "left" tag; locked seats grey #AAB5B0), 11 px under the card, gap 12 */
-  .seats { list-style: none; margin: 11px auto 0; padding: 0; display: flex; justify-content: center; align-items: center; gap: 12px; position: relative; z-index: 1; }
+  .seats { list-style: none; margin: 40px auto 0; padding: 0; display: flex; justify-content: center; align-items: center; gap: 12px; position: relative; z-index: 1; }
   .seat {
     display: flex; align-items: center; justify-content: center; gap: 4px; padding: 2.882px 6px; border-radius: 4px; border: 1px solid #aab5b0;
     font: 700 11.527px/1.12 var(--pill); text-transform: uppercase; white-space: nowrap; color: #aab5b0;   /* locked seats: grey */
@@ -400,13 +387,23 @@ const seats = [
   .seat.open.full { cursor: default; }
   .seat.low .left { background: #ff450c; }   /* 2 or fewer places left */
   .seat.full .left { background: #aab5b0; }
-  .seat.open { background: none; border-color: #fff; color: #fff; gap: 9.606px; padding: 2.882px 3px 2.882px 6px; }
-  .seat .left { background: #fff; color: #000; border-radius: 3px; padding: 1px 4px; text-align: center; }
+  .seat.open { background: none; border-color: var(--deep); color: var(--deep); gap: 9.606px; padding: 2.882px 3px 2.882px 6px; }   /* dark on the white card */
+  .seat .left { background: var(--deep); color: #fff; border-radius: 3px; padding: 1px 4px; text-align: center; }
 
   /* 2008:2129 — white, sits on the (coming) background */
   .where {
-    position: relative; z-index: 1; margin: 38.8px auto 0; width: 240.781px; text-align: center;
-    font: 600 14px/normal var(--ui); color: #fff; text-box: trim-both cap alphabetic;
+    position: relative; z-index: 1; margin: 28px auto 0; width: 240.781px; text-align: center;
+    font: 600 14px/normal var(--ui); color: var(--ink); text-box: trim-both cap alphabetic;
+  }
+
+  /* phones (VACANT-SEAT 2221:13059): the card runs edge to edge and down to the bottom of the screen; fields 16 px from the sides */
+  @media (max-width: 600px) {
+    body.rsvp { padding-bottom: 0; }
+    .stack { flex: 1 0 auto; display: flex; flex-direction: column; }
+    .card { width: 100%; border-radius: 0; flex: 1 0 auto; overflow: visible; }
+    .card::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 100vh; background: #fff; }   /* white runs on past the bottom edge, so a scaled-down stack never shows grass under it */
+    .banner { overflow: hidden; }
+    .form { width: calc(100% - 32px); }
   }
 
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
