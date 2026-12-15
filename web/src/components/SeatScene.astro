@@ -50,6 +50,16 @@ const config = sceneConfig(preset, overrides);
 
   async function start(host: HTMLElement) {
     const cfg: SceneConfig = JSON.parse(host.dataset.config!);
+    // Ring art view: a bigger grass patch so the lawn runs off the bottom of the frame (ring.patchReach),
+    // with more blades to keep the same density (capped)
+    {
+      const r = cfg.chair.ring, q = new URLSearchParams(location.search).get('art');
+      if (r?.patchReach && (!r.artOnly || (q !== null && q !== 'stack'))) {
+        const k = Math.min((r.patchReach / cfg.patchReach) ** 2, 2.4);
+        cfg.patchReach = r.patchReach;
+        cfg.blades = { desktop: Math.round(cfg.blades.desktop * k), touch: Math.round(cfg.blades.touch * k) };
+      }
+    }
     const canvas = host.querySelector('canvas')!;
     const COUNT = cfg.walkers.count;
     const TILT = deg(cfg.tilt);
