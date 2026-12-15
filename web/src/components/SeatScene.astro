@@ -142,6 +142,10 @@ const config = sceneConfig(preset, overrides);
       mesh.receiveShadow = true;
       if (cfg.chair.style === 'newsprint') mesh.material = chairMat;
     });
+    // Ring view (cfg.chair.ring, set out further down): the set-up turns as one (ring.turn) and stands still
+    const ringArt = new URLSearchParams(location.search).get('art');
+    const ringOn = !!cfg.chair.ring && (!cfg.chair.ring.artOnly || (ringArt !== null && ringArt !== 'stack'));
+    if (ringOn) { if (cfg.chair.ring!.turn !== undefined) cfg.chair.turn = cfg.chair.ring!.turn; cfg.chair.landing = false; }
     // Landing (lib/chair-landing.ts): drops in tipped onto one leg-edge and rocks from leg to leg, as in Blender.
     const { root: chairRig, landing } = rigChairLanding(chair, cfg.chair.scale, cfg.chair.turn, !!cfg.chair.landing && !reduceMotion);
     chairRig.position.set(cfg.chair.x, 0, cfg.chair.z);
@@ -150,7 +154,7 @@ const config = sceneConfig(preset, overrides);
     // (like a real stack of monoblocs). They ride inside the landing rig, so the whole stack drops and rocks together.
     {
       const want = cfg.chair.stack ?? 0;
-      const n = cfg.chair.stackArtOnly && !new URLSearchParams(location.search).has('art') ? 0 : want;
+      const n = ringOn || (cfg.chair.stackArtOnly && ringArt === null) ? 0 : want;
       const h = new THREE.Box3().setFromObject(chair).getSize(new THREE.Vector3()).y;
       // per level: [x, z] offset and rise as shares of the chair height, then yaw / tilt in degrees — deliberately uneven
       // Kept small so no chair pokes through the one above; each copy is also a touch bigger (grow), so it wraps
@@ -166,6 +170,24 @@ const config = sceneConfig(preset, overrides);
         c.rotation.set(deg(o[4]), deg(o[3]), deg(o[5]));
         c.scale.multiplyScalar(1 + grow * (i + 1));
         chair.parent!.add(c);
+      }
+    }
+
+    // Ring (cfg.chair.ring): chairs back to back round the seat's spot, each turned a further 360/count degrees
+    // and facing out, like the four chairs at the exhibition (VACANT-SEAT 2418:39035). The page's own chair is
+    // the front one, moved `radius` towards us; the set-up stays centred where the single chair was.
+    if (ringOn) {
+      const r = cfg.chair.ring!;
+      const t0 = deg(cfg.chair.turn);
+      const fwd = (a: number) => new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); // the chair's front at turn a
+      const centre = new THREE.Vector3(cfg.chair.x, 0, cfg.chair.z);
+      chairRig.position.copy(centre).add(fwd(t0).multiplyScalar(r.radius));
+      for (let i = 1; i < r.count; i++) {
+        const a = t0 + (i * 2 * Math.PI) / r.count;
+        const c = chair.clone(true);
+        c.position.copy(centre).add(fwd(a).multiplyScalar(r.radius));
+        c.rotation.set(0, a, 0);
+        scene.add(c);
       }
     }
 
