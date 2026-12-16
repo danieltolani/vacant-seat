@@ -94,11 +94,13 @@ function cycad(seed: number) {
 
 export type TropicsOptions = {
   /** Palms: how many, height range (m), nearest/furthest from the seat (m), arc behind the seat (deg). */
-  palms?: { count: number; height?: [number, number]; near: number; far: number; arc?: number; flank?: number };
+  palms?: { count: number; height?: [number, number]; near: number; far: number; arc?: number; flank?: number; flankX?: [number, number]; flankZ?: [number, number] }; // flank: share standing out to the sides (1 = only the corners); flankX/flankZ: how far out / back (m)
   /** Banana plants and cycads in a belt behind the seat. */
   plants?: { count: number; near: number; far: number; arc?: number; size?: [number, number]; bananas?: number }; // bananas: share that are banana plants (0..1, default 0)
   /** A cluster round the rock's foot: [x, z, half-width] and how many plants. */
   rock?: [number, number, number]; rockCount?: number;
+  /** Keep palms off these spots: [x, z, radius] (e.g. the gate). */
+  clear?: [number, number, number][];
   leaves?: NewsprintOptions; bark?: NewsprintOptions; seed?: number;
 };
 
@@ -125,7 +127,8 @@ export function createTropics(o: TropicsOptions, height: (x: number, z: number) 
     for (let n = 0; n < p.count; n++) {
       let [x, z] = polar(n, 30, p.near, p.far, p.arc ?? 70);
       // a share of them stand out to the sides, framing the seat like tall wings (the reference's palm walls)
-      if (p.flank && hash(n, 39, S) < p.flank) { const sd = hash(n, 38, S) < 0.5 ? -1 : 1; x = centre[0] + sd * (9 + hash(n, 37, S) * 14); z = centre[1] - 9 - hash(n, 36, S) * 22; }
+      if (p.flank && hash(n, 39, S) < p.flank) { const sd = hash(n, 38, S) < 0.5 ? -1 : 1; const [fx0, fx1] = p.flankX ?? [9, 23], [fz0, fz1] = p.flankZ ?? [9, 31]; x = centre[0] + sd * (fx0 + hash(n, 37, S) * (fx1 - fx0)); z = centre[1] - fz0 - hash(n, 36, S) * (fz1 - fz0); }
+      if (o.clear?.some(([cx, cz, cr]) => Math.hypot(x - cx, z - cz) < cr)) continue;
       const v = n % VARIANTS, mtx = place(x, z, h0 + hash(n, 33, S) * (h1 - h0), hash(n, 34, S) * 6.28);
       slot(palms[v].trunk, barkMat).list.push(mtx); slot(palms[v].crown, leafMat).list.push(mtx);
     }

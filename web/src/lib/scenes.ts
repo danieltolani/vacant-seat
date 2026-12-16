@@ -3,6 +3,7 @@ import type { NewsprintOptions } from './newsprint';
 import type { RockOptions } from './rock';
 import type { TerrainOptions } from './terrain';
 import type { TropicsOptions } from './tropics';
+import type { GateOptions } from './gate';
 // One chair + grass scene, rendered differently per page. Each page picks a preset and can override any
 // value: <SeatScene preset="state" overrides={{ chair: { scale: 1 } }} />. All distances are world units.
 import { CLEAN_LOOK, VHS_LOOK, type CRTLook } from './crt';
@@ -71,6 +72,8 @@ export type SceneConfig = {
   rock?: RockOptions & { photo?: string; x: number; y?: number; z: number; scale: number; turn?: number; artOnly?: boolean; tones?: NewsprintOptions; outline?: number };
   /** Far ground out to the horizon (lib/terrain.ts) with distance fog [near, far (m), colour]; artOnly = only in ?art. */
   terrain?: TerrainOptions & { artOnly?: boolean; fog?: [number, number, string]; tropics?: TropicsOptions };
+  /** Bali Abuja's arch gate (lib/gate.ts) somewhere behind the seat; artOnly = only in ?art. */
+  gate?: GateOptions & { artOnly?: boolean };
   backdrop?: { url: string; scale: number; x: number; y?: number; z: number; turn?: number; outline?: number };
   hat?: { url: string; scale: number; seat: number; x: number; z: number; turn?: number; tilt?: number;
     /** look: 'fedora' (straw + brown band) or 'cap' (red cap + white logo); fall: false keeps it on the seat when the chair lands */
@@ -97,25 +100,27 @@ export const scenes = {
       // newsprint greens: pale paper-green tips, forest mids, hatched dark roots
       newsprint: { paper: '#A8CC7A', light: '#78AA52', mid: '#4E8A3A', dark: '#2F6A2A', ink: '#12401A', exposure: 2.3, bands: [0.18, 0.4, 0.68] }, // V10 'Meadow × pitch'; V07 'Rich lawn': paper #A9D36E, light #7DB548, mid #5A9A32, dark #3E7A22, ink #1F4A12; (grass variations board 1446:2), after VACANT-SEAT 1437:2577; meadow V01: paper #C6E28F, light #A3C96F, mid #80B44B, dark #6A9F3B, ink #3F7024, exposure 2.15; slim (Nov 23): paper #DCEBC6, light #9CC47F, mid #4C8A5C, dark #1E4D35, ink #0B2E21
     },
-    chair: { scale: 0.9, x: 0, z: -0.145, turn: -28, style: 'newsprint', landing: true, stack: 3, stackArtOnly: true, ring: { count: 4, radius: 0.47, artOnly: true, turn: -12, patchReach: 3, view: { zoom: 0.72, shift: -0.12 },
+    chair: { scale: 0.9, x: 0, z: -0.145, turn: -28, style: 'newsprint', landing: true, stack: 3, stackArtOnly: true, ring: { count: 4, radius: 0.47, artOnly: true, turn: -12, patchReach: 3, view: { zoom: 0.72, shift: 0.06 }, // positive = scene lower, room above for graphics
       // camera lowered to about seat-back height and levelled, so the chairs rise up into the rock (2487:47642)
       persp: { position: [0.058, -2.377, 0.62], rotX: 84 },
       // ?art&angle=home: the home page's higher camera looking down 15°, framed to show the rock
       angles: { home: { view: { zoom: 0.72, shift: 0.1 },
-        // banana plants and cycads from 5.5 m back fill the open strip up to the horizon; palms framing (Bali Abuja planting)
-        terrain: { tropics: { palms: { count: 40, near: 16, far: 80, arc: 70, flank: 0.35, height: [8, 14] },
-          plants: { count: 260, near: 6, far: 26, arc: 80, size: [1.4, 2.6] }, rock: [6, -120, 50], rockCount: 260 } } } },
+        // palms framing (Bali Abuja planting); the cycad belt behind the seat was taken out (2492:51597): plants count 0
+        terrain: { tropics: { palms: { count: 18, near: 16, far: 80, arc: 70, flank: 1, flankX: [15, 28], flankZ: [2, 22], height: [8, 14] },
+          plants: { count: 0, near: 6, far: 26, arc: 80, size: [1.4, 2.6] }, rock: [6, -120, 50], rockCount: 0, clear: [[-12.5, -30, 7]] } } } },
       // the three behind in black plastic, like the poster (VACANT-SEAT 2418:39068): only the front seat stays white
       // red tried Dec 16: { paper: '#D9343E', light: '#AF0D18', mid: '#7C0911', dark: '#44050A', ink: '#1A0204', bounce: '#3A0A0A' }; left yellow: each: { 3: { paper: '#EBE694', light: '#BDB43E', mid: '#857E22', dark: '#4A4510', ink: '#1A1804', bounce: '#2E2A08' } }
       others: { paper: '#6E7370', light: '#3A403D', mid: '#232826', dark: '#121614', ink: '#000000', bounce: '#0B2A1E', exposure: 0.62 }, } }, // the three behind in black plastic; ?art: four chairs back to back (2418:39035); ?art=stack: the old stack
     // Zuma Rock in the art view (built in code, lib/rock.ts): far back, its foot hidden behind the lawn's edge
     rock: { photo: '/img/art/zuma-face.jpg', x: 6, y: -1.5, z: -120, scale: 26, turn: 0, artOnly: true,
       tones: { paper: '#E4DED6', light: '#B3ABA3', mid: '#8A827B', dark: '#625B55', ink: '#3A3431', bounce: '#5E5752', exposure: 1.25 } },
+    // Bali Abuja's gate (VACANT-SEAT 2490:51591) back to the left, turned towards us
+    gate: { artOnly: true, x: -12.5, z: -30, turn: 20, logo: '/img/art/bali-logo.svg' },
     // savanna from the lawn out to the horizon, trees crowding the rock's foot, fading into the haze with distance
     terrain: { artOnly: true, inner: 0.4, outer: 340, hills: 8, spread: 45, rock: [6, -120, 50], trees: 0, fog: [8, 190, '#EEF0EA'] ,
-      // Bali Abuja's planting (the venue, VACANT-SEAT 2490:51593): coconut palms, banana plants, sago cycads
-      tropics: { palms: { count: 70, near: 14, far: 90, arc: 70, flank: 0.3, height: [7, 13] },
-        plants: { count: 320, near: 10, far: 45, arc: 75 }, rock: [6, -120, 50], rockCount: 260 } },
+      // Bali Abuja's planting (the venue, VACANT-SEAT 2490:51593): coconut palms (the cycad belt was taken out Dec 16; add plants: { count, near, far } to bring it back)
+      tropics: { palms: { count: 18, near: 14, far: 90, arc: 70, flank: 1, flankX: [15, 28], flankZ: [2, 22], height: [7, 13] },
+        rock: [6, -120, 50], rockCount: 0, clear: [[-12.5, -30, 7]] } }, // palms only in the corners: none over the gate or in front of the rock
     // backdrop: { url: '/models/abuja-gate.glb', scale: 0.34, x: 2.8, y: -1.7, z: -9, turn: -12 }, // Abuja City Gate far behind (Dec 2) // 3 stacked chairs in the ?art view (Dec 2)
     walkers: { count: 0, /* no downloaded figures; the footprints below walk on their own */ printRecover: 18, scale: 0.62, outfits: ['#e4ad7b'], motions: ['/models/walk-think.glb'], groove: { amount: 0, bpm: 112 } },
     fit: { width: 1, pad: 0.4, minHeight: 3.6, lift: 0.46, height: 1.9, mobile: { zoom: 1.2, shift: 0.108 } }, // mobile: VACANT-SEAT 1332:1577, chair ~283 px tall from y 375 of 852 // VACANT-SEAT 1112:2508: chair ~45% of the screen, grass running off the bottom and sides

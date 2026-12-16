@@ -40,6 +40,7 @@ const config = sceneConfig(preset, overrides);
   import { createZumaRockGeometry, createZumaPhotoGeometry } from '../lib/rock';
   import { createTerrain } from '../lib/terrain';
   import { createTropics } from '../lib/tropics';
+  import { createGate } from '../lib/gate';
   import { MOVER, footTravel, ringPath, withRingPath } from '../lib/dance-path';
   import { CRTPass } from '../lib/crt';
   import { GrooveLayer } from '../lib/groove';
@@ -522,6 +523,7 @@ const config = sceneConfig(preset, overrides);
       grass.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && (m.material as THREE.Material).customProgramCacheKey?.() === 'ras-grass-sand') m.visible = false; });
       if (!new URLSearchParams(location.search).has('clear')) { document.documentElement.style.background = f ? f[2] : ''; document.body.style.background = f ? f[2] : ''; }
     }
+    if (cfg.gate && (!cfg.gate.artOnly || new URLSearchParams(location.search).has('art'))) scene.add(createGate(cfg.gate, renderer.getPixelRatio()));
     if (cfg.backdrop) {
       const b = cfg.backdrop;
       loader.loadAsync(b.url).then((g) => {
