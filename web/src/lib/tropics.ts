@@ -92,6 +92,23 @@ function cycad(seed: number) {
   return mergeGeometries(parts)!;
 }
 
+/** A clump of tall grass: thin tapering blades leaning out from the middle (about 1 unit tall). */
+function tuft(seed: number) {
+  const pos: number[] = [], n = 70;
+  for (let i = 0; i < n; i++) {
+    const a = hash(i, seed, 1) * Math.PI * 2, r = Math.pow(hash(i, seed, 2), 0.6) * 0.35;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.55 + hash(i, seed, 3) * 0.5, w = 0.025 + hash(i, seed, 4) * 0.02;
+    const lean = 0.15 + r * 0.9 + hash(i, seed, 5) * 0.25, mx = x + Math.cos(a) * lean * 0.45, mz = z + Math.sin(a) * lean * 0.45;
+    const tx = x + Math.cos(a) * lean, tz = z + Math.sin(a) * lean, px = -Math.sin(a) * w, pz = Math.cos(a) * w;
+    // two segments so the blade bends over at the top
+    pos.push(x - px, 0, z - pz, x + px, 0, z + pz, mx + px * 0.7, h * 0.65, mz + pz * 0.7);
+    pos.push(x - px, 0, z - pz, mx + px * 0.7, h * 0.65, mz + pz * 0.7, mx - px * 0.7, h * 0.65, mz - pz * 0.7);
+    pos.push(mx - px * 0.7, h * 0.65, mz - pz * 0.7, mx + px * 0.7, h * 0.65, mz + pz * 0.7, tx, h * 0.92, tz);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  return g;
+}
+
 export type TropicsOptions = {
   /** Palms: how many, height range (m), nearest/furthest from the seat (m), arc behind the seat (deg). */
   palms?: { count: number; height?: [number, number]; near: number; far: number; arc?: number; flank?: number; flankX?: [number, number]; flankZ?: [number, number] }; // flank: share standing out to the sides (1 = only the corners); flankX/flankZ: how far out / back (m)
@@ -101,6 +118,8 @@ export type TropicsOptions = {
   rock?: [number, number, number]; rockCount?: number;
   /** Keep palms off these spots: [x, z, radius] (e.g. the gate). */
   clear?: [number, number, number][];
+  /** Planting at exact spots: [x, z, size (m), kind]. */
+  spots?: [number, number, number, 'cycad' | 'tuft' | 'banana'][];
   leaves?: NewsprintOptions; bark?: NewsprintOptions; seed?: number;
 };
 
@@ -113,6 +132,7 @@ export function createTropics(o: TropicsOptions, height: (x: number, z: number) 
   const palms = Array.from({ length: VARIANTS }, (_, i) => palm(S + i * 7));
   const bananas = Array.from({ length: VARIANTS }, (_, i) => banana(S + i * 5));
   const cycads = Array.from({ length: VARIANTS }, (_, i) => cycad(S + i * 3));
+  const tufts = Array.from({ length: VARIANTS }, (_, i) => tuft(S + i * 13));
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
   type Slot = { geo: THREE.BufferGeometry; mat: THREE.Material; list: THREE.Matrix4[] };
   const slots: Slot[] = [];
@@ -149,6 +169,10 @@ export function createTropics(o: TropicsOptions, height: (x: number, z: number) 
       else slot(cycads[v], leafMat).list.push(place(x, z, 3 + hash(n, 65, S) * 3, hash(n, 66, S) * 6.28));
     }
   }
+  (o.spots ?? []).forEach(([x, z, size, kind], n) => {
+    const v = n % VARIANTS, geo = kind === 'cycad' ? cycads[v] : kind === 'banana' ? bananas[v] : tufts[v];
+    slot(geo, leafMat).list.push(place(x, z, size, hash(n, 71, S) * 6.28));
+  });
   for (const s of slots) {
     if (!s.list.length) continue;
     const im = new THREE.InstancedMesh(s.geo, s.mat, s.list.length);
