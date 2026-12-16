@@ -83,8 +83,13 @@ export function createGate(o: GateOptions, pixelRatio: number) {
       logo.add(new THREE.Mesh(g, mat));
     }
     const k = 3.2 / 178; // 3.2 m wide (svg is 178 units)
-    logo.scale.set(k, -k, k); logo.position.set(-1.6, SPRING + WO + 66 * k + 0.05, 0);
+    logo.scale.set(k, -k, k); logo.position.set(-1.6, SPRING + WO + 0.15, DEPTH / 2 + 0.08); // mounted on the front of the crown, letters overlapping the stone (2498:55482)
     group.add(logo);
+    // a white copy just behind it, nudged down-right, so the black letters get a little white outline/shadow
+    const back = logo.clone(true), white = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    back.traverse((m) => { if ((m as THREE.Mesh).isMesh) (m as THREE.Mesh).material = white; });
+    back.position.add(new THREE.Vector3(0.05, -0.05, -0.04));
+    group.add(back);
   });
 
   group.position.set(o.x, o.y ?? 0, o.z);
