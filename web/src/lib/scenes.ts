@@ -4,6 +4,7 @@ import type { RockOptions } from './rock';
 import type { TerrainOptions } from './terrain';
 import type { TropicsOptions } from './tropics';
 import type { GateOptions } from './gate';
+import type { CardsOptions } from './cards';
 // One chair + grass scene, rendered differently per page. Each page picks a preset and can override any
 // value: <SeatScene preset="state" overrides={{ chair: { scale: 1 } }} />. All distances are world units.
 import { CLEAN_LOOK, VHS_LOOK, type CRTLook } from './crt';
@@ -74,6 +75,8 @@ export type SceneConfig = {
   terrain?: TerrainOptions & { artOnly?: boolean; fog?: [number, number, string]; tropics?: TropicsOptions };
   /** Bali Abuja's arch gate (lib/gate.ts) somewhere behind the seat; artOnly = only in ?art. */
   gate?: GateOptions & { artOnly?: boolean };
+  /** PVC voter's cards on the seats and the grass (lib/cards.ts): the art page 2 sets this. */
+  cards?: CardsOptions;
   backdrop?: { url: string; scale: number; x: number; y?: number; z: number; turn?: number; outline?: number };
   hat?: { url: string; scale: number; seat: number; x: number; z: number; turn?: number; tilt?: number;
     /** look: 'fedora' (straw + brown band) or 'cap' (red cap + white logo); fall: false keeps it on the seat when the chair lands */

@@ -1,0 +1,22 @@
+---
+// Art page 2: the art view (four chairs, Bali's gate, Zuma Rock) with PVC voter's cards on the four seats and
+// strewn on the grass. ?clear for a transparent sky.
+import '../styles/global.css';
+import SeatScene from '../components/SeatScene.astro';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>VACANTSEAT · art 2</title>
+    <script is:inline>window.__seatArt = '';</script>
+  </head>
+  <body class="art2">
+    <SeatScene preset="home" fullscreen overrides={{ cards: { atlas: '/img/art/pvc-atlas.webp', perSeat: 9, floor: 45, scale: 1.6 } }} />
+  </body>
+</html>
+<style is:global>
+  body.art2 { margin: 0; overflow: hidden; background: #EEF0EA; }
+</style>

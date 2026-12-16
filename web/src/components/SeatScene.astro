@@ -44,6 +44,7 @@ const config = sceneConfig(preset, overrides);
   import { createTerrain } from '../lib/terrain';
   import { createTropics } from '../lib/tropics';
   import { createGate } from '../lib/gate';
+  import { scatterCards } from '../lib/cards';
   import { MOVER, footTravel, ringPath, withRingPath } from '../lib/dance-path';
   import { CRTPass } from '../lib/crt';
   import { GrooveLayer } from '../lib/groove';
@@ -206,12 +207,14 @@ const config = sceneConfig(preset, overrides);
     // Ring (cfg.chair.ring): chairs back to back round the seat's spot, each turned a further 360/count degrees
     // and facing out, like the four chairs at the exhibition (VACANT-SEAT 2418:39035). The page's own chair is
     // the front one, moved `radius` towards us; the set-up stays centred where the single chair was.
+    const ringSeats: { x: number; z: number; turn: number }[] = [], ringChairs: THREE.Object3D[] = [chair];
     if (ringOn) {
       const r = cfg.chair.ring!;
       const t0 = deg(cfg.chair.turn);
       const fwd = (a: number) => new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); // the chair's front at turn a
       const centre = new THREE.Vector3(cfg.chair.x, 0, cfg.chair.z);
       chairRig.position.copy(centre).add(fwd(t0).multiplyScalar(r.radius));
+      ringSeats.push({ x: chairRig.position.x, z: chairRig.position.z, turn: t0 });
       // the other chairs in black plastic (ring.others), so the white front seat is the one you look at
       let darkMat: THREE.Material | null = null;
       if (r.others) { darkMat = new THREE.MeshLambertMaterial({ color: 0xffffff }); applyNewsprint(darkMat, r.others, renderer.getPixelRatio(), 'ras-newsprint-dark'); }
@@ -225,7 +228,7 @@ const config = sceneConfig(preset, overrides);
         if (mat) c.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.material === chairMat) m.material = mat!; });
         c.position.copy(centre).add(fwd(a).multiplyScalar(r.radius));
         c.rotation.set(0, a, 0);
-        scene.add(c);
+        scene.add(c); ringChairs.push(c); ringSeats.push({ x: c.position.x, z: c.position.z, turn: a });
       }
     }
 
@@ -492,6 +495,7 @@ const config = sceneConfig(preset, overrides);
       if (hatCfg.fall !== false) landing.fallHat(hat, scene, Math.max(hatBox.x, hatBox.z) / 2, camera.position.clone());
     }
     scene.add(chairRig);
+    if (cfg.cards && ringSeats.length) scatterCards(cfg.cards, scene, ringChairs, ringSeats);
 
     // Backdrop: the Abuja City Gate far behind the seat (Blender: SEATS_v01-20261202_DT_abuja-city-gate.blend),
     // in the same newsprint ash as the chair, flag in greens, coat of arms printed flat.
