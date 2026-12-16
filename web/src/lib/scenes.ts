@@ -96,10 +96,9 @@ export const scenes = {
       newsprint: { paper: '#A8CC7A', light: '#78AA52', mid: '#4E8A3A', dark: '#2F6A2A', ink: '#12401A', exposure: 2.3, bands: [0.18, 0.4, 0.68] }, // V10 'Meadow × pitch'; V07 'Rich lawn': paper #A9D36E, light #7DB548, mid #5A9A32, dark #3E7A22, ink #1F4A12; (grass variations board 1446:2), after VACANT-SEAT 1437:2577; meadow V01: paper #C6E28F, light #A3C96F, mid #80B44B, dark #6A9F3B, ink #3F7024, exposure 2.15; slim (Nov 23): paper #DCEBC6, light #9CC47F, mid #4C8A5C, dark #1E4D35, ink #0B2E21
     },
     chair: { scale: 0.9, x: 0, z: -0.145, turn: -28, style: 'newsprint', landing: true, stack: 3, stackArtOnly: true, ring: { count: 4, radius: 0.47, artOnly: true, turn: -12, patchReach: 3, view: { zoom: 0.72, shift: 0.1 },
-      // the three behind in red plastic (black in the poster) (VACANT-SEAT 2418:39068): only the front seat stays white
-      // black was { paper: '#6E7370', light: '#3A403D', mid: '#232826', dark: '#121614', ink: '#000000', bounce: '#0B2A1E' }
-      others: { paper: '#D9343E', light: '#AF0D18', mid: '#7C0911', dark: '#44050A', ink: '#1A0204', bounce: '#3A0A0A', exposure: 0.62 },
-      each: { 3: { paper: '#EBE694', light: '#BDB43E', mid: '#857E22', dark: '#4A4510', ink: '#1A1804', bounce: '#2E2A08', exposure: 0.62 } } } }, // left chair: yellow, a darker #EBE694 (main tone #BDB43E); red plastic: brand Alarm Red #AF0D18 as the main tone; ?art: four chairs back to back (2418:39035); ?art=stack: the old stack
+      // the three behind in black plastic, like the poster (VACANT-SEAT 2418:39068): only the front seat stays white
+      // red tried Dec 16: { paper: '#D9343E', light: '#AF0D18', mid: '#7C0911', dark: '#44050A', ink: '#1A0204', bounce: '#3A0A0A' }; left yellow: each: { 3: { paper: '#EBE694', light: '#BDB43E', mid: '#857E22', dark: '#4A4510', ink: '#1A1804', bounce: '#2E2A08' } }
+      others: { paper: '#6E7370', light: '#3A403D', mid: '#232826', dark: '#121614', ink: '#000000', bounce: '#0B2A1E', exposure: 0.62 }, } }, // the three behind in black plastic; ?art: four chairs back to back (2418:39035); ?art=stack: the old stack
     // Zuma Rock in the art view (built in code, lib/rock.ts): far back, its foot hidden behind the lawn's edge
     rock: { photo: '/img/art/zuma-face.jpg', x: 6, y: -1.5, z: -120, scale: 26, turn: 0, artOnly: true,
       tones: { paper: '#E4DED6', light: '#B3ABA3', mid: '#8A827B', dark: '#625B55', ink: '#3A3431', bounce: '#5E5752', exposure: 1.25 } },
