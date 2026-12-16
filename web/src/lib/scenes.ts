@@ -32,7 +32,8 @@ export type SceneConfig = {
     /** Chairs back to back round a centre, each facing out (the Not A Vacant Seat set-up, VACANT-SEAT 2418:39035).
      *  The page's own chair is one of them; radius = centre to each chair (m); artOnly = only in the ?art view
      *  (?art=stack brings the old stack back instead). */
-    ring?: { count: number; radius: number; artOnly?: boolean; turn?: number; patchReach?: number; view?: { zoom?: number; shift?: number }; persp?: { position?: [number, number, number]; rotX?: number; lens?: number }; others?: NewsprintOptions; each?: Record<number, NewsprintOptions> }; // each: per-chair plastic (1 = right of the front seat, round behind, count-1 = left); // view: camera zoom (below 1 = pulled back) + shift (negative = set-up higher up the screen, more lawn below); patchReach: grass edge (× radius) in this view; turn: the set-up's turn (deg), replaces chair.turn; the chairs don't land in this view
+    ring?: { count: number; radius: number; artOnly?: boolean; turn?: number; patchReach?: number; view?: { zoom?: number; shift?: number }; persp?: { position?: [number, number, number]; rotX?: number; lens?: number };
+      angles?: Record<string, { view?: { zoom?: number; shift?: number }; persp?: { position?: [number, number, number]; rotX?: number; lens?: number } }>; others?: NewsprintOptions; each?: Record<number, NewsprintOptions> }; // each: per-chair plastic (1 = right of the front seat, round behind, count-1 = left); // view: camera zoom (below 1 = pulled back) + shift (negative = set-up higher up the screen, more lawn below); patchReach: grass edge (× radius) in this view; turn: the set-up's turn (deg), replaces chair.turn; the chairs don't land in this view
   };
   walkers: {
     count: number;   // 0 = none (their model and animation aren't even downloaded)
@@ -98,6 +99,8 @@ export const scenes = {
     chair: { scale: 0.9, x: 0, z: -0.145, turn: -28, style: 'newsprint', landing: true, stack: 3, stackArtOnly: true, ring: { count: 4, radius: 0.47, artOnly: true, turn: -12, patchReach: 3, view: { zoom: 0.72, shift: -0.12 },
       // camera lowered to about seat-back height and levelled, so the chairs rise up into the rock (2487:47642)
       persp: { position: [0.058, -2.377, 0.62], rotX: 84 },
+      // ?art&angle=home: the home page's higher camera looking down 15°, framed to show the rock
+      angles: { home: { view: { zoom: 0.72, shift: 0.1 } } },
       // the three behind in black plastic, like the poster (VACANT-SEAT 2418:39068): only the front seat stays white
       // red tried Dec 16: { paper: '#D9343E', light: '#AF0D18', mid: '#7C0911', dark: '#44050A', ink: '#1A0204', bounce: '#3A0A0A' }; left yellow: each: { 3: { paper: '#EBE694', light: '#BDB43E', mid: '#857E22', dark: '#4A4510', ink: '#1A1804', bounce: '#2E2A08' } }
       others: { paper: '#6E7370', light: '#3A403D', mid: '#232826', dark: '#121614', ink: '#000000', bounce: '#0B2A1E', exposure: 0.62 }, } }, // the three behind in black plastic; ?art: four chairs back to back (2418:39035); ?art=stack: the old stack

@@ -63,6 +63,9 @@ const config = sceneConfig(preset, overrides);
       if (r?.patchReach && (!r.artOnly || (q !== null && q !== 'stack'))) {
         const k = Math.min((r.patchReach / cfg.patchReach) ** 2, 2.4);
         cfg.patchReach = r.patchReach;
+        // ?angle=name picks another saved camera for this view (ring.angles), e.g. ?art&angle=home
+        const alt = r.angles?.[new URLSearchParams(location.search).get('angle') ?? ''];
+        if (alt) { if (alt.view) r.view = alt.view; r.persp = alt.persp; }
         if (r.persp && cfg.persp) cfg.persp = { ...cfg.persp, ...r.persp }; // its own, lower camera
         cfg.blades = { desktop: Math.round(cfg.blades.desktop * k), touch: Math.round(cfg.blades.touch * k) };
       }
