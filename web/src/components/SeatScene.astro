@@ -135,6 +135,10 @@ const config = sceneConfig(preset, overrides);
     const grass = createGrass(ground, PATCH, { count: touch ? cfg.blades.touch : cfg.blades.desktop, brightness: cfg.grass.brightness, height: cfg.grass.height, width: cfg.grass.width, newsprint: cfg.grass.newsprint, pixelRatio: renderer.getPixelRatio() });
     scene.add(grass.group);
     if (cut) grass.group.visible = false;
+    // ?clear (with ?art): the whole scene on a transparent page, minus the sand apron round the lawn, so the grass
+    // edge sits straight on whatever goes behind it
+    if (new URLSearchParams(location.search).has('clear'))
+      grass.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && (m.material as THREE.Material).customProgramCacheKey?.() === 'ras-grass-sand') m.visible = false; });
 
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const motionUrls = COUNT ? cfg.walkers.motions : []; // no dancers: don't download them
