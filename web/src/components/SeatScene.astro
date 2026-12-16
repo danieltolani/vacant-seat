@@ -50,6 +50,10 @@ const config = sceneConfig(preset, overrides);
 
   async function start(host: HTMLElement) {
     const cfg: SceneConfig = JSON.parse(host.dataset.config!);
+    // ?cut (with ?art): chairs only on a transparent page, for PNG cut-outs: no grass, flowers, butterflies or
+    // unseen person; the chairs' soft floor shadows stay
+    const cut = new URLSearchParams(location.search).has('cut');
+    if (cut) { cfg.butterflies = undefined; cfg.flowers = undefined; cfg.shadowFigure = undefined; }
     // Ring art view: a bigger grass patch so the lawn runs off the bottom of the frame (ring.patchReach),
     // with more blades to keep the same density (capped)
     {
@@ -130,6 +134,7 @@ const config = sceneConfig(preset, overrides);
     const ground = new GroundData(renderer, PATCH, cfg.walkers.printRecover ?? PRINT_RECOVER);
     const grass = createGrass(ground, PATCH, { count: touch ? cfg.blades.touch : cfg.blades.desktop, brightness: cfg.grass.brightness, height: cfg.grass.height, width: cfg.grass.width, newsprint: cfg.grass.newsprint, pixelRatio: renderer.getPixelRatio() });
     scene.add(grass.group);
+    if (cut) grass.group.visible = false;
 
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const motionUrls = COUNT ? cfg.walkers.motions : []; // no dancers: don't download them
