@@ -21,6 +21,8 @@ export type TerrainOptions = {
   /** Where the rock stands (x, z) and its footprint half-width (m): trees crowd its foot. */
   rock?: [number, number, number];
   trees?: number;
+  /** Extra belt of trees in an arc behind the seat: distance from the seat (m), count, size range (m), arc (deg, 0 = straight behind). */
+  band?: { near: number; far: number; count: number; size?: [number, number]; arc?: number };
   ground?: NewsprintOptions; foliage?: NewsprintOptions;
   seed?: number;
 };
@@ -85,12 +87,13 @@ export function createTerrain(o: TerrainOptions, centre: [number, number], pixel
 
   // trees: lumpy blobs on short trunks hidden in the canopy, scattered over the savanna, crowding the rock's foot
   const N = o.trees ?? 900;
-  const blob = new THREE.IcosahedronGeometry(1, 2);
+  const blob = new THREE.IcosahedronGeometry(1, 5); // round enough to read as foliage up close (the belt behind the seat)
   { const p = blob.attributes.position as THREE.BufferAttribute, v = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 0.8 + 0.4 * vnoise(v.x * 2 + 5, v.y * 2 + v.z * 2, 3); v.multiplyScalar(k); v.y = v.y * 0.75; p.setXYZ(i, v.x, v.y, v.z); }
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 0.78 + 0.3 * vnoise(v.x * 2 + 5, v.y * 2 + v.z * 2, 3) + 0.12 * vnoise(v.x * 7 + 1, v.y * 7 + v.z * 7, 9); /* lobes + small leafy bumps */ v.multiplyScalar(k); v.y = v.y * 0.75; p.setXYZ(i, v.x, v.y, v.z); }
     blob.computeVertexNormals(); }
   const leafMat = newsprintMaterial({ paper: '#7FA35A', light: '#557A3A', mid: '#3A5A2A', dark: '#22381A', ink: '#0E1C0C', bounce: '#2E4A22', exposure: 0.55, ...o.foliage }, pixelRatio);
-  const trees = new THREE.InstancedMesh(blob, leafMat, N);
+  const B = o.band?.count ?? 0;
+  const trees = new THREE.InstancedMesh(blob, leafMat, N + B);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
   let k = 0, tries = 0;
   while (k < N && tries < N * 20) {
@@ -105,6 +108,21 @@ export function createTerrain(o: TerrainOptions, centre: [number, number], pixel
     ps.set(x, height(x, z) + s * 0.55, z); sc.set(s * (0.9 + hash(tries, 7, S) * 0.5), s, s * (0.9 + hash(tries, 8, S) * 0.5));
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), hash(tries, 9, S) * 6.28);
     trees.setMatrixAt(k++, m.compose(ps, q, sc));
+  }
+  // the belt behind the seat (o.band): fills the strip of open field between the chairs and the horizon
+  if (o.band) {
+    const bd = o.band, [s0, s1] = bd.size ?? [1.2, 2.6], arc = THREE.MathUtils.degToRad(bd.arc ?? 70);
+    let t = 0;
+    for (let n = 0; n < bd.count * 4 && t < bd.count; n++) {
+      const a = -Math.PI / 2 + (hash(n, 21, S) - 0.5) * 2 * arc;        // -90° = straight back (-z)
+      const r = bd.near + Math.pow(hash(n, 22, S), 0.8) * (bd.far - bd.near);
+      const x = centre[0] + Math.cos(a) * r, z = centre[1] + Math.sin(a) * r;
+      if (vnoise(x / 6, z / 6, S + 41) < 0.28) continue;                // a few gaps so it reads as clumps
+      const sz = s0 + hash(n, 23, S) * (s1 - s0);
+      ps.set(x, height(x, z) + sz * 0.5, z); sc.set(sz * (0.9 + hash(n, 24, S) * 0.6), sz, sz * (0.9 + hash(n, 25, S) * 0.5));
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), hash(n, 26, S) * 6.28);
+      trees.setMatrixAt(k++, m.compose(ps, q, sc)); t++;
+    }
   }
   trees.count = k; trees.frustumCulled = false; trees.renderOrder = -4;
   const group = new THREE.Group(); group.add(ground, trees);
