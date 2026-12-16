@@ -63,6 +63,7 @@ const config = sceneConfig(preset, overrides);
       if (r?.patchReach && (!r.artOnly || (q !== null && q !== 'stack'))) {
         const k = Math.min((r.patchReach / cfg.patchReach) ** 2, 2.4);
         cfg.patchReach = r.patchReach;
+        if (r.persp && cfg.persp) cfg.persp = { ...cfg.persp, ...r.persp }; // its own, lower camera
         cfg.blades = { desktop: Math.round(cfg.blades.desktop * k), touch: Math.round(cfg.blades.touch * k) };
       }
     }
