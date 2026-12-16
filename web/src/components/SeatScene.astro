@@ -36,7 +36,7 @@ const config = sceneConfig(preset, overrides);
   import { Butterflies } from '../lib/butterflies';
   import { Flowers } from '../lib/flowers';
   import { rigChairLanding } from '../lib/chair-landing';
-  import { newsprintMaterial, addOutline } from '../lib/newsprint';
+  import { newsprintMaterial, applyNewsprint, addOutline } from '../lib/newsprint';
   import { MOVER, footTravel, ringPath, withRingPath } from '../lib/dance-path';
   import { CRTPass } from '../lib/crt';
   import { GrooveLayer } from '../lib/groove';
@@ -192,9 +192,13 @@ const config = sceneConfig(preset, overrides);
       const fwd = (a: number) => new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); // the chair's front at turn a
       const centre = new THREE.Vector3(cfg.chair.x, 0, cfg.chair.z);
       chairRig.position.copy(centre).add(fwd(t0).multiplyScalar(r.radius));
+      // the other chairs in black plastic (ring.others), so the white front seat is the one you look at
+      let darkMat: THREE.Material | null = null;
+      if (r.others) { darkMat = new THREE.MeshLambertMaterial({ color: 0xffffff }); applyNewsprint(darkMat, r.others, renderer.getPixelRatio(), 'ras-newsprint-dark'); }
       for (let i = 1; i < r.count; i++) {
         const a = t0 + (i * 2 * Math.PI) / r.count;
         const c = chair.clone(true);
+        if (darkMat) c.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.material === chairMat) m.material = darkMat!; });
         c.position.copy(centre).add(fwd(a).multiplyScalar(r.radius));
         c.rotation.set(0, a, 0);
         scene.add(c);

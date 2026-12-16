@@ -30,7 +30,7 @@ export type SceneConfig = {
     /** Chairs back to back round a centre, each facing out (the Not A Vacant Seat set-up, VACANT-SEAT 2418:39035).
      *  The page's own chair is one of them; radius = centre to each chair (m); artOnly = only in the ?art view
      *  (?art=stack brings the old stack back instead). */
-    ring?: { count: number; radius: number; artOnly?: boolean; turn?: number; patchReach?: number; view?: { zoom?: number; shift?: number } }; // view: camera zoom (below 1 = pulled back) + shift (negative = set-up higher up the screen, more lawn below); patchReach: grass edge (× radius) in this view; turn: the set-up's turn (deg), replaces chair.turn; the chairs don't land in this view
+    ring?: { count: number; radius: number; artOnly?: boolean; turn?: number; patchReach?: number; view?: { zoom?: number; shift?: number }; others?: NewsprintOptions }; // view: camera zoom (below 1 = pulled back) + shift (negative = set-up higher up the screen, more lawn below); patchReach: grass edge (× radius) in this view; turn: the set-up's turn (deg), replaces chair.turn; the chairs don't land in this view
   };
   walkers: {
     count: number;   // 0 = none (their model and animation aren't even downloaded)
@@ -89,7 +89,9 @@ export const scenes = {
       // newsprint greens: pale paper-green tips, forest mids, hatched dark roots
       newsprint: { paper: '#A8CC7A', light: '#78AA52', mid: '#4E8A3A', dark: '#2F6A2A', ink: '#12401A', exposure: 2.3, bands: [0.18, 0.4, 0.68] }, // V10 'Meadow × pitch'; V07 'Rich lawn': paper #A9D36E, light #7DB548, mid #5A9A32, dark #3E7A22, ink #1F4A12; (grass variations board 1446:2), after VACANT-SEAT 1437:2577; meadow V01: paper #C6E28F, light #A3C96F, mid #80B44B, dark #6A9F3B, ink #3F7024, exposure 2.15; slim (Nov 23): paper #DCEBC6, light #9CC47F, mid #4C8A5C, dark #1E4D35, ink #0B2E21
     },
-    chair: { scale: 0.9, x: 0, z: -0.145, turn: -28, style: 'newsprint', landing: true, stack: 3, stackArtOnly: true, ring: { count: 4, radius: 0.47, artOnly: true, turn: -12, patchReach: 3, view: { zoom: 0.72, shift: -0.16 } } }, // ?art: four chairs back to back (2418:39035); ?art=stack: the old stack
+    chair: { scale: 0.9, x: 0, z: -0.145, turn: -28, style: 'newsprint', landing: true, stack: 3, stackArtOnly: true, ring: { count: 4, radius: 0.47, artOnly: true, turn: -12, patchReach: 3, view: { zoom: 0.72, shift: -0.16 },
+      // the three behind in black plastic, like the poster (VACANT-SEAT 2418:39068): only the front seat stays white
+      others: { paper: '#6E7370', light: '#3A403D', mid: '#232826', dark: '#121614', ink: '#000000', bounce: '#0B2A1E', exposure: 0.62 } } }, // ?art: four chairs back to back (2418:39035); ?art=stack: the old stack
     // backdrop: { url: '/models/abuja-gate.glb', scale: 0.34, x: 2.8, y: -1.7, z: -9, turn: -12 }, // Abuja City Gate far behind (Dec 2) // 3 stacked chairs in the ?art view (Dec 2)
     walkers: { count: 0, /* no downloaded figures; the footprints below walk on their own */ printRecover: 18, scale: 0.62, outfits: ['#e4ad7b'], motions: ['/models/walk-think.glb'], groove: { amount: 0, bpm: 112 } },
     fit: { width: 1, pad: 0.4, minHeight: 3.6, lift: 0.46, height: 1.9, mobile: { zoom: 1.2, shift: 0.108 } }, // mobile: VACANT-SEAT 1332:1577, chair ~283 px tall from y 375 of 852 // VACANT-SEAT 1112:2508: chair ~45% of the screen, grass running off the bottom and sides
