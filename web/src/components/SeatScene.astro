@@ -207,7 +207,11 @@ const config = sceneConfig(preset, overrides);
       for (let i = 1; i < r.count; i++) {
         const a = t0 + (i * 2 * Math.PI) / r.count;
         const c = chair.clone(true);
-        if (darkMat) c.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.material === chairMat) m.material = darkMat!; });
+        // ring.each[i]: its own plastic for chair i (1 = right of the front seat, going round behind; count-1 = left)
+        let mat = darkMat;
+        const own = r.each?.[i];
+        if (own) { mat = new THREE.MeshLambertMaterial({ color: 0xffffff }); applyNewsprint(mat, own, renderer.getPixelRatio(), `ras-newsprint-ring-${i}`); }
+        if (mat) c.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.material === chairMat) m.material = mat!; });
         c.position.copy(centre).add(fwd(a).multiplyScalar(r.radius));
         c.rotation.set(0, a, 0);
         scene.add(c);
