@@ -104,7 +104,10 @@ export const scenes = {
       // camera lowered to about seat-back height and levelled, so the chairs rise up into the rock (2487:47642)
       persp: { position: [0.058, -2.377, 0.62], rotX: 84 },
       // ?art&angle=home: the home page's higher camera looking down 15°, framed to show the rock
-      angles: { home: { view: { zoom: 0.72, shift: 0.1 },
+      angles: {
+        // the event landing page (/exb, VACANT-SEAT 2481:45675): pulled back, set-up a little higher, so the title has sky and the details have lawn
+        exb: { view: { zoom: 0.52, shift: 0.1 } },
+        home: { view: { zoom: 0.72, shift: 0.1 },
         // palms framing (Bali Abuja planting); the cycad belt behind the seat was taken out (2492:51597): plants count 0
         terrain: { tropics: { palms: { count: 18, near: 16, far: 80, arc: 70, flank: 1, flankX: [15, 28], flankZ: [2, 22], height: [8, 14] },
           plants: { count: 0, near: 6, far: 26, arc: 80, size: [1.4, 2.6] }, rock: [6, -120, 50], rockCount: 0, clear: [[-12.5, -30, 7]] } } } },

@@ -1,0 +1,101 @@
+---
+// Event landing page: NOT A VACANT SEAT exhibition, Bali Abuja, 9 Jan 2027 (VACANT-SEAT 2481:45675, 1512 × 872).
+// Background: the art view (four chairs, Bali's gate, Zuma Rock) via window.__seatArt, framed by ring.angles.exb.
+// Positions and sizes are the Figma frame's, as vw/vh of 1512 × 872; Suisse Int'l Bold is Inter 700 until Suisse is added.
+import '../styles/global.css';
+import SeatScene from '../components/SeatScene.astro';
+const tiles = ['4 games', '4 hours', '4 guests', 'N400K'];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>One Vacant Seat · Abuja Exhibition · Jan 09</title>
+    <meta name="description" content="One Vacant Seat: an open exhibition on art, tech and governance. Bali Recreational Center, City Park, Abuja. Jan 09, 11am to 6pm. Free entry." />
+    <link rel="canonical" href="https://onevacantseat.com/exb" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@700&display=swap" rel="stylesheet" />
+    <script is:inline>window.__seatArt = ''; window.__seatAngle = 'exb';</script>
+  </head>
+  <body class="exb">
+    <SeatScene preset="home" fullscreen />
+
+    <main class="ov">
+      <!-- 2481:45702 -->
+      <h1 class="title">
+        <span class="t1">one vacant seat</span>
+        <span class="t2"><span class="cream">abuja</span><span class="bold">exhibition</span><span class="cream">jan 09</span></span>
+      </h1>
+
+      <!-- 2481:47618 -->
+      <ul class="tiles">
+        {tiles.map((t) => <li><img src="/img/exb/seat-icon.png" alt="" width="73" height="115" /><span>{t}</span></li>)}
+      </ul>
+
+      <!-- 2481:45710 + 2481:45709 -->
+      <a class="entry" href="/rsvp" aria-label="Free entry: reserve a seat">
+        <img class="qr" src="/img/exb/qr-rsvp.png" alt="QR code to onevacantseat.com/rsvp" width="141" height="141" />
+        <span class="free">free<br />entry</span>
+        <span class="rsvp-btn">Reserve a seat</span>
+      </a>
+
+      <!-- 2481:45701, 2481:45697, 2481:45700 -->
+      <address class="venue">
+        <span class="bali">bali</span>
+        <span class="place">recreational<br />center</span>
+        <span class="park">city park.</span>
+        <span class="time">11am<br />- 6pm</span>
+      </address>
+    </main>
+  </body>
+</html>
+<style is:global>
+  @font-face { font-family: 'PP Nikkei Journal'; src: url('/fonts/PPNikkeiJournal-Regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'PP Nikkei Journal'; src: url('/fonts/PPNikkeiJournal-Ultrabold.woff2') format('woff2'), url('/fonts/PPNikkeiJournal-Ultrabold.woff') format('woff'); font-weight: 800; font-style: normal; font-display: swap; }
+  body.exb { margin: 0; overflow: hidden; height: 100svh; background: #EEF0EA; }
+  .exb .ov { --u: calc(100vw / 1512); position: fixed; inset: 0; z-index: 2; color: #fff; text-transform: uppercase; pointer-events: none;
+    text-shadow: 0 1px 14px rgba(0, 30, 10, .28); }
+  .exb .ov a { pointer-events: auto; color: inherit; text-decoration: none; }
+  .exb .title, .exb .title span, .exb .tiles span, .exb .free, .exb .venue span { text-box: trim-both cap alphabetic; }
+
+  /* title: 767 wide at x 372, 'one vacant seat' 110.284 px, the row under it 73.806 px, gap 10.906 */
+  .exb .title { position: absolute; left: 50%; top: calc(var(--u) * 52); transform: translateX(-50%); width: calc(var(--u) * 767); margin: 0;
+    display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 10.906); font-family: 'PP Nikkei Journal', var(--font-display); font-weight: 400; line-height: .831; letter-spacing: 0; }
+  .exb .t1 { font-size: calc(var(--u) * 110.284); letter-spacing: -0.04em; white-space: nowrap; }
+  .exb .t2 { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: calc(var(--u) * 73.806); white-space: nowrap; }
+  .exb .cream { color: #EBE694; letter-spacing: -0.06em; }
+  .exb .bold { font-weight: 800; letter-spacing: -0.02em; }
+
+  /* tiles: chair icons 73 × 115 with the label 9 px under, Suisse Bold 20.196 */
+  .exb .tiles { position: absolute; left: 50%; bottom: calc(var(--u) * 52); transform: translateX(-50%); margin: 0; padding: 0; list-style: none;
+    display: flex; gap: calc(var(--u) * 37); }
+  .exb .tiles li { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 9); min-width: calc(var(--u) * 78); }
+  .exb .tiles img { width: calc(var(--u) * 73); height: auto; display: block; }
+  .exb .tiles span { font: 700 calc(var(--u) * 20.196) / .99 'Inter', var(--font-body); letter-spacing: -0.02em; white-space: nowrap; }
+
+  /* QR + FREE ENTRY: bottom left (x 146; QR 141.26) */
+  .exb .entry { position: absolute; left: calc(var(--u) * 146); bottom: calc(var(--u) * 70); display: flex; align-items: flex-end; gap: calc(var(--u) * 10); }
+  .exb .qr { width: calc(var(--u) * 141.26); height: auto; display: block; }
+  .exb .free, .exb .venue .place, .exb .venue .park, .exb .venue .time { font: 700 calc(var(--u) * 25.619) / .9 'Inter', var(--font-body); letter-spacing: -0.04em; }
+  .exb .rsvp-btn { display: none; }
+
+  /* venue: bottom right (x 1090) */
+  .exb .venue { position: absolute; left: calc(var(--u) * 1090); bottom: calc(var(--u) * 70); font-style: normal; display: flex; flex-direction: column; gap: calc(var(--u) * 7); }
+  .exb .venue .bali { font: 700 calc(var(--u) * 41.453) / .9 'Inter', var(--font-body); letter-spacing: -0.04em; margin-bottom: calc(var(--u) * 1); }
+  .exb .venue .time { margin-top: calc(var(--u) * 42); }
+
+  /* phones: title up top, tiles under it, venue and a Reserve button at the bottom (no QR: you're already on the phone) */
+  @media (max-width: 640px) {
+    .exb .ov { --u: calc(100vw / 860); }
+    .exb .title { top: 9svh; width: calc(100vw - 40px); }
+    .exb .tiles { bottom: auto; top: calc(9svh + var(--u) * 175); gap: calc(var(--u) * 30); transform: translateX(-50%) scale(1.5); transform-origin: 50% 0; }
+    .exb .entry { left: 20px; bottom: 28px; }
+    .exb .qr, .exb .free { display: none; }
+    .exb .rsvp-btn { display: inline-block; font: 700 14px/1 'Inter', var(--font-body); letter-spacing: -0.01em; padding: 12px 16px; border-radius: 999px; background: #fff; color: #013B22; text-shadow: none; }
+    .exb .venue { left: auto; right: 20px; bottom: 28px; align-items: flex-end; text-align: right; }
+    .exb .venue .bali { font-size: 26px; } .exb .venue .place, .exb .venue .park, .exb .venue .time { font-size: 16px; } .exb .venue { gap: 5px; } .exb .venue .time { margin-top: 14px; }
+  }
+</style>

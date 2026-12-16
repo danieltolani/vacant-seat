@@ -27,6 +27,9 @@ const config = sceneConfig(preset, overrides);
 </style>
 <script>
   import * as THREE from 'three';
+  // The art view: ?art in the address, or a page that asks for it (window.__seatArt = '' before this script, e.g. /exb).
+  // null = not the art view; otherwise the ?art value ('' or e.g. 'stack').
+  const artParam = (): string | null => new URLSearchParams(location.search).get('art') ?? ((window as any).__seatArt ?? null);
   import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
   import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
   import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -61,12 +64,12 @@ const config = sceneConfig(preset, overrides);
     // Ring art view: a bigger grass patch so the lawn runs off the bottom of the frame (ring.patchReach),
     // with more blades to keep the same density (capped)
     {
-      const r = cfg.chair.ring, q = new URLSearchParams(location.search).get('art');
+      const r = cfg.chair.ring, q = artParam();
       if (r?.patchReach && (!r.artOnly || (q !== null && q !== 'stack'))) {
         const k = Math.min((r.patchReach / cfg.patchReach) ** 2, 2.4);
         cfg.patchReach = r.patchReach;
         // ?angle=name picks another saved camera for this view (ring.angles), e.g. ?art&angle=home
-        const alt = r.angles?.[new URLSearchParams(location.search).get('angle') ?? ''];
+        const alt = r.angles?.[new URLSearchParams(location.search).get('angle') ?? (window as any).__seatAngle ?? ''];
         if (alt) { if (alt.view) r.view = alt.view; r.persp = alt.persp; if (alt.terrain && cfg.terrain) Object.assign(cfg.terrain, alt.terrain); }
         if (r.persp && cfg.persp) cfg.persp = { ...cfg.persp, ...r.persp }; // its own, lower camera
         cfg.blades = { desktop: Math.round(cfg.blades.desktop * k), touch: Math.round(cfg.blades.touch * k) };
@@ -170,7 +173,7 @@ const config = sceneConfig(preset, overrides);
       if (cfg.chair.style === 'newsprint') mesh.material = chairMat;
     });
     // Ring view (cfg.chair.ring, set out further down): the set-up turns as one (ring.turn) and stands still
-    const ringArt = new URLSearchParams(location.search).get('art');
+    const ringArt = artParam();
     const ringOn = !!cfg.chair.ring && (!cfg.chair.ring.artOnly || (ringArt !== null && ringArt !== 'stack'));
     if (ringOn) { if (cfg.chair.ring!.turn !== undefined) cfg.chair.turn = cfg.chair.ring!.turn; cfg.chair.landing = false; }
     // Landing (lib/chair-landing.ts): drops in tipped onto one leg-edge and rocks from leg to leg, as in Blender.
@@ -493,7 +496,7 @@ const config = sceneConfig(preset, overrides);
     // Backdrop: the Abuja City Gate far behind the seat (Blender: SEATS_v01-20261202_DT_abuja-city-gate.blend),
     // in the same newsprint ash as the chair, flag in greens, coat of arms printed flat.
     // Zuma Rock (cfg.rock): built in code, printed in pale granite tones so it sits back in the haze
-    if (cfg.rock && (!cfg.rock.artOnly || new URLSearchParams(location.search).has('art'))) {
+    if (cfg.rock && (!cfg.rock.artOnly || (artParam() !== null))) {
       const rk = cfg.rock;
       const rockMat = newsprintMaterial(rk.tones ?? {}, renderer.getPixelRatio());
       rockMat.side = THREE.DoubleSide;
@@ -513,7 +516,7 @@ const config = sceneConfig(preset, overrides);
       scene.add(rock);
     }
     // Far ground + haze (cfg.terrain): the lawn runs on into savanna and hills, and the fog says how far the rock is
-    if (cfg.terrain && (!cfg.terrain.artOnly || new URLSearchParams(location.search).has('art'))) {
+    if (cfg.terrain && (!cfg.terrain.artOnly || (artParam() !== null))) {
       const tr = createTerrain(cfg.terrain, [cfg.chair.x, cfg.chair.z], renderer.getPixelRatio());
       scene.add(tr.group);
       if (cfg.terrain.tropics) scene.add(createTropics(cfg.terrain.tropics, tr.height, [cfg.chair.x, cfg.chair.z], renderer.getPixelRatio()));
@@ -523,7 +526,7 @@ const config = sceneConfig(preset, overrides);
       grass.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && (m.material as THREE.Material).customProgramCacheKey?.() === 'ras-grass-sand') m.visible = false; });
       if (!new URLSearchParams(location.search).has('clear')) { document.documentElement.style.background = f ? f[2] : ''; document.body.style.background = f ? f[2] : ''; }
     }
-    if (cfg.gate && (!cfg.gate.artOnly || new URLSearchParams(location.search).has('art'))) scene.add(createGate(cfg.gate, renderer.getPixelRatio()));
+    if (cfg.gate && (!cfg.gate.artOnly || (artParam() !== null))) scene.add(createGate(cfg.gate, renderer.getPixelRatio()));
     if (cfg.backdrop) {
       const b = cfg.backdrop;
       loader.loadAsync(b.url).then((g) => {
