@@ -2,6 +2,7 @@ import type { FootstepOptions } from './footsteps';
 import type { NewsprintOptions } from './newsprint';
 import type { RockOptions } from './rock';
 import type { TerrainOptions } from './terrain';
+import type { TropicsOptions } from './tropics';
 // One chair + grass scene, rendered differently per page. Each page picks a preset and can override any
 // value: <SeatScene preset="state" overrides={{ chair: { scale: 1 } }} />. All distances are world units.
 import { CLEAN_LOOK, VHS_LOOK, type CRTLook } from './crt';
@@ -33,7 +34,7 @@ export type SceneConfig = {
      *  The page's own chair is one of them; radius = centre to each chair (m); artOnly = only in the ?art view
      *  (?art=stack brings the old stack back instead). */
     ring?: { count: number; radius: number; artOnly?: boolean; turn?: number; patchReach?: number; view?: { zoom?: number; shift?: number }; persp?: { position?: [number, number, number]; rotX?: number; lens?: number };
-      angles?: Record<string, { view?: { zoom?: number; shift?: number }; terrain?: Partial<TerrainOptions>; persp?: { position?: [number, number, number]; rotX?: number; lens?: number } }>; others?: NewsprintOptions; each?: Record<number, NewsprintOptions> }; // each: per-chair plastic (1 = right of the front seat, round behind, count-1 = left); // view: camera zoom (below 1 = pulled back) + shift (negative = set-up higher up the screen, more lawn below); patchReach: grass edge (× radius) in this view; turn: the set-up's turn (deg), replaces chair.turn; the chairs don't land in this view
+      angles?: Record<string, { view?: { zoom?: number; shift?: number }; terrain?: Partial<TerrainOptions> & { tropics?: TropicsOptions }; persp?: { position?: [number, number, number]; rotX?: number; lens?: number } }>; others?: NewsprintOptions; each?: Record<number, NewsprintOptions> }; // each: per-chair plastic (1 = right of the front seat, round behind, count-1 = left); // view: camera zoom (below 1 = pulled back) + shift (negative = set-up higher up the screen, more lawn below); patchReach: grass edge (× radius) in this view; turn: the set-up's turn (deg), replaces chair.turn; the chairs don't land in this view
   };
   walkers: {
     count: number;   // 0 = none (their model and animation aren't even downloaded)
@@ -69,7 +70,7 @@ export type SceneConfig = {
   /** Zuma Rock far behind the seat, built in code (lib/rock.ts): position (m), size, turn (deg), print tones; artOnly = only in ?art. */
   rock?: RockOptions & { photo?: string; x: number; y?: number; z: number; scale: number; turn?: number; artOnly?: boolean; tones?: NewsprintOptions; outline?: number };
   /** Far ground out to the horizon (lib/terrain.ts) with distance fog [near, far (m), colour]; artOnly = only in ?art. */
-  terrain?: TerrainOptions & { artOnly?: boolean; fog?: [number, number, string] };
+  terrain?: TerrainOptions & { artOnly?: boolean; fog?: [number, number, string]; tropics?: TropicsOptions };
   backdrop?: { url: string; scale: number; x: number; y?: number; z: number; turn?: number; outline?: number };
   hat?: { url: string; scale: number; seat: number; x: number; z: number; turn?: number; tilt?: number;
     /** look: 'fedora' (straw + brown band) or 'cap' (red cap + white logo); fall: false keeps it on the seat when the chair lands */
@@ -101,8 +102,9 @@ export const scenes = {
       persp: { position: [0.058, -2.377, 0.62], rotX: 84 },
       // ?art&angle=home: the home page's higher camera looking down 15°, framed to show the rock
       angles: { home: { view: { zoom: 0.72, shift: 0.1 },
-        // a belt of bushes and low trees 7–22 m behind the seat fills the open strip up to the horizon
-        terrain: { band: { near: 7, far: 22, count: 620, size: [0.4, 1.0], arc: 75 } } } },
+        // banana plants and cycads from 5.5 m back fill the open strip up to the horizon; palms framing (Bali Abuja planting)
+        terrain: { tropics: { palms: { count: 40, near: 16, far: 80, arc: 70, flank: 0.35, height: [8, 14] },
+          plants: { count: 260, near: 6, far: 26, arc: 80, size: [1.4, 2.6] }, rock: [6, -120, 50], rockCount: 260 } } } },
       // the three behind in black plastic, like the poster (VACANT-SEAT 2418:39068): only the front seat stays white
       // red tried Dec 16: { paper: '#D9343E', light: '#AF0D18', mid: '#7C0911', dark: '#44050A', ink: '#1A0204', bounce: '#3A0A0A' }; left yellow: each: { 3: { paper: '#EBE694', light: '#BDB43E', mid: '#857E22', dark: '#4A4510', ink: '#1A1804', bounce: '#2E2A08' } }
       others: { paper: '#6E7370', light: '#3A403D', mid: '#232826', dark: '#121614', ink: '#000000', bounce: '#0B2A1E', exposure: 0.62 }, } }, // the three behind in black plastic; ?art: four chairs back to back (2418:39035); ?art=stack: the old stack
@@ -110,7 +112,10 @@ export const scenes = {
     rock: { photo: '/img/art/zuma-face.jpg', x: 6, y: -1.5, z: -120, scale: 26, turn: 0, artOnly: true,
       tones: { paper: '#E4DED6', light: '#B3ABA3', mid: '#8A827B', dark: '#625B55', ink: '#3A3431', bounce: '#5E5752', exposure: 1.25 } },
     // savanna from the lawn out to the horizon, trees crowding the rock's foot, fading into the haze with distance
-    terrain: { artOnly: true, inner: 0.4, outer: 340, hills: 8, spread: 45, rock: [6, -120, 50], trees: 1400, fog: [8, 190, '#EEF0EA'] },
+    terrain: { artOnly: true, inner: 0.4, outer: 340, hills: 8, spread: 45, rock: [6, -120, 50], trees: 0, fog: [8, 190, '#EEF0EA'] ,
+      // Bali Abuja's planting (the venue, VACANT-SEAT 2490:51593): coconut palms, banana plants, sago cycads
+      tropics: { palms: { count: 70, near: 14, far: 90, arc: 70, flank: 0.3, height: [7, 13] },
+        plants: { count: 320, near: 10, far: 45, arc: 75 }, rock: [6, -120, 50], rockCount: 260 } },
     // backdrop: { url: '/models/abuja-gate.glb', scale: 0.34, x: 2.8, y: -1.7, z: -9, turn: -12 }, // Abuja City Gate far behind (Dec 2) // 3 stacked chairs in the ?art view (Dec 2)
     walkers: { count: 0, /* no downloaded figures; the footprints below walk on their own */ printRecover: 18, scale: 0.62, outfits: ['#e4ad7b'], motions: ['/models/walk-think.glb'], groove: { amount: 0, bpm: 112 } },
     fit: { width: 1, pad: 0.4, minHeight: 3.6, lift: 0.46, height: 1.9, mobile: { zoom: 1.2, shift: 0.108 } }, // mobile: VACANT-SEAT 1332:1577, chair ~283 px tall from y 375 of 852 // VACANT-SEAT 1112:2508: chair ~45% of the screen, grass running off the bottom and sides
