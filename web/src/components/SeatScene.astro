@@ -659,7 +659,8 @@ const config = sceneConfig(preset, overrides);
         const half = (cfg.persp.sensor ?? 36) / 2 / cfg.persp.lens;
         persp.aspect = aspect;
         persp.fov = THREE.MathUtils.radToDeg(2 * Math.atan(aspect >= 1 ? half / aspect : half));
-        const pm = cfg.fit.mobile && matchMedia('(max-width: 640px)').matches ? cfg.fit.mobile : null; // phone framing
+        const pm = ringOn && cfg.chair.ring?.view ? cfg.chair.ring.view // ring art view: its own zoom + shift on every screen
+          : cfg.fit.mobile && matchMedia('(max-width: 640px)').matches ? cfg.fit.mobile : null; // phone framing
         persp.zoom = pm?.zoom ?? 1;
         if (pm?.shift) persp.setViewOffset(w, h, 0, -pm.shift * h, w, h); else persp.clearViewOffset();
         persp.updateProjectionMatrix();
