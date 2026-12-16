@@ -1,6 +1,6 @@
 ---
-// Art page 2: the art view (four chairs, Bali's gate, Zuma Rock) with PVC voter's cards on the four seats and
-// strewn on the grass. ?clear for a transparent sky.
+// Art page 2: one white chair with a tall heap of PVC voter's cards on its seat and a few on the floor, on a
+// transparent page — the view of the Blender render PVC_Stck_Front (PCV5.blend), 4:5. No grass, rock or trees.
 import '../styles/global.css';
 import SeatScene from '../components/SeatScene.astro';
 ---
@@ -11,12 +11,22 @@ import SeatScene from '../components/SeatScene.astro';
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.svg" />
     <title>VACANTSEAT · art 2</title>
-    <script is:inline>window.__seatArt = '';</script>
+    <script is:inline>window.__seatCut = true;</script>
   </head>
   <body class="art2">
-    <SeatScene preset="home" fullscreen overrides={{ cards: { atlas: '/img/art/pvc-atlas.webp', perSeat: 9, floor: 45, scale: 1.6 } }} />
+    <div class="frame">
+      <SeatScene preset="home" fullscreen overrides={{
+        chair: { x: 0, z: 0, turn: 0, landing: false },
+        persp: { position: [0, -2.35, 1.2], rotX: 71, lens: 60, sensor: 36 },
+        fit: { width: 1, pad: 0.4, minHeight: 3.6, lift: 0.46, height: 1.9 },
+        cards: { atlas: '/img/art/pvc-atlas.webp', perSeat: 0, heap: 750, heapHeight: 1.08, floor: 50, scale: 1.45, ring: [0.28, 1.25] },
+      }} />
+    </div>
   </body>
 </html>
 <style is:global>
-  body.art2 { margin: 0; overflow: hidden; background: #EEF0EA; }
+  html, body { background: transparent !important; }
+  body.art2 { margin: 0; height: 100vh; overflow: hidden; display: grid; place-items: center; }
+  body.art2 .frame { position: relative; height: 100vh; aspect-ratio: 4 / 5; max-width: 100vw; }
+  body.art2 .frame > * { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; }
 </style>

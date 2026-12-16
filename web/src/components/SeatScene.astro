@@ -60,7 +60,7 @@ const config = sceneConfig(preset, overrides);
     const cfg: SceneConfig = JSON.parse(host.dataset.config!);
     // ?cut (with ?art): chairs only on a transparent page, for PNG cut-outs: no grass, flowers, butterflies or
     // unseen person; the chairs' soft floor shadows stay
-    const cut = new URLSearchParams(location.search).has('cut');
+    const cut = new URLSearchParams(location.search).has('cut') || !!(window as any).__seatCut; // a page can ask for it too (art 2)
     if (cut) { cfg.butterflies = undefined; cfg.flowers = undefined; cfg.shadowFigure = undefined; }
     // Ring art view: a bigger grass patch so the lawn runs off the bottom of the frame (ring.patchReach),
     // with more blades to keep the same density (capped)
@@ -495,7 +495,7 @@ const config = sceneConfig(preset, overrides);
       if (hatCfg.fall !== false) landing.fallHat(hat, scene, Math.max(hatBox.x, hatBox.z) / 2, camera.position.clone());
     }
     scene.add(chairRig);
-    if (cfg.cards && ringSeats.length) scatterCards(cfg.cards, scene, ringChairs, ringSeats);
+    if (cfg.cards) scatterCards(cfg.cards, scene, ringChairs, ringSeats.length ? ringSeats : [{ x: chairRig.position.x, z: chairRig.position.z, turn: deg(cfg.chair.turn) }]);
 
     // Backdrop: the Abuja City Gate far behind the seat (Blender: SEATS_v01-20261202_DT_abuja-city-gate.blend),
     // in the same newsprint ash as the chair, flag in greens, coat of arms printed flat.
