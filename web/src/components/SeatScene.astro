@@ -38,6 +38,7 @@ const config = sceneConfig(preset, overrides);
   import { rigChairLanding } from '../lib/chair-landing';
   import { newsprintMaterial, applyNewsprint, addOutline } from '../lib/newsprint';
   import { createZumaRockGeometry } from '../lib/rock';
+  import { createTerrain } from '../lib/terrain';
   import { MOVER, footTravel, ringPath, withRingPath } from '../lib/dance-path';
   import { CRTPass } from '../lib/crt';
   import { GrooveLayer } from '../lib/groove';
@@ -489,7 +490,7 @@ const config = sceneConfig(preset, overrides);
     if (cfg.rock && (!cfg.rock.artOnly || new URLSearchParams(location.search).has('art'))) {
       const rk = cfg.rock;
       const rockMat = newsprintMaterial(rk.tones ?? {}, renderer.getPixelRatio());
-      rockMat.side = THREE.DoubleSide;
+      rockMat.side = THREE.DoubleSide; rockMat.vertexColors = true;
       const rock = new THREE.Mesh(createZumaRockGeometry(rk), rockMat);
       rock.scale.setScalar(rk.scale);
       rock.position.set(rk.x, rk.y ?? 0, rk.z);
@@ -497,6 +498,16 @@ const config = sceneConfig(preset, overrides);
       rock.frustumCulled = false; rock.receiveShadow = false; rock.castShadow = false;
       rock.renderOrder = -5;
       scene.add(rock);
+    }
+    // Far ground + haze (cfg.terrain): the lawn runs on into savanna and hills, and the fog says how far the rock is
+    if (cfg.terrain && (!cfg.terrain.artOnly || new URLSearchParams(location.search).has('art'))) {
+      const tr = createTerrain(cfg.terrain, [cfg.chair.x, cfg.chair.z], renderer.getPixelRatio());
+      scene.add(tr.group);
+      const f = cfg.terrain.fog;
+      if (f) scene.fog = new THREE.Fog(f[2], f[0], f[1]);
+      // the sand apron round the lawn would draw a beach between the lawn and the savanna: hide it
+      grass.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && (m.material as THREE.Material).customProgramCacheKey?.() === 'ras-grass-sand') m.visible = false; });
+      if (!new URLSearchParams(location.search).has('clear')) { document.documentElement.style.background = f ? f[2] : ''; document.body.style.background = f ? f[2] : ''; }
     }
     if (cfg.backdrop) {
       const b = cfg.backdrop;
