@@ -66,7 +66,7 @@ export type SceneConfig = {
   /** Name stickers wrapped onto the chair mesh (lib/chair-stickers.ts); pages fill them with dispatchEvent(new CustomEvent('seat:stickers', { detail: names })). */
   stickers?: { spots: { u: number; v: number; w?: number; from: 'front' | 'top'; turn?: number }[]; size?: number };
   /** Zuma Rock far behind the seat, built in code (lib/rock.ts): position (m), size, turn (deg), print tones; artOnly = only in ?art. */
-  rock?: RockOptions & { x: number; y?: number; z: number; scale: number; turn?: number; artOnly?: boolean; tones?: NewsprintOptions; outline?: number };
+  rock?: RockOptions & { photo?: string; x: number; y?: number; z: number; scale: number; turn?: number; artOnly?: boolean; tones?: NewsprintOptions; outline?: number };
   /** Far ground out to the horizon (lib/terrain.ts) with distance fog [near, far (m), colour]; artOnly = only in ?art. */
   terrain?: TerrainOptions & { artOnly?: boolean; fog?: [number, number, string] };
   backdrop?: { url: string; scale: number; x: number; y?: number; z: number; turn?: number; outline?: number };
@@ -101,10 +101,10 @@ export const scenes = {
       others: { paper: '#D9343E', light: '#AF0D18', mid: '#7C0911', dark: '#44050A', ink: '#1A0204', bounce: '#3A0A0A', exposure: 0.62 },
       each: { 3: { paper: '#EBE694', light: '#BDB43E', mid: '#857E22', dark: '#4A4510', ink: '#1A1804', bounce: '#2E2A08', exposure: 0.62 } } } }, // left chair: yellow, a darker #EBE694 (main tone #BDB43E); red plastic: brand Alarm Red #AF0D18 as the main tone; ?art: four chairs back to back (2418:39035); ?art=stack: the old stack
     // Zuma Rock in the art view (built in code, lib/rock.ts): far back, its foot hidden behind the lawn's edge
-    rock: { x: 6, y: -2, z: -85, scale: 38, turn: 0, artOnly: true, width: 1, depth: 0.55, height: 0.62, crown: 0.28, grooves: 0.035, streaks: 160, lumps: 0.12,
-      tones: { paper: '#C3C6BF', light: '#979E96', mid: '#6F786F', dark: '#4C554E', ink: '#2C332F', bounce: '#4E5B53', exposure: 0.7 } },
+    rock: { photo: '/img/art/zuma-face.jpg', x: 6, y: -1.5, z: -120, scale: 26, turn: 0, artOnly: true,
+      tones: { paper: '#E4DED6', light: '#B3ABA3', mid: '#8A827B', dark: '#625B55', ink: '#3A3431', bounce: '#5E5752', exposure: 1.25 } },
     // savanna from the lawn out to the horizon, trees crowding the rock's foot, fading into the haze with distance
-    terrain: { artOnly: true, inner: 0.4, outer: 340, hills: 8, spread: 45, rock: [6, -85, 38], trees: 1400, fog: [8, 150, '#EEF0EA'] },
+    terrain: { artOnly: true, inner: 0.4, outer: 340, hills: 8, spread: 45, rock: [6, -120, 50], trees: 1400, fog: [8, 190, '#EEF0EA'] },
     // backdrop: { url: '/models/abuja-gate.glb', scale: 0.34, x: 2.8, y: -1.7, z: -9, turn: -12 }, // Abuja City Gate far behind (Dec 2) // 3 stacked chairs in the ?art view (Dec 2)
     walkers: { count: 0, /* no downloaded figures; the footprints below walk on their own */ printRecover: 18, scale: 0.62, outfits: ['#e4ad7b'], motions: ['/models/walk-think.glb'], groove: { amount: 0, bpm: 112 } },
     fit: { width: 1, pad: 0.4, minHeight: 3.6, lift: 0.46, height: 1.9, mobile: { zoom: 1.2, shift: 0.108 } }, // mobile: VACANT-SEAT 1332:1577, chair ~283 px tall from y 375 of 852 // VACANT-SEAT 1112:2508: chair ~45% of the screen, grass running off the bottom and sides

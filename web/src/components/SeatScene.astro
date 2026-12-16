@@ -37,7 +37,7 @@ const config = sceneConfig(preset, overrides);
   import { Flowers } from '../lib/flowers';
   import { rigChairLanding } from '../lib/chair-landing';
   import { newsprintMaterial, applyNewsprint, addOutline } from '../lib/newsprint';
-  import { createZumaRockGeometry } from '../lib/rock';
+  import { createZumaRockGeometry, createZumaPhotoGeometry } from '../lib/rock';
   import { createTerrain } from '../lib/terrain';
   import { MOVER, footTravel, ringPath, withRingPath } from '../lib/dance-path';
   import { CRTPass } from '../lib/crt';
@@ -490,8 +490,15 @@ const config = sceneConfig(preset, overrides);
     if (cfg.rock && (!cfg.rock.artOnly || new URLSearchParams(location.search).has('art'))) {
       const rk = cfg.rock;
       const rockMat = newsprintMaterial(rk.tones ?? {}, renderer.getPixelRatio());
-      rockMat.side = THREE.DoubleSide; rockMat.vertexColors = true;
-      const rock = new THREE.Mesh(createZumaRockGeometry(rk), rockMat);
+      rockMat.side = THREE.DoubleSide;
+      let rockGeo: THREE.BufferGeometry;
+      if (rk.photo) {
+        // the photo's streaks, face and crown printed through the newsprint marks
+        const tex = new THREE.TextureLoader().load(rk.photo); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+        (rockMat as THREE.MeshLambertMaterial).map = tex; rockMat.needsUpdate = true;
+        rockGeo = createZumaPhotoGeometry();
+      } else { rockMat.vertexColors = true; rockGeo = createZumaRockGeometry(rk); }
+      const rock = new THREE.Mesh(rockGeo, rockMat);
       rock.scale.setScalar(rk.scale);
       rock.position.set(rk.x, rk.y ?? 0, rk.z);
       rock.rotation.y = deg(rk.turn ?? 0);

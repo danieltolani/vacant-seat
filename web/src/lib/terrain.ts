@@ -2,7 +2,7 @@
 // that thicken towards the foot of Zuma Rock. Printed with the newsprint material; the scene fog fades it out with
 // distance, so it reads how far back the rock is (like the haze in woolgathering.charlsyang.com).
 import * as THREE from 'three';
-import { newsprintMaterial, type NewsprintOptions } from './newsprint';
+import { newsprintMaterial, applyNewsprint, type NewsprintOptions } from './newsprint';
 
 function hash(x: number, y: number, s: number) { const h = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return h - Math.floor(h); }
 function vnoise(x: number, y: number, s: number) {
@@ -55,7 +55,30 @@ export function createTerrain(o: TerrainOptions, centre: [number, number], pixel
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-  const groundMat = newsprintMaterial({ paper: '#A8CC7A', light: '#78AA52', mid: '#4E8A3A', dark: '#2F6A2A', ink: '#12401A', bounce: '#2F5A2A', exposure: 0.56, ...o.ground }, pixelRatio);
+  // blades: the same streaky tufts as the lawn, drawn in the ground's colour (world space, fading out with
+  // distance before they alias), then the newsprint marks on top, so the field reads as more of the same lawn
+  const groundMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  groundMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vTW;\nvoid main() {')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vTW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `varying vec3 vTW;
+      float tHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float tNoise(vec2 p) { vec2 i = floor(p), f = fract(p), w = f * f * (3.0 - 2.0 * f);
+        return mix(mix(tHash(i), tHash(i + vec2(1, 0)), w.x), mix(tHash(i + vec2(0, 1)), tHash(i + vec2(1, 1)), w.x), w.y); }
+      void main() {`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      {
+        float dist = length(vTW - cameraPosition);
+        vec2 q = vTW.xz;
+        // blades: thin in x, longer in z (seen side-on they stand up), two scales, clumped
+        float b1 = tNoise(vec2(q.x * 70.0, q.y * 18.0)), b2 = tNoise(vec2(q.x * 150.0 + 7.0, q.y * 40.0));
+        float clump = tNoise(q * 1.3);
+        float blades = mix(b1, b2, 0.45) * (0.6 + 0.8 * clump);
+        float fade = 1.0 - smoothstep(6.0, 40.0, dist);
+        diffuseColor.rgb *= mix(1.0, 0.45 + 1.0 * blades, fade);
+      }`);
+  };
+  applyNewsprint(groundMat, { paper: '#A8CC7A', light: '#78AA52', mid: '#4E8A3A', dark: '#2F6A2A', ink: '#12401A', bounce: '#2F5A2A', exposure: 0.56, ...o.ground }, pixelRatio, 'ras-terrain');
   groundMat.side = THREE.DoubleSide; groundMat.vertexColors = true;
   const ground = new THREE.Mesh(geo, groundMat);
   ground.receiveShadow = false; ground.frustumCulled = false; ground.renderOrder = -4;
