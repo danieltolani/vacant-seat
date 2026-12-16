@@ -37,6 +37,7 @@ const config = sceneConfig(preset, overrides);
   import { Flowers } from '../lib/flowers';
   import { rigChairLanding } from '../lib/chair-landing';
   import { newsprintMaterial, applyNewsprint, addOutline } from '../lib/newsprint';
+  import { createZumaRockGeometry } from '../lib/rock';
   import { MOVER, footTravel, ringPath, withRingPath } from '../lib/dance-path';
   import { CRTPass } from '../lib/crt';
   import { GrooveLayer } from '../lib/groove';
@@ -84,7 +85,7 @@ const config = sceneConfig(preset, overrides);
     const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 50);
     ortho.position.set(0, 10 * Math.sin(TILT) + 0.25, 10 * Math.cos(TILT));
     ortho.lookAt(0, 0.25, 0);
-    const persp = cfg.persp ? new THREE.PerspectiveCamera(30, 1, 0.05, 60) : undefined;
+    const persp = cfg.persp ? new THREE.PerspectiveCamera(30, 1, 0.05, cfg.rock ? 400 : 60) : undefined;
     if (persp && cfg.persp) {
       // Blender (x, y, z) -> three (x, z, -y); Blender camera X rotation 90° = level, so pitch = rotX - 90.
       const [bx, by, bz] = cfg.persp.position;
@@ -484,6 +485,19 @@ const config = sceneConfig(preset, overrides);
 
     // Backdrop: the Abuja City Gate far behind the seat (Blender: SEATS_v01-20261202_DT_abuja-city-gate.blend),
     // in the same newsprint ash as the chair, flag in greens, coat of arms printed flat.
+    // Zuma Rock (cfg.rock): built in code, printed in pale granite tones so it sits back in the haze
+    if (cfg.rock && (!cfg.rock.artOnly || new URLSearchParams(location.search).has('art'))) {
+      const rk = cfg.rock;
+      const rockMat = newsprintMaterial(rk.tones ?? {}, renderer.getPixelRatio());
+      rockMat.side = THREE.DoubleSide;
+      const rock = new THREE.Mesh(createZumaRockGeometry(rk), rockMat);
+      rock.scale.setScalar(rk.scale);
+      rock.position.set(rk.x, rk.y ?? 0, rk.z);
+      rock.rotation.y = deg(rk.turn ?? 0);
+      rock.frustumCulled = false; rock.receiveShadow = false; rock.castShadow = false;
+      rock.renderOrder = -5;
+      scene.add(rock);
+    }
     if (cfg.backdrop) {
       const b = cfg.backdrop;
       loader.loadAsync(b.url).then((g) => {

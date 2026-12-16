@@ -1,5 +1,6 @@
 import type { FootstepOptions } from './footsteps';
 import type { NewsprintOptions } from './newsprint';
+import type { RockOptions } from './rock';
 // One chair + grass scene, rendered differently per page. Each page picks a preset and can override any
 // value: <SeatScene preset="state" overrides={{ chair: { scale: 1 } }} />. All distances are world units.
 import { CLEAN_LOOK, VHS_LOOK, type CRTLook } from './crt';
@@ -63,6 +64,8 @@ export type SceneConfig = {
   /** A model far behind the seat (e.g. the Abuja City Gate): url, size (the gate is 10 units tall), position, turn (deg), outline (world units). */
   /** Name stickers wrapped onto the chair mesh (lib/chair-stickers.ts); pages fill them with dispatchEvent(new CustomEvent('seat:stickers', { detail: names })). */
   stickers?: { spots: { u: number; v: number; w?: number; from: 'front' | 'top'; turn?: number }[]; size?: number };
+  /** Zuma Rock far behind the seat, built in code (lib/rock.ts): position (m), size, turn (deg), print tones; artOnly = only in ?art. */
+  rock?: RockOptions & { x: number; y?: number; z: number; scale: number; turn?: number; artOnly?: boolean; tones?: NewsprintOptions; outline?: number };
   backdrop?: { url: string; scale: number; x: number; y?: number; z: number; turn?: number; outline?: number };
   hat?: { url: string; scale: number; seat: number; x: number; z: number; turn?: number; tilt?: number;
     /** look: 'fedora' (straw + brown band) or 'cap' (red cap + white logo); fall: false keeps it on the seat when the chair lands */
@@ -94,6 +97,9 @@ export const scenes = {
       // black was { paper: '#6E7370', light: '#3A403D', mid: '#232826', dark: '#121614', ink: '#000000', bounce: '#0B2A1E' }
       others: { paper: '#D9343E', light: '#AF0D18', mid: '#7C0911', dark: '#44050A', ink: '#1A0204', bounce: '#3A0A0A', exposure: 0.62 },
       each: { 3: { paper: '#EBE694', light: '#BDB43E', mid: '#857E22', dark: '#4A4510', ink: '#1A1804', bounce: '#2E2A08', exposure: 0.62 } } } }, // left chair: yellow, a darker #EBE694 (main tone #BDB43E); red plastic: brand Alarm Red #AF0D18 as the main tone; ?art: four chairs back to back (2418:39035); ?art=stack: the old stack
+    // Zuma Rock in the art view (built in code, lib/rock.ts): far back, its foot hidden behind the lawn's edge
+    rock: { x: 4, y: -16, z: -70, scale: 34, turn: 0, artOnly: true, width: 1, depth: 0.55, height: 0.62, crown: 0.28, grooves: 0.035, streaks: 220, lumps: 0.16,
+      tones: { paper: '#B9BDB6', light: '#90978F', mid: '#6B746C', dark: '#4C554E', ink: '#323A35', bounce: '#4E5B53', exposure: 0.66 } },
     // backdrop: { url: '/models/abuja-gate.glb', scale: 0.34, x: 2.8, y: -1.7, z: -9, turn: -12 }, // Abuja City Gate far behind (Dec 2) // 3 stacked chairs in the ?art view (Dec 2)
     walkers: { count: 0, /* no downloaded figures; the footprints below walk on their own */ printRecover: 18, scale: 0.62, outfits: ['#e4ad7b'], motions: ['/models/walk-think.glb'], groove: { amount: 0, bpm: 112 } },
     fit: { width: 1, pad: 0.4, minHeight: 3.6, lift: 0.46, height: 1.9, mobile: { zoom: 1.2, shift: 0.108 } }, // mobile: VACANT-SEAT 1332:1577, chair ~283 px tall from y 375 of 852 // VACANT-SEAT 1112:2508: chair ~45% of the screen, grass running off the bottom and sides
