@@ -108,7 +108,7 @@ export const scenes = {
       persp: { position: [0.058, -2.377, 0.62], rotX: 84 },
       // ?art&angle=home: the home page's higher camera looking down 15°, framed to show the rock
       angles: {
-        // the event landing page (/exb, VACANT-SEAT 2481:45675): pulled back, set-up a little higher, so the title has sky and the details have lawn
+        // the event landing page (/exb2027, VACANT-SEAT 2481:45675): pulled back, set-up a little higher, so the title has sky and the details have lawn
         exb: { view: { zoom: 0.52, shift: 0.1 } },
         home: { view: { zoom: 0.72, shift: 0.1 },
         // palms framing (Bali Abuja planting); the cycad belt behind the seat was taken out (2492:51597): plants count 0

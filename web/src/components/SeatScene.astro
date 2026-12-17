@@ -27,7 +27,7 @@ const config = sceneConfig(preset, overrides);
 </style>
 <script>
   import * as THREE from 'three';
-  // The art view: ?art in the address, or a page that asks for it (window.__seatArt = '' before this script, e.g. /exb).
+  // The art view: ?art in the address, or a page that asks for it (window.__seatArt = '' before this script, e.g. /exb2027).
   // null = not the art view; otherwise the ?art value ('' or e.g. 'stack').
   const artParam = (): string | null => new URLSearchParams(location.search).get('art') ?? ((window as any).__seatArt ?? null);
   import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';

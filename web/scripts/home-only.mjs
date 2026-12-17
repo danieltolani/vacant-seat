@@ -1,4 +1,4 @@
-// Public launch: only the pages in PUBLIC are published (home + RSVP), plus the api/rsvp endpoints.
+// Public launch: only the pages in PUBLIC are published (home, RSVP, exhibition), plus the api/rsvp endpoints.
 // Runs before `astro build` on Vercel only (VERCEL=1), and moves every other page and API route
 // out of src/pages inside the build machine, so they are never built or deployed. Your own copy is never touched
 // (locally this does nothing).
@@ -10,7 +10,7 @@ if (process.env.VERCEL !== '1') {
   process.exit(0);
 }
 const pages = 'src/pages', parked = '.home-only-parked';
-const PUBLIC = ['index.astro', 'rsvp.astro', 'admin.astro'];
+const PUBLIC = ['index.astro', 'rsvp.astro', 'admin.astro', 'exb2027.astro']; // exb2027: the exhibition landing page
 mkdirSync(parked, { recursive: true });
 for (const name of readdirSync(pages)) {
   if (PUBLIC.includes(name)) continue;
