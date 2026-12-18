@@ -1,0 +1,24 @@
+---
+// The four-chair cut-out (VacantSeat-four-chairs-cutout, used in the exhibition poster VACANT-SEAT 2610:60251):
+// the exhibition's four chairs back to back, white front seat, black others, with their soft floor shadows, on a
+// transparent page — no grass, rock, trees or gate. Same as /?art&cut&angle=poster.
+import '../styles/global.css';
+import SeatScene from '../components/SeatScene.astro';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>VACANTSEAT · four chairs</title>
+    <script is:inline>window.__seatArt = ''; window.__seatCut = true; window.__seatAngle = 'poster';</script>
+  </head>
+  <body class="four-chairs">
+    <SeatScene preset="home" fullscreen />
+  </body>
+</html>
+<style is:global>
+  html, body { background: transparent !important; }
+  body.four-chairs { margin: 0; height: 100vh; overflow: hidden; }
+</style>

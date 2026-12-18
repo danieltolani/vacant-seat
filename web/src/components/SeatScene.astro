@@ -58,7 +58,7 @@ const config = sceneConfig(preset, overrides);
 
   async function start(host: HTMLElement) {
     const cfg: SceneConfig = JSON.parse(host.dataset.config!);
-    // ?cut (with ?art): chairs only on a transparent page, for PNG cut-outs: no grass, flowers, butterflies or
+    // ?cut (with ?art): chairs only on a transparent page (no rock, savanna, palms or gate either), for PNG cut-outs: no grass, flowers, butterflies or
     // unseen person; the chairs' soft floor shadows stay
     const cut = new URLSearchParams(location.search).has('cut') || !!(window as any).__seatCut; // a page can ask for it too (art 2)
     if (cut) { cfg.butterflies = undefined; cfg.flowers = undefined; cfg.shadowFigure = undefined; }
@@ -71,7 +71,7 @@ const config = sceneConfig(preset, overrides);
         cfg.patchReach = r.patchReach;
         // ?angle=name picks another saved camera for this view (ring.angles), e.g. ?art&angle=home
         const alt = r.angles?.[new URLSearchParams(location.search).get('angle') ?? (window as any).__seatAngle ?? ''];
-        if (alt) { if (alt.view) r.view = alt.view; r.persp = alt.persp; if (alt.terrain && cfg.terrain) Object.assign(cfg.terrain, alt.terrain); }
+        if (alt) { if (alt.turn !== undefined) r.turn = alt.turn; if (alt.view) r.view = alt.view; r.persp = alt.persp; if (alt.terrain && cfg.terrain) Object.assign(cfg.terrain, alt.terrain); }
         if (r.persp && cfg.persp) cfg.persp = { ...cfg.persp, ...r.persp }; // its own, lower camera
         cfg.blades = { desktop: Math.round(cfg.blades.desktop * k), touch: Math.round(cfg.blades.touch * k) };
       }
@@ -500,7 +500,7 @@ const config = sceneConfig(preset, overrides);
     // Backdrop: the Abuja City Gate far behind the seat (Blender: SEATS_v01-20261202_DT_abuja-city-gate.blend),
     // in the same newsprint ash as the chair, flag in greens, coat of arms printed flat.
     // Zuma Rock (cfg.rock): built in code, printed in pale granite tones so it sits back in the haze
-    if (cfg.rock && (!cfg.rock.artOnly || (artParam() !== null))) {
+    if (cfg.rock && !cut && (!cfg.rock.artOnly || (artParam() !== null))) {
       const rk = cfg.rock;
       const rockMat = newsprintMaterial(rk.tones ?? {}, renderer.getPixelRatio());
       rockMat.side = THREE.DoubleSide;
@@ -520,7 +520,7 @@ const config = sceneConfig(preset, overrides);
       scene.add(rock);
     }
     // Far ground + haze (cfg.terrain): the lawn runs on into savanna and hills, and the fog says how far the rock is
-    if (cfg.terrain && (!cfg.terrain.artOnly || (artParam() !== null))) {
+    if (cfg.terrain && !cut && (!cfg.terrain.artOnly || (artParam() !== null))) {
       const tr = createTerrain(cfg.terrain, [cfg.chair.x, cfg.chair.z], renderer.getPixelRatio());
       scene.add(tr.group);
       if (cfg.terrain.tropics) scene.add(createTropics(cfg.terrain.tropics, tr.height, [cfg.chair.x, cfg.chair.z], renderer.getPixelRatio()));
@@ -530,7 +530,7 @@ const config = sceneConfig(preset, overrides);
       grass.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && (m.material as THREE.Material).customProgramCacheKey?.() === 'ras-grass-sand') m.visible = false; });
       if (!new URLSearchParams(location.search).has('clear')) { document.documentElement.style.background = f ? f[2] : ''; document.body.style.background = f ? f[2] : ''; }
     }
-    if (cfg.gate && (!cfg.gate.artOnly || (artParam() !== null))) scene.add(createGate(cfg.gate, renderer.getPixelRatio()));
+    if (cfg.gate && !cut && (!cfg.gate.artOnly || (artParam() !== null))) scene.add(createGate(cfg.gate, renderer.getPixelRatio()));
     if (cfg.backdrop) {
       const b = cfg.backdrop;
       loader.loadAsync(b.url).then((g) => {

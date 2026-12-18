@@ -36,7 +36,7 @@ export type SceneConfig = {
      *  The page's own chair is one of them; radius = centre to each chair (m); artOnly = only in the ?art view
      *  (?art=stack brings the old stack back instead). */
     ring?: { count: number; radius: number; artOnly?: boolean; turn?: number; patchReach?: number; view?: { zoom?: number; shift?: number }; persp?: { position?: [number, number, number]; rotX?: number; lens?: number };
-      angles?: Record<string, { view?: { zoom?: number; shift?: number }; terrain?: Partial<TerrainOptions> & { tropics?: TropicsOptions }; persp?: { position?: [number, number, number]; rotX?: number; lens?: number } }>; others?: NewsprintOptions; each?: Record<number, NewsprintOptions> }; // each: per-chair plastic (1 = right of the front seat, round behind, count-1 = left); // view: camera zoom (below 1 = pulled back) + shift (negative = set-up higher up the screen, more lawn below); patchReach: grass edge (× radius) in this view; turn: the set-up's turn (deg), replaces chair.turn; the chairs don't land in this view
+      angles?: Record<string, { turn?: number; view?: { zoom?: number; shift?: number }; terrain?: Partial<TerrainOptions> & { tropics?: TropicsOptions }; persp?: { position?: [number, number, number]; rotX?: number; lens?: number } }>; others?: NewsprintOptions; each?: Record<number, NewsprintOptions> }; // each: per-chair plastic (1 = right of the front seat, round behind, count-1 = left); // view: camera zoom (below 1 = pulled back) + shift (negative = set-up higher up the screen, more lawn below); patchReach: grass edge (× radius) in this view; turn: the set-up's turn (deg), replaces chair.turn; the chairs don't land in this view
   };
   walkers: {
     count: number;   // 0 = none (their model and animation aren't even downloaded)
@@ -110,6 +110,8 @@ export const scenes = {
       angles: {
         // the event landing page (/exb2027, VACANT-SEAT 2481:45675): pulled back, set-up a little higher, so the title has sky and the details have lawn
         exb: { view: { zoom: 0.52, shift: 0.1 } },
+          // the four-chair cut-out (/four-chairs, poster VACANT-SEAT 2610:60251): the set-up's own turn, camera a touch above seat height
+          poster: { turn: -12, view: { zoom: 0.8, shift: 0.05 }, persp: { position: [0, -2.377, 0.86], rotX: 80 } },
         home: { view: { zoom: 0.72, shift: 0.1 },
         // palms framing (Bali Abuja planting); the cycad belt behind the seat was taken out (2492:51597): plants count 0
         terrain: { tropics: { palms: { count: 18, near: 16, far: 80, arc: 70, flank: 1, flankX: [15, 28], flankZ: [2, 22], height: [8, 14] },
