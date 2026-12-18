@@ -45,50 +45,6 @@ import RsvpCard from '../components/RsvpCard.astro';
         anchor: { selector: '.sticky', seat: 0.47, front: 0.3, dy: 10, zoom: 1, mobileZoom: 1.2 } },
     }} />
 
-    <!-- the exhibition, one screen each (VACANT-SEAT 2725:48188, 2550:42896, 2550:42942). The page opens on the RSVP at the
-         bottom, so these read upward: about → the four → four sessions → rules. -->
-    <section class="ex ex-rules" id="rules" aria-label="Rules">
-      <div class="ex-in">
-        <h2 class="ex-h">What are<br />the rules.</h2>
-        <ol class="ex-rl">
-          <li><span class="ex-n">01</span><p>Standing up from the seat before the 4th hour is a disqualification.</p></li>
-          <li><span class="ex-n">02</span><p>Some tasks let a sitter win a point. A few allow them to stand for a few minutes.</p></li>
-          <li><span class="ex-n">03</span><p>The tasks have to be completed.</p></li>
-          <li><span class="ex-n">04</span><p>If a sitter gives up, another person takes over and wins the full cash prize, regardless of what time they took over.</p></li>
-          <li><span class="ex-n">05</span><p>Before the event, forms go to applicants with safety questions, to prepare them for the challenges.</p></li>
-        </ol>
-        <p class="ex-foot">One Vacant Seat EXB</p>
-      </div>
-    </section>
-    <section class="ex ex-sessions" id="sessions" aria-label="Four sessions">
-      <div class="ex-in">
-        <h2 class="ex-h">Four sessions</h2>
-        <ol class="ex-cards">
-          <li class="ex-card"><span class="ex-hour">Hour 1</span><p>Food, music and gifts. This only happens once every four years.</p><img src="/img/exb/seat-icon.png" alt="" width="73" height="115" loading="lazy" /><h3>The final feast</h3></li>
-          <li class="ex-card"><span class="ex-hour">Hour 2</span><p>A leader is voted for. They call the shots for everyone now.</p><img src="/img/exb/seat-icon.png" alt="" width="73" height="115" loading="lazy" /><h3>The godfather</h3></li>
-          <li class="ex-card"><span class="ex-hour">Hour 3</span><p>Two seats suffer so one can sit pretty. The leader decides who.</p><img src="/img/exb/seat-icon.png" alt="" width="73" height="115" loading="lazy" /><h3>We are nepo or nothing</h3></li>
-          <li class="ex-card"><span class="ex-hour">Hour 4</span><p>It only gets easier when they work together.</p><img src="/img/exb/seat-icon.png" alt="" width="73" height="115" loading="lazy" /><h3>The leaders of today</h3></li>
-        </ol>
-        <p class="ex-foot">One Vacant Seat EXB</p>
-      </div>
-    </section>
-    <section class="ex ex-four" aria-label="Four sitters, four hours, four themes">
-      <div class="ex-in ex-split">
-        <div class="ex-fourhead"><span class="ex-big4" aria-hidden="true">4</span><p class="ex-h ex-list">randomly selected participants.<br />hours of sitting.<br />themes.</p></div>
-        <div class="ex-copy">
-          <p>The Nigerian Constitution provides for a four-year term in office. Citizens get only a few days to decide who gets the seat for the next four years.</p>
-          <p>The exhibition compresses that four-year cycle into four hours, exploring four recurring anomalies in Nigerian politics and the relationship between those in power and the citizens they serve.</p>
-        </div>
-      </div>
-    </section>
-    <section class="ex ex-about" id="about" aria-label="About the exhibition">
-      <div class="ex-in">
-        <h2 class="ex-h ex-lime">An interactive exhibition that explores <span>how politics shapes our lives,</span> whether we participate or not.</h2>
-        <p class="ex-body">Through the art, curated activities, and familiar scenarios, the exhibition invites visitors to examine their relationship with political power and reconsider what it means for the government to take a seat.</p>
-        <p class="ex-foot">One Vacant Seat EXB</p>
-      </div>
-    </section>
-
     <!-- above: the exhibition (VACANT-SEAT 2721:46299) -->
     <section class="wide" aria-label="One Vacant Seat exhibition">
       <!-- the home page's logo button (index.astro .logo): back to the home page -->
@@ -98,11 +54,11 @@ import RsvpCard from '../components/RsvpCard.astro';
       <div class="ov-stack">
         <h1 class="ov-title">one vacant seat</h1>
         <p class="ov-sub">an interactive exhibition on art, tech &amp; governance</p>
+        <p class="ov-facts">4 sitters <span>·</span> 4 hours <span>·</span> stand up before the 4th hour and you lose the seat</p>
         <p class="ov-when">sat, jan 9th <span class="ov-bar">|</span> 11:30am - 6pm<br />bali recreational center, city park</p>
         <div class="ov-row">
           <img class="ov-bali" src="/img/art/bali-logo.svg" alt="Bali" width="178" height="66" />
           <a class="ov-reserve" href="#rsvp">Reserve a seat ↓</a>
-          <a class="ov-more" href="#about">The exhibition ↑</a>
         </div>
       </div>
     </section>
@@ -155,7 +111,6 @@ import RsvpCard from '../components/RsvpCard.astro';
         addEventListener('scroll', on, { passive: true });
         addEventListener('resize', function () { var atBottom = scrollY >= bottomY() - 2; requestAnimationFrame(function () { layout(); if (atBottom) scrollTo(0, bottomY()); on(); }); });
         document.fonts && document.fonts.ready.then(function () { var atBottom = scrollY >= bottomY() - 2; fitStack(); if (atBottom) scrollTo(0, bottomY()); on(); });
-        document.querySelectorAll('a[href="#about"]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); document.getElementById('about').scrollIntoView({ behavior: 'smooth' }); }); });
         document.querySelectorAll('a[href="#rsvp"]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); scrollTo({ top: bottomY(), behavior: 'smooth' }); }); });
         // the scene starts a moment after the page: frame again once its hooks are there
         var tries = 0; (function wait() { if (window.__seatReframe && window.__seatReveal) frame(); else if (tries++ < 200) setTimeout(wait, 100); })();
@@ -202,6 +157,8 @@ import RsvpCard from '../components/RsvpCard.astro';
     font-family: 'PP Nikkei Journal', var(--font-display), sans-serif; font-weight: 800; font-size: clamp(44px, 4vw, 112px);
     line-height: .831; letter-spacing: -0.02em; text-box: trim-both cap alphabetic; }
   .exb .wide .ov-sub { font: 700 clamp(14px, 1.2vw, 22px)/1.15 'Inter', var(--font-body); letter-spacing: -0.01em; }
+  .exb .wide .ov-facts { font: 600 clamp(13px, 1vw, 18px)/1.35 'Inter', var(--font-body); }
+  .exb .wide .ov-facts span { padding: 0 .35em; }
   .exb .wide .ov-when { font: 600 clamp(13px, 1vw, 18px)/1.35 'Inter', var(--font-body); letter-spacing: 0; }
   .exb .wide .ov-bar { padding: 0 .5em; }
   .exb .wide .ov-row { display: flex; flex-wrap: wrap; justify-content: inherit; align-items: center; gap: 14px 22px; margin-top: 6px; }
@@ -213,48 +170,4 @@ import RsvpCard from '../components/RsvpCard.astro';
     .exb .wide .ov-title { position: absolute; top: 29.26vh; left: 50%; transform: translateX(-50%); font-size: 8.22vw; color: #000; text-align: center; }
   }
 
-  /* the exhibition sections: one screen each, solid so they slide over the scene; the deck's greens and cyan */
-  .exb .ex { position: relative; z-index: 1; min-height: var(--app-h, 100dvh); box-sizing: border-box; display: flex; align-items: center;
-    padding: 12vh 10.45vw; background: #003B1F; color: #fff; }
-  .exb .ex-in { width: 100%; max-width: 1240px; display: flex; flex-direction: column; gap: 5vh; }
-  .exb .ex p, .exb .ex h2, .exb .ex h3, .exb .ex ol { margin: 0; }
-  .exb .ex-h { font-family: 'PP Nikkei Journal', var(--font-display), sans-serif; font-weight: 800; text-transform: uppercase;
-    font-size: clamp(34px, 4.4vw, 84px); line-height: .9; letter-spacing: -0.02em; color: #C4F530; }
-  .exb .ex-foot { font: 500 13px/1 'Inter', var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: #C4F530; }
-  .exb .ex-body, .exb .ex-copy p { font: 500 clamp(15px, 1.2vw, 20px)/1.45 'Inter', var(--font-body); max-width: 34em; }
-  /* about: white headline with the middle in lime */
-  .exb .ex-about .ex-h { color: #fff; max-width: 14em; font-size: clamp(30px, 3.6vw, 68px); }
-  .exb .ex-about .ex-h span { color: #C4F530; }
-  .exb .ex-about .ex-body { color: #CFE7D6; }
-  /* the four: light paper slide, big outline 4 */
-  .exb .ex-four { background: #F2F2F0; color: #0E102F; }
-  .exb .ex-split { flex-direction: row; align-items: center; gap: 6vw; }
-  .exb .ex-fourhead { display: flex; align-items: center; gap: 1.5vw; flex: 1 1 55%; }
-  .exb .ex-big4 { font: 800 clamp(160px, 22vw, 380px)/.8 'PP Nikkei Journal', var(--font-display); color: transparent; -webkit-text-stroke: 3px #0E102F; }
-  .exb .ex-four .ex-h { color: #0E102F; font-size: clamp(24px, 2.6vw, 48px); line-height: 1.05; }
-  .exb .ex-copy { flex: 1 1 45%; display: flex; flex-direction: column; gap: 1.2em; }
-  /* four sessions: four cards */
-  .exb .ex-cards { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4vw; }
-  .exb .ex-card { background: #E4E4E1; color: #003B1F; padding: 2.2vw 1.4vw; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1.6vh; }
-  .exb .ex-hour { font: 800 clamp(14px, 1.2vw, 20px)/1 'PP Nikkei Journal', var(--font-display); text-transform: uppercase; }
-  .exb .ex-card p { font: 500 clamp(12px, .95vw, 16px)/1.35 'Inter', var(--font-body); min-height: 4em; }
-  .exb .ex-card img { width: clamp(48px, 4.4vw, 76px); height: auto; filter: grayscale(1); }
-  .exb .ex-card h3 { font: 800 clamp(15px, 1.35vw, 24px)/.95 'PP Nikkei Journal', var(--font-display); text-transform: uppercase; }
-  /* rules: cyan slide, navy type, a plain numbered list */
-  .exb .ex-rules { background: #5DF0FF; color: #0E102F; }
-  .exb .ex-rules .ex-h, .exb .ex-rules .ex-foot { color: #0E102F; }
-  .exb .ex-rl { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3vh 4vw; }
-  .exb .ex-rl li { display: flex; gap: 1em; align-items: baseline; border-top: 2px solid #0E102F; padding-top: 1.2vh; }
-  .exb .ex-n { font: 800 14px/1 'Inter', var(--font-body); }
-  .exb .ex-rl p { font: 700 clamp(15px, 1.25vw, 21px)/1.3 'Inter', var(--font-body); }
-  .exb .wide .ov-more { font: 700 12px/1 'Inter', var(--font-body); letter-spacing: .72px; color: #fff; text-decoration: none; border: 1px solid #fff; border-radius: 2px; padding: 12px 16px; }
-  @media (max-width: 640px) {
-    .exb .ex { padding: 9vh 7vw; }
-    .exb .ex-in { gap: 3.5vh; }
-    .exb .ex-split { flex-direction: column; align-items: flex-start; gap: 4vh; }
-    .exb .ex-big4 { font-size: 150px; }
-    .exb .ex-cards { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .exb .ex-card { padding: 16px 10px; }
-    .exb .ex-rl { grid-template-columns: 1fr; gap: 2.2vh; }
-  }
 </style>
