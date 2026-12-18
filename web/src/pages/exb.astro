@@ -128,7 +128,11 @@ import RsvpCard from '../components/RsvpCard.astro';
         function fitStack() {
           stack.style.transform = ''; stack.style.width = ''; stack.style.marginLeft = '';
           var cs = getComputedStyle(sec), top = parseFloat(cs.paddingTop) || 0, bottom = parseFloat(cs.paddingBottom) || 0;
+          // always size for the full participant form, so switching to "Be a guest" (shorter) never changes the card's width
+          var f = stack.querySelector('.form'), c = stack.querySelector('.card'), m = f && f.dataset.mode, g = c && c.classList.contains('guest-mode');
+          if (f) f.dataset.mode = 'seat'; if (c) c.classList.remove('guest-mode');
           var k = Math.min(1, (appH - top - bottom) / stack.offsetHeight);
+          if (f && m) f.dataset.mode = m; if (c && g) c.classList.add('guest-mode');
           if (k < 1) stack.style.transform = 'scale(' + k + ')';
           var wide = k < 1 && matchMedia('(max-width: 600px)').matches;
           stack.style.width = wide ? (100 / k) + '%' : '';
