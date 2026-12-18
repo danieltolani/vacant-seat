@@ -38,6 +38,9 @@ import SeatScene from '../components/SeatScene.astro';
           near: q.get('near') ? '#' + q.get('near') : '#D9762A', far: q.get('far') ? '#' + q.get('far') : '#EDB27A' };
         // ochre paint on canvas (default; ?smudge = the plain orange dry-brush instead) — colours taken pixel for pixel from Daniel's painted reference (public/img/art/sand-paint.jpg); ?ps = swatch size on the ground (m)
         if (!q.has('smudge')) Object.assign(window.__seatSand, { near: '#C9852B', far: '#D69A34', fadeFrom: Number(q.get('sf') || 0.9), rough: Number(q.get('sr') || 0.12), paint: { fleck: '#B8A43F', rust: '#C8703A', glow: 0.4, weave: 0.07, map: '/img/art/sand-paint.jpg', mapSize: Number(q.get('ps') || 0.9), glowColor: '#C09453' } });
+        // rust paint (Daniel's second reference, 18 Dec): burnt-orange strokes on canvas, a golden band by the grass.
+        // Default; ?ochre = the first (ochre) reference
+        if (!q.has('smudge') && !q.has('ochre')) window.__seatSand.paint = { glow: 0.7, glowWidth: 0.32, map: '/img/art/sand-paint-rust.jpg', mapSize: Number(q.get('ps') || 1.1), mapAspect: 860 / 912, glowColor: '#E49D48' };
       })();
     </script>
   </head>
