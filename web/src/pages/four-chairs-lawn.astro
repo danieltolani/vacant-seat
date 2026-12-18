@@ -18,6 +18,10 @@ import SeatScene from '../components/SeatScene.astro';
       (function () {
         var q = new URLSearchParams(location.search);
         window.__seatArt = ''; window.__seatBare = true; window.__seatKeepSand = q.get('sand') !== '0'; window.__seatAngle = 'home'; // the orange sand ring; ?sand=0 hides it
+        // the same spin + leg settle as /four-chairs (7 s a turn, his tuned settings; uses any saved from that page's panel). ?spin=0 holds it still
+        var spinSaved = null; try { spinSaved = JSON.parse(localStorage.getItem('four-chairs-spin') || 'null'); } catch (e) {}
+        window.__seatSpin = Number(q.get('spin') ?? (spinSaved && spinSaved.secs) ?? 7);
+        if (spinSaved) window.__seatSpinCfg = spinSaved;
         window.__seatPatchReach = 1.6;
         // framed with room all round, lawn in the middle of the picture (?zoom, ?shift to adjust)
         if (q.has('zoom') || q.has('shift')) window.__seatView = { zoom: Number(q.get('zoom') || 0.72), shift: Number(q.get('shift') || 0.1) }; // default: the same framing as /four-chairs
