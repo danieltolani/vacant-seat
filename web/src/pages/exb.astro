@@ -43,17 +43,16 @@ import RsvpCard from '../components/RsvpCard.astro';
     <section class="wide" aria-label="One Vacant Seat exhibition">
       <!-- the home page's logo button (index.astro .logo): back to the home page -->
       <a class="ov-home" href="/" aria-label="Vacant Seat home"><img src="/vacant-seat-logo.svg" alt="Vacant Seat" width="132" height="66" /></a>
-      <header class="ov-top">
+      <!-- the home page's headline (index.astro .headline): white, left-aligned on the grass, same place and size;
+           the details run under it in the same column. Phones: headline centred in black, like home. -->
+      <div class="ov-stack">
         <h1 class="ov-title">one vacant seat</h1>
-        <p class="ov-sub">an&nbsp; interactive&nbsp; exhibition<br />on art,&nbsp; tech &amp; governance</p>
-      </header>
-      <div class="ov-info">
-        <p class="ov-when">sat, jan 9th <span class="ov-bar">|</span> 11:30am - 6pm</p>
-        <p class="ov-where">bali recreational center, city park</p>
-        <div class="ov-logos">
+        <p class="ov-sub">an interactive exhibition on art, tech &amp; governance</p>
+        <p class="ov-when">sat, jan 9th <span class="ov-bar">|</span> 11:30am - 6pm<br />bali recreational center, city park</p>
+        <div class="ov-row">
           <img class="ov-bali" src="/img/art/bali-logo.svg" alt="Bali" width="178" height="66" />
+          <a class="ov-reserve" href="#rsvp">Reserve a seat ↓</a>
         </div>
-        <a class="ov-reserve" href="#rsvp">Reserve a seat ↓</a>
       </div>
     </section>
 
@@ -138,20 +137,23 @@ import RsvpCard from '../components/RsvpCard.astro';
     width: clamp(77px, 6.96vw, 128px); line-height: 0; }
   .exb .wide .ov-home img { width: 100%; height: auto; display: block; }
   @media (max-width: 640px) { .exb .wide .ov-home { top: 11.03vh; left: 13.87vw; transform: none; width: 77px; } }
-  .exb .wide .ov-top { position: absolute; left: 0; right: 0; top: calc(12.08vh + 20px + 3.48vw + 3vh); /* under the logo */ display: flex; flex-direction: column; align-items: center; gap: 2.2vh; }
-  .exb .wide .ov-title { margin: 0; font-family: 'PP Nikkei Journal', var(--font-display), sans-serif; font-weight: 800; font-size: clamp(44px, 6.2vw, 112px);
-    line-height: .831; letter-spacing: -0.02em; white-space: nowrap; text-box: trim-both cap alphabetic; }
-  .exb .wide .ov-sub { margin: 0; font: 700 clamp(15px, 1.7vw, 28px)/1.12 'Inter', var(--font-body); letter-spacing: -0.01em; }
-  .exb .wide .ov-info { position: absolute; left: 0; right: 0; bottom: 5vh; display: flex; flex-direction: column; align-items: center; gap: 1vh; }
-  .exb .wide .ov-info p { margin: 0; }
-  .exb .wide .ov-when, .exb .wide .ov-where { font: 700 clamp(16px, 1.75vw, 30px)/1.1 'Inter', var(--font-body); letter-spacing: -0.02em; color: #fff; text-shadow: 0 1px 12px rgba(0, 30, 10, .35); }
-  .exb .wide .ov-bar { padding: 0 .6em; }
-  .exb .wide .ov-logos { display: flex; align-items: center; justify-content: center; gap: clamp(28px, 5vw, 80px); margin-top: 1.4vh; }
-  .exb .wide .ov-logos > img { height: clamp(30px, 3.2vw, 52px); width: auto; display: block; filter: brightness(0) invert(1) drop-shadow(0 1px 8px rgba(0, 30, 10, .35)); }
-  .exb .wide .ov-reserve { margin-top: 1.6vh; font: 700 12px/1 'Inter', var(--font-body); letter-spacing: .72px; color: #00221b; background: #fff; border: 1px solid #0d0d0d; border-radius: 2px; padding: 12px 16px; text-decoration: none; }
+  /* desktop: one left-aligned column, headline exactly as home's (left 10.45vw, 4vw PP Nikkei, white), the column's
+     bottom on home's headline baseline (24.9vh - 88px) */
+  .exb .wide .ov-stack { position: absolute; left: 10.45vw; bottom: calc(24.9vh - 88px); text-align: left; color: #fff;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+  .exb .wide .ov-stack p { margin: 0; }
+  .exb .wide .ov-title { margin: 0; white-space: nowrap; color: #fff;
+    font-family: 'PP Nikkei Journal', var(--font-display), sans-serif; font-weight: 800; font-size: clamp(44px, 4vw, 112px);
+    line-height: .831; letter-spacing: -0.02em; text-box: trim-both cap alphabetic; }
+  .exb .wide .ov-sub { font: 700 clamp(14px, 1.2vw, 22px)/1.15 'Inter', var(--font-body); letter-spacing: -0.01em; }
+  .exb .wide .ov-when { font: 600 clamp(13px, 1vw, 18px)/1.35 'Inter', var(--font-body); letter-spacing: 0; }
+  .exb .wide .ov-bar { padding: 0 .5em; }
+  .exb .wide .ov-row { display: flex; align-items: center; gap: 22px; margin-top: 6px; }
+  .exb .wide .ov-bali { height: clamp(26px, 2.2vw, 40px); width: auto; display: block; filter: brightness(0) invert(1); }
+  .exb .wide .ov-reserve { font: 700 12px/1 'Inter', var(--font-body); letter-spacing: .72px; color: #00221b; background: #fff; border: 1px solid #0d0d0d; border-radius: 2px; padding: 12px 16px; text-decoration: none; }
+  /* phones: home's phone headline (centred, black, 8.22vw, cap top at 29.26vh); the rest centred at the bottom on the grass */
   @media (max-width: 640px) {
-    .exb .wide .ov-top { top: 19vh; }
-    .exb .wide .ov-title { font-size: 10vw; }
-    .exb .wide .ov-info { bottom: 4vh; }
+    .exb .wide .ov-stack { inset: 0; box-sizing: border-box; padding-bottom: 4vh; justify-content: flex-end; align-items: center; text-align: center; gap: 10px; }
+    .exb .wide .ov-title { position: absolute; top: 29.26vh; left: 50%; transform: translateX(-50%); font-size: 8.22vw; color: #000; text-align: center; }
   }
 </style>
