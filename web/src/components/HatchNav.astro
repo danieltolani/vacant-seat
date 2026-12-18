@@ -5,8 +5,10 @@
 // seatMode 'filter' (stats page): the SEATS buttons don't navigate; clicking one makes it current and fires a
 // `ras:seat-filter` event on window with { detail: id }.
 // rsvp: show the EXHIBITION 2027 button (links to /rsvp) — on the home page
-interface Props { current?: string; seat?: string; seatMode?: 'link' | 'filter'; rsvp?: boolean }
-const { current = 'home', seat = 'presidential', seatMode = 'link', rsvp = false } = Astro.props;
+// exb page: rsvpLabel/rsvpHref re-point the EXHIBITION button (RESERVE A SEAT, down to the form on the same page);
+// bar + chips replace the SEATS block with the event's details (plain labels, not links).
+interface Props { current?: string; seat?: string; seatMode?: 'link' | 'filter'; rsvp?: boolean; rsvpLabel?: string; rsvpHref?: string; bar?: string; chips?: string[] }
+const { current = 'home', seat = 'presidential', seatMode = 'link', rsvp = false, rsvpLabel = 'EXHIBITION 2027', rsvpHref = '/rsvp', bar, chips } = Astro.props;
 const linkSeats = [
   { id: 'presidential', label: 'PRESIDENTIAL', href: '/seats/presidential' },
   { id: 'senate', label: 'SENATE', href: '/seats/senate' },
@@ -45,16 +47,16 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
   </div>
   <!-- phones: the top row folds into MENU, so the RSVP button stays out on its own above SEATS -->
   {rsvp && (
-    <a class="hn-btn hn-hatch hn-strong hn-rsvp-phone" href="/rsvp">
-      <span class="hn-label">EXHIBITION 2027</span>
+    <a class="hn-btn hn-hatch hn-strong hn-rsvp-phone" href={rsvpHref}>
+      <span class="hn-label">{rsvpLabel}</span>
     </a>
   )}
 
   <div class="hn-tr" id="hn-tr">
     <div class="hn-trow">
       {rsvp && (
-        <a class="hn-btn hn-hatch hn-strong hn-rsvp-desk" href="/rsvp">
-          <span class="hn-label">EXHIBITION 2027</span>
+        <a class="hn-btn hn-hatch hn-strong hn-rsvp-desk" href={rsvpHref}>
+          <span class="hn-label">{rsvpLabel}</span>
         </a>
       )}
       <a class:list={['hn-btn hn-hatch hn-strong', { 'is-current': current === 'about' }]} href="/about" aria-current={current === 'about' ? 'page' : undefined} aria-describedby="hn-note">
@@ -66,9 +68,11 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
   </div>
 
   <div class:list={['hn-br', { 'hn-br-filter': seatMode === 'filter' }]}>
-    <div class="hn-bar">SEATS</div>
+    <div class="hn-bar">{bar ?? 'SEATS'}</div>
     <div class="hn-row" role={seatMode === 'filter' ? 'group' : undefined} aria-label={seatMode === 'filter' ? 'Filter seats' : undefined}>
-      {seats.map((s) => seatMode === 'filter' ? (
+      {chips ? chips.map((c, i) => (
+        <span class:list={['hn-btn hn-hatch hn-chip', { 'is-current': i === 0 }]}><span class="hn-label">{c}</span></span>
+      )) : seats.map((s) => seatMode === 'filter' ? (
         <button type="button" class:list={['hn-btn hn-hatch', { 'is-current': seat === s.id }]} data-filter={s.id} aria-pressed={seat === s.id ? 'true' : 'false'} style={s.id === 'presidential' ? 'width:123px' : undefined}>
           <span class="hn-label">{s.label}</span>
         </button>
