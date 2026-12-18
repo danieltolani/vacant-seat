@@ -149,10 +149,32 @@ const config = sceneConfig(preset, overrides);
     floor.receiveShadow = true;
     floor.renderOrder = -1; // after the grass's soft disc, so shadows land on top of it
     scene.add(floor);
+    if (bare) floor.visible = false; // bare: no shadow floor out past the lawn (its soft VSM shadows smear faint marks over the page)
 
     // Grass that remembers footprints (see lib/grass.ts).
     const ground = new GroundData(renderer, PATCH, cfg.walkers.printRecover ?? PRINT_RECOVER);
-    const grass = createGrass(ground, PATCH, { count: touch ? cfg.blades.touch : cfg.blades.desktop, brightness: cfg.grass.brightness, height: cfg.grass.height, width: cfg.grass.width, newsprint: cfg.grass.newsprint, pixelRatio: renderer.getPixelRatio() });
+    // A page can give the lawn its own outline (window.__seatLawnPoly: the sand's outer edge as ground [x, z] points)
+    // and sand look (window.__seatSand); the grass rim follows the same shape, sand.reach times further in.
+    const lawnSand = (window as any).__seatSand as { reach?: number } | undefined;
+    const lawnShape = (() => {
+      const poly = (window as any).__seatLawnPoly as [number, number][] | undefined;
+      if (!poly?.length) return undefined;
+      const reach = lawnSand?.reach ?? 1.7, out: number[] = [];
+      for (let k = 0; k < 64; k++) {
+        const ang = -Math.PI + (2 * Math.PI * k) / 64, dx = Math.cos(ang), dy = Math.sin(ang);
+        let best = 0;
+        for (let i = 0; i < poly.length; i++) {                    // ray from the centre against each edge (patch units)
+          const [x1, z1] = poly[i], [x2, z2] = poly[(i + 1) % poly.length];
+          const ax = x1 / PATCH.a, ay = z1 / PATCH.b, bx = x2 / PATCH.a, by = z2 / PATCH.b, ex = bx - ax, ey = by - ay;
+          const den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) continue;
+          const t = (ax * ey - ay * ex) / den, u = (ax * dy - ay * dx) / den;
+          if (t > 0 && u >= 0 && u <= 1) best = Math.max(best, t);
+        }
+        out.push(best / reach);
+      }
+      return out;
+    })();
+    const grass = createGrass(ground, PATCH, { shape: lawnShape, sand: lawnSand as any, count: touch ? cfg.blades.touch : cfg.blades.desktop, brightness: cfg.grass.brightness, height: cfg.grass.height, width: cfg.grass.width, newsprint: cfg.grass.newsprint, pixelRatio: renderer.getPixelRatio() });
     scene.add(grass.group);
     if (cut) grass.group.visible = false;
     // ?clear (with ?art): the whole scene on a transparent page, minus the sand apron round the lawn, so the grass

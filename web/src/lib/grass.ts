@@ -16,7 +16,11 @@ export type Patch = { a: number; b: number };
 // Rim wobble: 0 = a clean ellipse (the sand apron and the sparse tufts do the softening), 1 = the old uneven rim.
 // Same formula in JS (`reach`) and GLSL (`reachAt`).
 const WOBBLE = 0;
-const REACH_GLSL = /* glsl */ `float reachAt(float ang) { return 1.0 + ${WOBBLE.toFixed(2)} * (0.045 * sin(3.0 * ang + 0.7) + 0.03 * sin(7.0 * ang + 2.1) + 0.018 * sin(13.0 * ang + 1.3)); }`;
+const REACH_GLSL = /* glsl */ `uniform float uShapeR[64]; uniform float uShaped;
+float reachAt(float ang) {
+  if (uShaped > 0.5) { float f = (ang + 3.14159265) / 6.2831853 * 64.0; int i = int(floor(f)); float t = f - floor(f);
+    return mix(uShapeR[((i % 64) + 64) % 64], uShapeR[(((i + 1) % 64) + 64) % 64], t); }
+  return 1.0 + ${WOBBLE.toFixed(2)} * (0.045 * sin(3.0 * ang + 0.7) + 0.03 * sin(7.0 * ang + 2.1) + 0.018 * sin(13.0 * ang + 1.3)); }`;
 // Dry-brush streaks. Each point gets a stroke direction: horizontal at the two sides of the oval (the strokes
 // stream off into the page, like the reference) bending round to follow the rim at the front and back. The
 // noise is stretched along that direction and fine across it, so the strokes always run with the flow and
@@ -185,7 +189,10 @@ export type GrassOptions = {
   newsprint?: NewsprintOptions;
   pixelRatio?: number;
   /** Sand apron around the grass: how far it reaches (× the patch), where its fade starts (0..1 of that), colours. */
-  sand?: { reach?: number; fadeFrom?: number; near?: THREE.ColorRepresentation; far?: THREE.ColorRepresentation };
+  sand?: { reach?: number; fadeFrom?: number; near?: THREE.ColorRepresentation; far?: THREE.ColorRepresentation; rough?: number };
+  /** Lawn outline instead of the oval: the grass rim's distance from the centre at 64 even angles (atan2(z/b, x/a)
+   *  from −π), in patch units. The sand apron follows the same shape, `sand.reach` times further out. */
+  shape?: number[];
   /** Sparse tufts on the sand just outside the grass: how far out (× the patch) and how dense (0..1). */
   tufts?: { reach?: number; density?: number };
 };
@@ -196,7 +203,10 @@ export function createGrass(ground: GroundData, patch: Patch, opts: GrassOptions
     wind = { dir: [1, 0.035], strength: 0.4 },
   } = opts;
   const brightness = opts.brightness ?? 1;
-  const sand = { reach: 1.7, fadeFrom: 0.5, near: '#dcc48e', far: '#e2ddd2', ...opts.sand };
+  const sand = { reach: 1.7, fadeFrom: 0.5, near: '#dcc48e', far: '#e2ddd2', rough: 0.45, ...opts.sand };
+  const shape = opts.shape && opts.shape.length === 64 ? opts.shape : null;
+  const shapeMax = shape ? Math.max(...shape) : 1;
+  const shapeU = { uShapeR: { value: shape ?? new Array(64).fill(1) }, uShaped: { value: shape ? 1 : 0 } };
   const tufts = { reach: 1.18, density: 0.9, ...opts.tufts };
   const colors = {
     root: '#007A4E', blade: '#6CB758', tip: '#D2FD55', meadow: '#e4ad7b', shade: '#000000', trodden: '#5a7a35',
@@ -208,14 +218,17 @@ export function createGrass(ground: GroundData, patch: Patch, opts: GrassOptions
   // 5 vertices per blade (base L/R, mid L/R, tip) so it can bow; all five sit at the blade's centre and the
   // shader builds the blade from gl_VertexID. Three triangles, drawn front-facing towards +z (the camera).
   const spacing = Math.sqrt((Math.PI * a * b) / count);
-  const reach = (ang: number) => 1 + WOBBLE * (0.045 * Math.sin(3 * ang + 0.7) + 0.03 * Math.sin(7 * ang + 2.1) + 0.018 * Math.sin(13 * ang + 1.3));
+  const reach = (ang: number) => {
+    if (shape) { const f = ((ang + Math.PI) / (2 * Math.PI)) * 64, i = Math.floor(f), t = f - i; return shape[((i % 64) + 64) % 64] * (1 - t) + shape[(((i + 1) % 64) + 64) % 64] * t; }
+    return 1 + WOBBLE * (0.045 * Math.sin(3 * ang + 0.7) + 0.03 * Math.sin(7 * ang + 2.1) + 0.018 * Math.sin(13 * ang + 1.3));
+  };
   const centres: number[] = [];
   const rands: number[] = [];
   const index: number[] = [];
   let n = 0;
   const T = tufts.reach;
-  for (let z = -b * T; z <= b * T; z += spacing) {
-    for (let x = -a * T; x <= a * T; x += spacing) {
+  for (let z = -b * T * shapeMax; z <= b * T * shapeMax; z += spacing) {
+    for (let x = -a * T * shapeMax; x <= a * T * shapeMax; x += spacing) {
       const px = x + (Math.random() - 0.5) * spacing;
       const pz = z + (Math.random() - 0.5) * spacing;
       const r = Math.hypot(px / a, pz / b) / reach(Math.atan2(pz / b, px / a));
@@ -256,7 +269,7 @@ export function createGrass(ground: GroundData, patch: Patch, opts: GrassOptions
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   mat.customProgramCacheKey = () => 'ras-grass';
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, uniforms);
+    Object.assign(sh.uniforms, uniforms, shapeU);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', /* glsl */ `#include <common>
         ${GROUND_UV_GLSL}
@@ -345,14 +358,15 @@ export function createGrass(ground: GroundData, patch: Patch, opts: GrassOptions
   const soilMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
   soilMat.customProgramCacheKey = () => 'ras-grass-soil';
   soilMat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, ground.uniforms, { uRoot: uniforms.uRoot, uBlade: uniforms.uBlade, uMeadow: uniforms.uMeadow, uShade: uniforms.uShade, uTrodden: uniforms.uTrodden, uBright: uniforms.uBright });
+    Object.assign(sh.uniforms, ground.uniforms, shapeU, { uRoot: uniforms.uRoot, uBlade: uniforms.uBlade, uMeadow: uniforms.uMeadow, uShade: uniforms.uShade, uTrodden: uniforms.uTrodden, uBright: uniforms.uBright });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vLocal; varying vec2 vWorldXZ;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position.xz; vWorldXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${GROUND_UV_GLSL}\n${REACH_GLSL}\n${NOISE_GLSL}\n${STREAK_GLSL}\nuniform vec3 uRoot, uBlade, uMeadow, uShade, uTrodden; uniform float uBright;\nvarying vec2 vLocal; varying vec2 vWorldXZ;`)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
-        float gr = length(vLocal) / reachAt(atan(vLocal.y, vLocal.x));
+        vec2 lq = vLocal * float(${shapeMax.toFixed(5)});
+        float gr = length(lq) / reachAt(atan(lq.y, lq.x));
         float meadow = smoothstep(0.45, 0.8, vnoise(vWorldXZ * 0.9 + 11.0) * 0.7 + vnoise(vWorldXZ * 2.4 + 3.0) * 0.3);
         vec3 g = mix(mix(uRoot, uBlade, 0.55), uMeadow, meadow * 0.5);
         g = mix(g, uShade, 0.35 * smoothstep(0.15, 1.0, vLocal.y)); // same cool front as the blades
@@ -367,7 +381,7 @@ export function createGrass(ground: GroundData, patch: Patch, opts: GrassOptions
   };
   if (opts.newsprint) applyNewsprint(soilMat, opts.newsprint, opts.pixelRatio ?? 1, 'ras-grass-soil-np', false, true);
   const soilDisc = new THREE.Mesh(new THREE.CircleGeometry(1, 160).rotateX(-Math.PI / 2), soilMat);
-  soilDisc.scale.set(a, 1, b);
+  soilDisc.scale.set(a * shapeMax, 1, b * shapeMax);
   soilDisc.position.y = 0.001;
   soilDisc.renderOrder = -2; // drawn before the shadow floor, so the walkers' shadows land on top of it
 
@@ -382,14 +396,15 @@ export function createGrass(ground: GroundData, patch: Patch, opts: GrassOptions
     uShade: uniforms.uShade,
   };
   sandMat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, sandUniforms);
+    Object.assign(sh.uniforms, sandUniforms, shapeU);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vLocal; varying vec2 vWorldXZ;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position.xz; vWorldXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\n${NOISE_GLSL}\n${STREAK_GLSL}\nuniform vec3 uSandNear, uSandFar, uShade; uniform vec2 uSandFade;\nvarying vec2 vLocal; varying vec2 vWorldXZ;`)
+      .replace('#include <common>', `#include <common>\n${REACH_GLSL}\n${NOISE_GLSL}\n${STREAK_GLSL}\nuniform vec3 uSandNear, uSandFar, uShade; uniform vec2 uSandFade;\nvarying vec2 vLocal; varying vec2 vWorldXZ;`)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
-        float sr = length(vLocal);                                   // 0 centre .. 1 outer edge of the apron
+        vec2 sq = vLocal * float(${shapeMax.toFixed(5)});             // apron units: 1 = the sand's outer edge on the oval
+        float sr = length(sq) / reachAt(atan(sq.y, sq.x));            // 0 centre .. 1 outer edge of the apron (follows the lawn shape)
         float outer = smoothstep(uSandFade.x - 0.02, 1.0, sr);        // 0 at the grass rim .. 1 at the outer edge
         float streak = streakAt(vLocal);
         vec3 col = mix(uSandNear, uSandFar, smoothstep(0.0, 0.85, outer)); // warm by the grass, dusty grey-beige far outer
@@ -397,10 +412,11 @@ export function createGrass(ground: GroundData, patch: Patch, opts: GrassOptions
         col = mix(col, uShade, 0.12 * (1.0 - outer) * smoothstep(0.0, 1.0, vLocal.y)); // a little shadow under the front edge
         diffuseColor.rgb *= col;
         // the fade: driven by distance, roughened by the streaks so it ends in dry-brush wisps, not a soft disc
-        diffuseColor.a *= 1.0 - smoothstep(uSandFade.y, 1.0, outer + (streak - 0.5) * 0.45);`);
+        diffuseColor.a *= 1.0 - smoothstep(uSandFade.y, 1.0, outer + (streak - 0.5) * ${sand.rough.toFixed(3)});
+        diffuseColor.a *= 1.0 - smoothstep(1.0, 1.06, sr); // nothing past the apron's edge (the streaks could leave faint wisps out there)`);
   };
   const sandDisc = new THREE.Mesh(new THREE.CircleGeometry(1, 160).rotateX(-Math.PI / 2), sandMat);
-  sandDisc.scale.set(a * sand.reach, 1, b * sand.reach);
+  sandDisc.scale.set(a * sand.reach * shapeMax, 1, b * sand.reach * shapeMax);
   sandDisc.position.y = 0.0005;
   sandDisc.renderOrder = -3;
 
