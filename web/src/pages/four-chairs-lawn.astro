@@ -1,0 +1,27 @@
+---
+// The four chairs on a patch of the home page's grass, its edge thinning out into sand as on the home page — seen
+// from the cut-out's angle (home), on a transparent page, nothing else (no rock, trees, gate). For the stage in
+// VACANT-SEAT 2635:67534. ?patch=<size> sets the lawn (× the ring radius; default 1.1).
+import '../styles/global.css';
+import SeatScene from '../components/SeatScene.astro';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>VACANTSEAT · four chairs on the lawn</title>
+    <script is:inline>
+      window.__seatArt = ''; window.__seatBare = true; window.__seatKeepSand = true; window.__seatAngle = 'home';
+      window.__seatPatchReach = 1.1;
+    </script>
+  </head>
+  <body class="four-chairs-lawn">
+    <SeatScene preset="home" fullscreen />
+  </body>
+</html>
+<style is:global>
+  html, body { background: transparent !important; }
+  body.four-chairs-lawn { margin: 0; height: 100vh; overflow: hidden; }
+</style>

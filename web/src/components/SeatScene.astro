@@ -73,8 +73,10 @@ const config = sceneConfig(preset, overrides);
     {
       const r = cfg.chair.ring, q = artParam();
       if (r?.patchReach && (!r.artOnly || (q !== null && q !== 'stack'))) {
-        const k = Math.min((r.patchReach / cfg.patchReach) ** 2, 2.4);
-        cfg.patchReach = r.patchReach;
+        // lawn size: ring.patchReach, or ?patch=<× radius> / window.__seatPatchReach from a page
+        const reach = Number(new URLSearchParams(location.search).get('patch') ?? (window as any).__seatPatchReach ?? r.patchReach);
+        const k = Math.min((reach / cfg.patchReach) ** 2, 2.4);
+        cfg.patchReach = reach;
         // ?angle=name picks another saved camera for this view (ring.angles), e.g. ?art&angle=home
         const alt = r.angles?.[new URLSearchParams(location.search).get('angle') ?? (window as any).__seatAngle ?? ''];
         if (alt) { if (alt.turn !== undefined) r.turn = alt.turn; if (alt.view) r.view = alt.view; r.persp = alt.persp; if (alt.terrain && cfg.terrain) Object.assign(cfg.terrain, alt.terrain); }
@@ -155,7 +157,7 @@ const config = sceneConfig(preset, overrides);
     if (cut) grass.group.visible = false;
     // ?clear (with ?art): the whole scene on a transparent page, minus the sand apron round the lawn, so the grass
     // edge sits straight on whatever goes behind it
-    if (new URLSearchParams(location.search).has('clear') || bare)
+    if (new URLSearchParams(location.search).has('clear') || (bare && !(window as any).__seatKeepSand))
       grass.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && (m.material as THREE.Material).customProgramCacheKey?.() === 'ras-grass-sand') m.visible = false; });
 
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
