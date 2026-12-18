@@ -1,65 +1,90 @@
 ---
-// Event landing page + RSVP in one: ONE VACANT SEAT exhibition, Bali Abuja, 9 Jan 2027.
-// Hero: the art view (four chairs rising into Zuma Rock, ring.angles.exb) with the home page's text system on top.
-// Scrolling doesn't change page: the camera glides in to the white chair (window.__seatCam) while the hero text
-// fades and the RSVP card rises up out of the grass and docks under the seat, the way /rsvp sits.
+// Exhibition + RSVP in one page: ONE VACANT SEAT, Bali Abuja, 9 Jan 2027.
+// Opens as the RSVP page, exactly (/rsvp itself, on top: chair, stickers, card, all of it).
+// Scrolling on (wheel / swipe up) fades the RSVP away while the art scene behind pulls back from the white chair to the
+// wide view — four chairs rising into Zuma Rock — and the exhibition's headline, nav and details come in.
+// Scrolling back (or RESERVE A SEAT) returns to the RSVP. The page itself never scrolls: a progress value drives it.
 import '../styles/global.css';
 import SeatScene from '../components/SeatScene.astro';
 import HatchNav from '../components/HatchNav.astro';
-import RsvpCard from '../components/RsvpCard.astro';
 const chips = ['4 GAMES', '4 HOURS', '4 GUESTS', 'N400K'];
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, interactive-widget=overlays-content" />
     <link rel="icon" href="/favicon.svg" />
     <title>One Vacant Seat · Abuja Exhibition · Jan 09</title>
     <meta name="description" content="One Vacant Seat: an open exhibition on art, tech and governance. Bali Recreational Center, City Park, Abuja. Jan 09, 11am to 6pm. Free entry. Reserve a seat." />
     <link rel="canonical" href="https://onevacantseat.com/exb" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Nanum+Pen+Script&family=Permanent+Marker&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700&display=swap" rel="stylesheet" />
     <script is:inline>window.__seatArt = ''; window.__seatAngle = 'exb';</script>
   </head>
   <body class="exb">
+    <!-- behind: the art scene (starts close on the white chair, pulled back by the script) -->
     <SeatScene preset="home" fullscreen />
 
+    <!-- the exhibition, over the wide view -->
     <div class="hero">
       <a class="logo" href="/" aria-label="Vacant Seat home"><img src="/vacant-seat-logo.svg" alt="Vacant Seat" width="132" height="66" /></a>
-      <HatchNav current="exb" rsvp rsvpLabel="RESERVE A SEAT ↓" rsvpHref="#rsvp" bar="BALI RECREATIONAL CENTER, CITY PARK · 11AM – 6PM" chips={chips} />
+      <HatchNav current="exb" rsvp rsvpLabel="RESERVE A SEAT ↑" rsvpHref="#rsvp" bar="BALI RECREATIONAL CENTER, CITY PARK · 11AM – 6PM" chips={chips} />
       <h1 class="headline">one vacant seat<br />abuja exhibition<br />jan 09. free entry.</h1>
     </div>
 
-    <!-- one screen further down: the card has risen to sit under the chair's seat -->
-    <section id="rsvp" class="rsvp-sec" aria-label="RSVP: reserve a seat">
-      <RsvpCard />
-    </section>
-    <RsvpCard part="why" />
+    <!-- on top: the RSVP page as it is -->
+    <iframe id="rv" class="rv" src="/rsvp" title="RSVP: reserve a seat"></iframe>
+    <button type="button" class="cue" aria-label="See the exhibition">Scroll for the exhibition ↓</button>
 
     <script is:inline>
-      // Scroll 0 → one screen: camera from the art view to the white chair, hero text out. Eased (smoothstep).
       (function () {
-        var A = { position: [0.058, -2.377, 0.62], rotX: 84, zoom: 0.72, shift: 0.16 };
+        var A = { position: [0.058, -2.377, 0.62], rotX: 84, zoom: 0.72, shift: 0.16 };    // the wide art view
         function B() { return innerWidth <= 640 ? { position: [0, -1.6, 0.7], rotX: 80, zoom: 1.1, shift: -0.25 } : { position: [0, -1.6, 0.7], rotX: 80, zoom: 0.9, shift: -0.2 }; }
-        var root = document.documentElement, last = -1, raf = 0;
+        var root = document.documentElement, rv = document.getElementById('rv');
+        var p = 0, target = 0, last = -1, idle = 0, running = false;
         function lerp(a, b, t) { return a + (b - a) * t; }
-        function frame() {
-          raf = 0;
-          var p = Math.min(1, Math.max(0, scrollY / innerHeight)), t = p * p * (3 - 2 * p);
+        function apply() {
+          var t = p * p * (3 - 2 * p);
           root.style.setProperty('--p', p.toFixed(4));
-          root.classList.toggle('exb-past', p > 0.5);
-          if (!window.__seatCam || Math.abs(t - last) < 1e-4) return;
-          last = t; var b = B();
-          window.__seatCam({ position: [lerp(A.position[0], b.position[0], t), lerp(A.position[1], b.position[1], t), lerp(A.position[2], b.position[2], t)],
-            rotX: lerp(A.rotX, b.rotX, t), zoom: lerp(A.zoom, b.zoom, t), shift: lerp(A.shift, b.shift, t) });
+          root.classList.toggle('exb-wide', p > 0.55);
+          root.classList.toggle('exb-gone', p > 0.98);
+          if (window.__seatCam && Math.abs(t - last) > 1e-4) {
+            last = t; var b = B();
+            window.__seatCam({ position: [lerp(b.position[0], A.position[0], t), lerp(b.position[1], A.position[1], t), lerp(b.position[2], A.position[2], t)],
+              rotX: lerp(b.rotX, A.rotX, t), zoom: lerp(b.zoom, A.zoom, t), shift: lerp(b.shift, A.shift, t) });
+          }
         }
-        function on() { if (!raf) raf = requestAnimationFrame(frame); }
-        addEventListener('scroll', on, { passive: true });
-        addEventListener('resize', function () { last = -1; on(); });
-        // the scene sets __seatCam once it has started
-        var tries = 0; (function wait() { if (window.__seatCam) { last = -1; frame(); } else if (tries++ < 200) setTimeout(wait, 100); })();
+        function tick() {
+          p += (target - p) * 0.12;
+          if (Math.abs(target - p) < 0.001) p = target;
+          apply();
+          if (p !== target) requestAnimationFrame(tick); else running = false;
+        }
+        function go(v) { target = Math.min(1, Math.max(0, v)); if (!running) { running = true; requestAnimationFrame(tick); } }
+        // after a gesture stops, finish the move: past a quarter of the way, it completes; otherwise it springs back
+        var from = 0;
+        function settle() { clearTimeout(idle); idle = setTimeout(function () { var dir = target - from; go(Math.abs(dir) > 0.25 ? (dir > 0 ? 1 : 0) : from); from = target; }, 160); }
+        function wheel(e) { if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; go(target + e.deltaY / (innerHeight * 0.9)); settle(); }
+        var ty = null;
+        function ts(e) { ty = e.touches[0].clientY; }
+        function tm(e) { if (ty === null) return; var y = e.touches[0].clientY; go(target + (ty - y) / (innerHeight * 0.7)); ty = y; }
+        function te() { ty = null; settle(); }
+        function hook(w) {
+          w.addEventListener('wheel', wheel, { passive: true });
+          w.addEventListener('touchstart', ts, { passive: true });
+          w.addEventListener('touchmove', tm, { passive: true });
+          w.addEventListener('touchend', te, { passive: true });
+        }
+        hook(window);
+        rv.addEventListener('load', function () { try { hook(rv.contentWindow); } catch (e) {} });
+        document.querySelector('.cue').addEventListener('click', function () { from = 1; go(1); });
+        document.querySelectorAll('a[href="#rsvp"]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); from = 0; go(0); }); });
+        addEventListener('resize', function () { last = -1; apply(); });
+        window.__exbGo = function (v) { from = v; go(v); };   // for testing
+        var tries = 0; (function wait() { if (window.__seatCam) { last = -1; apply(); } else if (tries++ < 200) setTimeout(wait, 100); })();
+        apply();
       })();
     </script>
   </body>
@@ -70,10 +95,19 @@ const chips = ['4 GAMES', '4 HOURS', '4 GUESTS', 'N400K'];
     src: url('/fonts/PPNikkeiJournal-Ultrabold.woff2') format('woff2'), url('/fonts/PPNikkeiJournal-Ultrabold.woff') format('woff');
     font-weight: 800; font-style: normal; font-display: swap;
   }
-  html { scroll-behavior: smooth; --p: 0; }
+  html { --p: 0; overscroll-behavior: none; }
+  html, body.exb { overflow: hidden; height: 100%; }
   body.exb { margin: 0; background: #EEF0EA; }
-  .exb .hero { height: 100svh; }
-  /* the home page's headline: PP Nikkei Journal Ultrabold, white, bottom left on the details row's baseline */
+  /* the RSVP page on top: lifts up, eases back and fades over the first half of the move */
+  .exb .rv { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 40; background: transparent;
+    opacity: clamp(0, calc(1 - var(--p) * 1.8), 1); transform: translateY(calc(var(--p) * -14vh)) scale(calc(1 - var(--p) * 0.12)); transform-origin: 50% 0; }
+  html.exb-gone .exb .rv { visibility: hidden; pointer-events: none; }
+  .exb .cue { position: fixed; z-index: 41; right: 24px; bottom: 24px; border: 0; cursor: pointer; padding: 12px 14px; border-radius: 2px; background: #00221b; color: #fff;
+    font: 700 12px/1 'Inter', var(--font-body); letter-spacing: .72px; text-transform: uppercase; opacity: clamp(0, calc(1 - var(--p) * 4), 1); }
+  html.exb-wide .exb .cue { visibility: hidden; }
+  @media (max-width: 640px) { .exb .cue { display: none; } }   /* phones: the card runs to the bottom; a swipe up does it */
+
+  /* the exhibition, as on the home page */
   .exb .headline {
     position: fixed; z-index: 10; margin: 0; pointer-events: none;
     left: 10.45vw; bottom: calc(24.9vh - 88px); white-space: nowrap;
@@ -87,16 +121,10 @@ const chips = ['4 GAMES', '4 HOURS', '4 GUESTS', 'N400K'];
   @media (min-width: 641px) { body .hn-tl.hn-tl, body .hn-tr.hn-tr { top: 12.08vh; } }
   .exb .hn-chip { cursor: default; }
   .exb .hn-br { width: auto; }
-  /* the hero text drifts up and fades out over the first half of the scroll */
-  .exb .headline, .exb .hn > *:not(.hn-note) { opacity: calc(1 - var(--p) * 2.2); translate: 0 calc(var(--p) * -60px); }
-  .exb .logo { opacity: calc(1 - var(--p) * 2.2); }
-  html.exb-past .exb .logo, html.exb-past .exb .headline, html.exb-past .exb .hn > * { visibility: hidden; pointer-events: none; }
-  /* RSVP: a screen down, the card's top lands under the chair's seat once the camera has arrived */
-  .exb .rsvp-sec { position: relative; z-index: 30; padding: 38vh 0 48px; }
+  .exb .headline, .exb .hn > *:not(.hn-note), .exb .logo { opacity: clamp(0, calc(var(--p) * 2.5 - 1.5), 1); translate: 0 calc((1 - var(--p)) * 40px); }
+  html:not(.exb-wide) .exb .logo, html:not(.exb-wide) .exb .headline, html:not(.exb-wide) .exb .hn > * { visibility: hidden; pointer-events: none; }
   @media (max-width: 640px) {
     .exb .logo { top: 11.03vh; left: 13.87vw; transform: none; width: 77px; }
     .exb .headline { left: 50%; right: auto; bottom: auto; top: 25vh; transform: translateX(-50%); font-size: 8.22vw; color: #000; text-align: center; }
-    .exb .rsvp-sec { padding: 36vh 0 0; }
   }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
