@@ -133,11 +133,12 @@ import RsvpCard from '../components/RsvpCard.astro';
   /* the exhibition: the flyer's type over the wide view */
   .exb .wide { position: relative; z-index: 1; height: var(--app-h, 100dvh); color: #0E102F; text-transform: uppercase; text-align: center;
     opacity: clamp(0, calc(var(--p) * 3.3 - 2.3), 1); }
-  .exb .wide .ov-home { position: absolute; top: calc(12.08vh + 20px); right: 4vw; transform: translateY(-50%); z-index: 2;
-    width: clamp(77px, 6.96vw, 128px); line-height: 0; }   /* home's logo size and nav-row height, set top right */
+  /* the home page's logo, same place (index.astro .logo): centred on the nav row on desktop, top left on phones */
+  .exb .wide .ov-home { position: absolute; top: calc(12.08vh + 20px); left: 52.41vw; transform: translate(-50%, -50%); z-index: 2;
+    width: clamp(77px, 6.96vw, 128px); line-height: 0; }
   .exb .wide .ov-home img { width: 100%; height: auto; display: block; }
-  @media (max-width: 640px) { .exb .wide .ov-home { top: 4.5vh; right: 6vw; transform: none; width: 77px; } }
-  .exb .wide .ov-top { position: absolute; left: 0; right: 0; top: 8vh; display: flex; flex-direction: column; align-items: center; gap: 2.2vh; }
+  @media (max-width: 640px) { .exb .wide .ov-home { top: 11.03vh; left: 13.87vw; transform: none; width: 77px; } }
+  .exb .wide .ov-top { position: absolute; left: 0; right: 0; top: calc(12.08vh + 20px + 3.48vw + 3vh); /* under the logo */ display: flex; flex-direction: column; align-items: center; gap: 2.2vh; }
   .exb .wide .ov-title { margin: 0; font-family: 'PP Nikkei Journal', var(--font-display), sans-serif; font-weight: 800; font-size: clamp(44px, 6.2vw, 112px);
     line-height: .831; letter-spacing: -0.02em; white-space: nowrap; text-box: trim-both cap alphabetic; }
   .exb .wide .ov-sub { margin: 0; font: 700 clamp(15px, 1.7vw, 28px)/1.12 'Inter', var(--font-body); letter-spacing: -0.01em; }
@@ -149,7 +150,7 @@ import RsvpCard from '../components/RsvpCard.astro';
   .exb .wide .ov-logos > img { height: clamp(30px, 3.2vw, 52px); width: auto; display: block; filter: brightness(0) invert(1) drop-shadow(0 1px 8px rgba(0, 30, 10, .35)); }
   .exb .wide .ov-reserve { margin-top: 1.6vh; font: 700 12px/1 'Inter', var(--font-body); letter-spacing: .72px; color: #00221b; background: #fff; border: 1px solid #0d0d0d; border-radius: 2px; padding: 12px 16px; text-decoration: none; }
   @media (max-width: 640px) {
-    .exb .wide .ov-top { top: 10vh; }
+    .exb .wide .ov-top { top: 19vh; }
     .exb .wide .ov-title { font-size: 10vw; }
     .exb .wide .ov-info { bottom: 4vh; }
   }
