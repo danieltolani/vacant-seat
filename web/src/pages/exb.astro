@@ -1,25 +1,26 @@
 ---
-// Event landing page + RSVP: ONE VACANT SEAT exhibition, Bali Abuja, 9 Jan 2027.
-// Hero: the art view (four chairs rising into Zuma Rock, ring.angles.exb) with the home page's text system on top:
-// logo top centre, the hatched nav row, the Ultrabold white headline bottom left, and the details where SEATS sits.
-// Underneath: the RSVP page itself (/rsvp, embedded), so reserving a seat is a scroll away.
+// Event landing page + RSVP in one: ONE VACANT SEAT exhibition, Bali Abuja, 9 Jan 2027.
+// Hero: the art view (four chairs rising into Zuma Rock, ring.angles.exb) with the home page's text system on top.
+// Scrolling doesn't change page: the camera glides in to the white chair (window.__seatCam) while the hero text
+// fades and the RSVP card rises up out of the grass and docks under the seat, the way /rsvp sits.
 import '../styles/global.css';
 import SeatScene from '../components/SeatScene.astro';
 import HatchNav from '../components/HatchNav.astro';
+import RsvpCard from '../components/RsvpCard.astro';
 const chips = ['4 GAMES', '4 HOURS', '4 GUESTS', 'N400K'];
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
     <link rel="icon" href="/favicon.svg" />
     <title>One Vacant Seat · Abuja Exhibition · Jan 09</title>
-    <meta name="description" content="One Vacant Seat: an open exhibition on art, tech and governance. Bali Recreational Center, City Park, Abuja. Jan 09, 11am to 6pm. Free entry." />
+    <meta name="description" content="One Vacant Seat: an open exhibition on art, tech and governance. Bali Recreational Center, City Park, Abuja. Jan 09, 11am to 6pm. Free entry. Reserve a seat." />
     <link rel="canonical" href="https://onevacantseat.com/exb" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Nanum+Pen+Script&family=Permanent+Marker&display=swap" rel="stylesheet" />
     <script is:inline>window.__seatArt = ''; window.__seatAngle = 'exb';</script>
   </head>
   <body class="exb">
@@ -31,17 +32,34 @@ const chips = ['4 GAMES', '4 HOURS', '4 GUESTS', 'N400K'];
       <h1 class="headline">one vacant seat<br />abuja exhibition<br />jan 09. free entry.</h1>
     </div>
 
-    <!-- the RSVP page, right underneath -->
+    <!-- one screen further down: the card has risen to sit under the chair's seat -->
     <section id="rsvp" class="rsvp-sec" aria-label="RSVP: reserve a seat">
-      <iframe src="/rsvp" title="RSVP: reserve a seat" loading="lazy"></iframe>
+      <RsvpCard />
     </section>
+    <RsvpCard part="why" />
 
     <script is:inline>
-      // the hero's fixed text and buttons step aside once the RSVP section scrolls in
+      // Scroll 0 → one screen: camera from the art view to the white chair, hero text out. Eased (smoothstep).
       (function () {
-        var root = document.documentElement;
-        function on() { root.classList.toggle('exb-past', window.scrollY > window.innerHeight * 0.45); }
-        addEventListener('scroll', on, { passive: true }); on();
+        var A = { position: [0.058, -2.377, 0.62], rotX: 84, zoom: 0.72, shift: 0.16 };
+        function B() { return innerWidth <= 640 ? { position: [0, -1.6, 0.7], rotX: 80, zoom: 1.1, shift: -0.25 } : { position: [0, -1.6, 0.7], rotX: 80, zoom: 0.9, shift: -0.2 }; }
+        var root = document.documentElement, last = -1, raf = 0;
+        function lerp(a, b, t) { return a + (b - a) * t; }
+        function frame() {
+          raf = 0;
+          var p = Math.min(1, Math.max(0, scrollY / innerHeight)), t = p * p * (3 - 2 * p);
+          root.style.setProperty('--p', p.toFixed(4));
+          root.classList.toggle('exb-past', p > 0.5);
+          if (!window.__seatCam || Math.abs(t - last) < 1e-4) return;
+          last = t; var b = B();
+          window.__seatCam({ position: [lerp(A.position[0], b.position[0], t), lerp(A.position[1], b.position[1], t), lerp(A.position[2], b.position[2], t)],
+            rotX: lerp(A.rotX, b.rotX, t), zoom: lerp(A.zoom, b.zoom, t), shift: lerp(A.shift, b.shift, t) });
+        }
+        function on() { if (!raf) raf = requestAnimationFrame(frame); }
+        addEventListener('scroll', on, { passive: true });
+        addEventListener('resize', function () { last = -1; on(); });
+        // the scene sets __seatCam once it has started
+        var tries = 0; (function wait() { if (window.__seatCam) { last = -1; frame(); } else if (tries++ < 200) setTimeout(wait, 100); })();
       })();
     </script>
   </body>
@@ -52,10 +70,10 @@ const chips = ['4 GAMES', '4 HOURS', '4 GUESTS', 'N400K'];
     src: url('/fonts/PPNikkeiJournal-Ultrabold.woff2') format('woff2'), url('/fonts/PPNikkeiJournal-Ultrabold.woff') format('woff');
     font-weight: 800; font-style: normal; font-display: swap;
   }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; --p: 0; }
   body.exb { margin: 0; background: #EEF0EA; }
   .exb .hero { height: 100svh; }
-  /* the home page's headline: PP Nikkei Journal Ultrabold, white, bottom left on the SEATS row's baseline */
+  /* the home page's headline: PP Nikkei Journal Ultrabold, white, bottom left on the details row's baseline */
   .exb .headline {
     position: fixed; z-index: 10; margin: 0; pointer-events: none;
     left: 10.45vw; bottom: calc(24.9vh - 88px); white-space: nowrap;
@@ -67,17 +85,18 @@ const chips = ['4 GAMES', '4 HOURS', '4 GUESTS', 'N400K'];
     width: clamp(77px, 6.96vw, 128px); line-height: 0; }
   .exb .logo img { width: 100%; height: auto; display: block; }
   @media (min-width: 641px) { body .hn-tl.hn-tl, body .hn-tr.hn-tr { top: 12.08vh; } }
-  /* the details block: labels, not links */
   .exb .hn-chip { cursor: default; }
   .exb .hn-br { width: auto; }
-  /* past the hero: its fixed text and buttons fade out */
-  .exb .logo, .exb .headline, .exb .hn > * { transition: opacity .25s, visibility 0s; }
-  html.exb-past .exb .logo, html.exb-past .exb .headline, html.exb-past .exb .hn > * { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; pointer-events: none; }
-  /* RSVP underneath */
-  .exb .rsvp-sec { position: relative; z-index: 30; height: 100svh; background: #f2f2f0; }
-  .exb .rsvp-sec iframe { display: block; width: 100%; height: 100%; border: 0; }
+  /* the hero text drifts up and fades out over the first half of the scroll */
+  .exb .headline, .exb .hn > *:not(.hn-note) { opacity: calc(1 - var(--p) * 2.2); translate: 0 calc(var(--p) * -60px); }
+  .exb .logo { opacity: calc(1 - var(--p) * 2.2); }
+  html.exb-past .exb .logo, html.exb-past .exb .headline, html.exb-past .exb .hn > * { visibility: hidden; pointer-events: none; }
+  /* RSVP: a screen down, the card's top lands under the chair's seat once the camera has arrived */
+  .exb .rsvp-sec { position: relative; z-index: 30; padding: 38vh 0 48px; }
   @media (max-width: 640px) {
     .exb .logo { top: 11.03vh; left: 13.87vw; transform: none; width: 77px; }
     .exb .headline { left: 50%; right: auto; bottom: auto; top: 25vh; transform: translateX(-50%); font-size: 8.22vw; color: #000; text-align: center; }
+    .exb .rsvp-sec { padding: 36vh 0 0; }
   }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>

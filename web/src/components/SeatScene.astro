@@ -930,6 +930,15 @@ const config = sceneConfig(preset, overrides);
     };
     resize();
     new ResizeObserver(() => { if (!recording) resize(); }).observe(host);
+    // Live camera (a page drives it, e.g. /exb scrolling into the RSVP): window.__seatCam({ position: Blender [x, y, z],
+    // rotX, zoom, shift }) moves the perspective camera and reframes; any field left out keeps its value.
+    (window as any).__seatCam = (o: { position?: [number, number, number]; rotX?: number; zoom?: number; shift?: number }) => {
+      if (!persp || !cfg.persp) return;
+      if (o.position) { cfg.persp.position = o.position; const [bx, by, bz] = o.position; persp.position.set(bx, bz, -by); }
+      if (o.rotX !== undefined) { cfg.persp.rotX = o.rotX; persp.rotation.set(deg(o.rotX - 90), deg(cfg.persp.rotZ ?? 0), 0, 'YXZ'); }
+      if ((o.zoom !== undefined || o.shift !== undefined) && cfg.chair.ring) cfg.chair.ring.view = { ...(cfg.chair.ring.view ?? {}), ...(o.zoom !== undefined ? { zoom: o.zoom } : {}), ...(o.shift !== undefined ? { shift: o.shift } : {}) };
+      resize();
+    };
 
     // Musical chairs: "Stop" freezes the dancers (and their footprints stop fading); "Go" resumes. The grass keeps swaying.
     let stopped = false;
