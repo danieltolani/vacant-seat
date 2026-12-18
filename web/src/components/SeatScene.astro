@@ -714,6 +714,23 @@ const config = sceneConfig(preset, overrides);
         if (spin) { scene.updateMatrixWorld(true); spin.attach(holder); }
       });
     }
+    // Toy Zuma Rock on the lawn (window.__seatToyRock = { x, z, height, turn }, a page sets it): the photo-printed rock
+    // we built for the backdrop, at toy size, in fine print marks to match the toy gate; it rides the spin too
+    const rockToy = (window as any).__seatToyRock as { x: number; z: number; height: number; turn?: number } | undefined;
+    if (rockToy) {
+      const tones = { hatch: 1.6, dots: 1.5, twist: 0.2, paper: '#E4DED6', light: '#B3ABA3', mid: '#8A827B', dark: '#625B55', ink: '#3A3431', bounce: '#5E5752', exposure: Number(new URLSearchParams(location.search).get('rexp') || 1.8) }; // lighter than the far rock: daylit granite up close
+      const mat = newsprintMaterial(tones, renderer.getPixelRatio()); mat.side = THREE.DoubleSide;
+      const tex = new THREE.TextureLoader().load('/img/art/zuma-face.jpg'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      (mat as THREE.MeshLambertMaterial).map = tex; mat.needsUpdate = true;
+      const geo = createZumaPhotoGeometry(); geo.computeBoundingBox();
+      const rk = new THREE.Mesh(geo, mat);
+      rk.scale.setScalar(rockToy.height / geo.boundingBox!.max.y);
+      rk.castShadow = true; rk.receiveShadow = true; rk.frustumCulled = false;
+      const holder = new THREE.Group(); holder.add(rk);
+      holder.position.set(rockToy.x, 0, rockToy.z); holder.rotation.y = deg(rockToy.turn ?? 0);
+      scene.add(holder);
+      if (spin) { scene.updateMatrixWorld(true); spin.attach(holder); }
+    }
     figPos[COUNT].set(cfg.chair.x, cfg.chair.z);
 
     // --- walkers (home preset) -------------------------------------------------------------------------
