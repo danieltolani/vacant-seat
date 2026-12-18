@@ -83,6 +83,9 @@ export class Butterflies {
   readonly group = new THREE.Group();
   private flies: Fly[] = [];
   /** Things on the ground they must not fly through (an upright ellipse footprint, turned by `turn` rad): they lift over the top instead. */
+  /** > 0: every rate is rounded to a whole number of cycles in this many seconds, so the flight loops exactly. */
+  loop = 0;
+  private q(f: number) { if (!this.loop) return f; const u = (2 * Math.PI) / this.loop; return Math.sign(f) * Math.max(1, Math.round(Math.abs(f) / u)) * u; }
   readonly avoid: { x: number; z: number; rx: number; rz: number; turn: number; top: number }[] = [];
   private o: Required<Omit<ButterflyOptions, 'flies'>> & Pick<ButterflyOptions, 'flies'>;
 
@@ -121,13 +124,14 @@ export class Butterflies {
 
   /** Where butterfly f is at time t (a wandering loop round the seat). */
   private at(f: Fly, t: number, out: THREE.Vector3) {
-    const w = (0.63 * f.speed * f.lap) * f.dir, a = w * t + f.phase, k = f.seed, j = Math.min(1, f.radius / 0.7); // wander scales with the loop
-    const r = f.radius * (0.8 + 0.25 * Math.sin(0.37 * t + k) + 0.1 * Math.sin(1.3 * t + 2 * k));
+    const q = (v: number) => this.q(v);
+    const w = q((0.63 * f.speed * f.lap) * f.dir), a = w * t + f.phase, k = f.seed, j = Math.min(1, f.radius / 0.7); // wander scales with the loop
+    const r = f.radius * (0.8 + 0.25 * Math.sin(q(0.37) * t + k) + 0.1 * Math.sin(q(1.3) * t + 2 * k));
     const [lo, hi] = f.height, mid = (lo + hi) / 2, amp = (hi - lo) / 2;
     out.set(
-      f.cx + r * Math.cos(a) + 0.12 * j * Math.sin(2.1 * t + k),
-      mid + amp * (0.7 * Math.sin(0.41 * t + k) + 0.3 * Math.sin(1.1 * t + 0.5 * k)),
-      f.cz + r * 0.75 * Math.sin(a) + 0.1 * j * Math.cos(1.7 * t + k),
+      f.cx + r * Math.cos(a) + 0.12 * j * Math.sin(q(2.1) * t + k),
+      mid + amp * (0.7 * Math.sin(q(0.41) * t + k) + 0.3 * Math.sin(q(1.1) * t + 0.5 * k)),
+      f.cz + r * 0.75 * Math.sin(a) + 0.1 * j * Math.cos(q(1.7) * t + k),
     );
     for (const b of this.avoid) {
       const dx = out.x - b.x, dz = out.z - b.z, c = Math.cos(b.turn), sn = Math.sin(b.turn);
@@ -144,8 +148,8 @@ export class Butterflies {
     for (const f of this.flies) {
       this.at(f, t, p); this.at(f, t + 0.05, q);
       // beat, with a short glide (wings held open, slightly raised) every few seconds
-      const glide = THREE.MathUtils.smoothstep(Math.sin(0.9 * t + f.seed), 0.75, 0.95);
-      const beat = Math.sin(2 * Math.PI * o.flap * t + f.seed);
+      const glide = THREE.MathUtils.smoothstep(Math.sin(this.q(0.9) * t + f.seed), 0.75, 0.95);
+      const beat = Math.sin(this.q(2 * Math.PI * o.flap) * t + f.seed);
       const flap = THREE.MathUtils.lerp(0.25 + 0.95 * (0.5 + 0.5 * beat), 0.35, glide); // radians up from flat
       f.right.rotation.z = flap; f.left.rotation.z = -flap;
       p.y += 0.012 * (1 - glide) * beat; // each downbeat lifts it a touch

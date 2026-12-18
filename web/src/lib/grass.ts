@@ -254,6 +254,7 @@ export function createGrass(ground: GroundData, patch: Patch, opts: GrassOptions
   const uniforms = {
     ...ground.uniforms,
     uTime: { value: 0 },
+    uLoop: { value: 0 }, // > 0: the wind repeats exactly every uLoop seconds (for looping renders)
     uPatch: { value: new THREE.Vector2(a, b) },
     uEdge: { value: new THREE.Vector2(edge.from, edge.rimSize) },
     uTuftReach: { value: tufts.reach },
@@ -280,17 +281,21 @@ export function createGrass(ground: GroundData, patch: Patch, opts: GrassOptions
         ${GROUND_UV_GLSL}
         ${REACH_GLSL}
         ${NOISE_GLSL}
-        uniform float uTime, uHeight, uWidth, uWindStrength, uTuftReach;
+        uniform float uTime, uLoop, uHeight, uWidth, uWindStrength, uTuftReach;
         uniform vec2 uPatch, uEdge, uWindDir;
         attribute vec2 aRand;
         varying float vTip, vPress, vEdge, vVar, vMeadow, vFront;
         // Wind: slow gust fronts (sharpened so they read as waves rolling over), small ripples on top,
         // and a per-blade flutter so neighbours never move in perfect unison.
         vec2 windAt(vec2 p, float phase) {
-          float gust = vnoise(p * 0.45 - uTime * 0.5 * uWindDir);
+          // looping (uLoop > 0): the drifting noise is cross-faded with itself one loop earlier, and the flutter
+          // is rounded to whole cycles, so the last frame runs straight back into the first
+          float T = uLoop > 0.0 ? mod(uTime, uLoop) : uTime, lw = uLoop > 0.0 ? T / uLoop : 0.0, T2 = T - uLoop;
+          float gust = mix(vnoise(p * 0.45 - T * 0.5 * uWindDir), vnoise(p * 0.45 - T2 * 0.5 * uWindDir), lw);
           gust = smoothstep(0.3, 0.85, gust);
-          float ripple = vnoise(p * 2.2 - uTime * 1.5 * uWindDir) - 0.5;
-          float flutter = sin(uTime * 3.2 + dot(p, uWindDir) * 4.0 + phase * 6.283) * 0.12 * (0.4 + gust);
+          float ripple = mix(vnoise(p * 2.2 - T * 1.5 * uWindDir), vnoise(p * 2.2 - T2 * 1.5 * uWindDir), lw) - 0.5;
+          float fq = uLoop > 0.0 ? max(1.0, floor(3.2 * uLoop / 6.2831853 + 0.5)) * 6.2831853 / uLoop : 3.2;
+          float flutter = sin(T * fq + dot(p, uWindDir) * 4.0 + phase * 6.283) * 0.12 * (0.4 + gust);
           vec2 side = vec2(-uWindDir.y, uWindDir.x);
           return (uWindDir * (0.1 + gust * 0.85 + ripple * 0.25 + flutter) + side * ripple * 0.2) * uWindStrength;
         }`)
@@ -465,5 +470,6 @@ export function createGrass(ground: GroundData, patch: Patch, opts: GrassOptions
     bladeCount: n / 5,
     sandReach: sand.reach,
     setTime(t: number) { uniforms.uTime.value = t; },
+    setLoop(seconds: number) { uniforms.uLoop.value = seconds; },
   };
 }

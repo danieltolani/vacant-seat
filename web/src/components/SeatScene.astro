@@ -719,7 +719,7 @@ const config = sceneConfig(preset, overrides);
     // we built for the backdrop, at toy size, in fine print marks to match the toy gate; it rides the spin too
     const rockToy = (window as any).__seatToyRock as { x: number; z: number; height: number; turn?: number } | undefined;
     if (rockToy) {
-      const tones = { hatch: 1.6, dots: 1.5, twist: 0.2, paper: '#E4DED6', light: '#B3ABA3', mid: '#8A827B', dark: '#625B55', ink: '#3A3431', bounce: '#5E5752', exposure: Number(new URLSearchParams(location.search).get('rexp') || 1.8) }; // lighter than the far rock: daylit granite up close
+      const tones = { hatch: 1.6, dots: 1.5, twist: 0.2, paper: '#CEC6BB', light: '#ADA59C', mid: '#8A827B', dark: '#625B55', ink: '#3A3431', bounce: '#5E5752', exposure: Number(new URLSearchParams(location.search).get('rexp') || 1.5) }; // lighter than the far rock: daylit granite up close
       const mat = newsprintMaterial(tones, renderer.getPixelRatio()); mat.side = THREE.DoubleSide;
       const tex = new THREE.TextureLoader().load('/img/art/zuma-face.jpg'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
       (mat as THREE.MeshLambertMaterial).map = tex; mat.needsUpdate = true;
@@ -885,8 +885,9 @@ const config = sceneConfig(preset, overrides);
       persp.updateProjectionMatrix();
     };
     if (cfg.fit.anchor) addEventListener('scroll', () => applyAnchor(host.clientWidth || innerWidth, host.clientHeight || innerHeight), { passive: true });
-    const resize = () => {
-      const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight;
+    let recording = false;
+    const resize = (ow?: number, oh?: number) => { // ow/oh: render at this CSS size instead of the page's (the loop recorder)
+      const w = ow ?? (host.clientWidth || innerWidth), h = oh ?? (host.clientHeight || innerHeight);
       renderer.setSize(w, h, false);
       crt?.resize();
       if (persp && cfg.persp) {
@@ -915,7 +916,7 @@ const config = sceneConfig(preset, overrides);
       placeLabel(w, h);
     };
     resize();
-    new ResizeObserver(resize).observe(host);
+    new ResizeObserver(() => { if (!recording) resize(); }).observe(host);
 
     // Musical chairs: "Stop" freezes the dancers (and their footprints stop fading); "Go" resumes. The grass keeps swaying.
     let stopped = false;
@@ -934,8 +935,41 @@ const config = sceneConfig(preset, overrides);
     if (flowers) { scene.add(flowers.group); flowers.update(0, camera); }
     const clock = new THREE.Clock();
     let t = 0;
+    // Looping renders (window.__seatLoop = seconds, a page sets it): wind and butterflies repeat exactly every loop.
+    // window.__seatRecord({ fps, crop: [x, y, w, h] in CSS px of a 1500 × 1500 view, out: [w, h], write(i, blob) })
+    // steps the clock frame by frame (the live loop pauses), renders each frame as the stills are rendered
+    // (1500 × 1500 view at pixel ratio 2), crops and scales it to `out`, and hands each PNG (with alpha) to `write`.
+    const loopSecs = Number((window as any).__seatLoop ?? 0);
+    if (loopSecs > 0) { grass.setLoop(loopSecs); if (butterflies) butterflies.loop = loopSecs; }
+    (window as any).__seatRecord = async (o: { fps: number; crop: [number, number, number, number]; out: [number, number]; write: (i: number, b: Blob) => Promise<void>; progress?: (i: number, n: number) => void }) => {
+      if (!loopSecs) throw new Error('set window.__seatLoop first');
+      recording = true;
+      const pr = 2, n = Math.round(loopSecs * o.fps);
+      const prevPR = renderer.getPixelRatio(), cv = renderer.domElement;
+      renderer.setPixelRatio(pr); resize(1500, 1500);
+      const out = document.createElement('canvas'); out.width = o.out[0]; out.height = o.out[1];
+      const ctx = out.getContext('2d')!; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      try {
+        for (let i = 0; i < n; i++) {
+          const tt = i / o.fps;
+          grass.setTime(tt); butterflies?.update(tt); flowers?.update(tt, camera);
+          renderer.render(scene, camera);
+          ctx.clearRect(0, 0, out.width, out.height);
+          const [cx, cy, cw, ch] = o.crop;
+          ctx.drawImage(cv, cx * pr, cy * pr, cw * pr, ch * pr, 0, 0, out.width, out.height);
+          const blob: Blob = await new Promise((r) => out.toBlob((b) => r(b!), 'image/png'));
+          await o.write(i, blob);
+          o.progress?.(i + 1, n);
+        }
+      } finally {
+        renderer.setPixelRatio(prevPR); resize();
+        recording = false;
+      }
+      return n;
+    };
     renderer.setAnimationLoop(() => {
       const dt = Math.min(clock.getDelta(), 0.1);
+      if (recording) return; // the recorder drives the frames itself
       const animate = !reduceMotion && !document.hidden;
       if (animate) {
         if (!stopped) walkers.forEach((w) => { w.mixer.update(dt); w.groove.apply(t); figPos[w.i].set(w.fig.position.x, w.fig.position.z); }); // the clip moves them, the groove adds the bounce

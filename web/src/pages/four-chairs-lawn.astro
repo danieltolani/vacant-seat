@@ -22,6 +22,8 @@ import SeatScene from '../components/SeatScene.astro';
         var spinSaved = null; try { spinSaved = JSON.parse(localStorage.getItem('four-chairs-spin') || 'null'); } catch (e) {}
         window.__seatSpin = Number(q.get('spin') ?? 0); // still by default (Daniel, 18 Dec); ?spin=7 turns the whole stage
         if (spinSaved) window.__seatSpinCfg = spinSaved;
+        // ?record: the loop recorder (button top right). ?loop = loop length in s (default 16 when recording); the stage holds still
+        if (q.has('record') || q.has('loop')) { window.__seatLoop = Number(q.get('loop') || 16); window.__seatSpin = 0; }
         window.__seatKeepButterflies = q.get('bf') !== '0' && !q.has('ground'); // the home page's blue butterflies (?bf=0 leaves them out; never in the ?ground layer)
         window.__seatSpinGround = true; // the whole stage turns: lawn, sand, chairs and the toy gate together
         // toy Abuja City Gate on the lawn, front right (Daniel's mark, Figma 2655:81298); ?gate=0 leaves it out, ?gh = its height (m)
@@ -60,9 +62,45 @@ import SeatScene from '../components/SeatScene.astro';
   </head>
   <body class="four-chairs-lawn">
     <SeatScene preset="home" fullscreen />
+    <div id="rec" hidden>
+      <button id="recGo">Render loop → 4K PNG frames</button>
+      <span id="recMsg"></span>
+    </div>
+    <script is:inline>
+      // Loop recorder (?record): renders the loop frame by frame on this computer's graphics card, framed exactly like
+      // the 4K stills (3840 × 2160, transparent), and writes f0000.png… into a folder you pick. ?fps (default 25).
+      (function () {
+        var q = new URLSearchParams(location.search);
+        if (!q.has('record')) return;
+        var box = document.getElementById('rec'), btn = document.getElementById('recGo'), msg = document.getElementById('recMsg');
+        box.hidden = false;
+        var fps = Number(q.get('fps') || 25), loop = window.__seatLoop;
+        msg.textContent = loop + ' s · ' + fps + ' fps · ' + Math.round(loop * fps) + ' frames';
+        btn.onclick = async function () {
+          if (!window.showDirectoryPicker) { msg.textContent = 'Needs Chrome (folder access)'; return; }
+          var dir = await window.showDirectoryPicker({ mode: 'readwrite' });
+          btn.disabled = true; var t0 = performance.now();
+          try {
+            var n = await window.__seatRecord({
+              fps: fps, crop: [147.65, 683.24, 1129.41, 635.29], out: [3840, 2160],
+              write: async function (i, blob) {
+                var fh = await dir.getFileHandle('f' + String(i).padStart(4, '0') + '.png', { create: true });
+                var w = await fh.createWritable(); await w.write(blob); await w.close();
+              },
+              progress: function (i, n) { var s = (performance.now() - t0) / 1000; msg.textContent = i + ' / ' + n + ' · ' + Math.round(s) + ' s · ~' + Math.round(s / i * (n - i)) + ' s left'; },
+            });
+            msg.textContent = 'Done: ' + n + ' frames in ' + Math.round((performance.now() - t0) / 1000) + ' s';
+          } catch (e) { msg.textContent = 'Stopped: ' + e.message; }
+          btn.disabled = false;
+        };
+      })();
+    </script>
   </body>
 </html>
 <style is:global>
   html, body { background: transparent !important; }
   body.four-chairs-lawn { margin: 0; height: 100vh; overflow: hidden; }
+  #rec { position: fixed; top: 12px; right: 12px; z-index: 5; background: rgba(20,20,20,.85); color: #fff; padding: 8px 12px; border-radius: 8px; font: 12px/1.4 system-ui, sans-serif; display: flex; gap: 10px; align-items: center; }
+  #rec[hidden] { display: none; }
+  #rec button { font: inherit; background: #333; color: #fff; border: 1px solid #555; border-radius: 4px; padding: 4px 8px; cursor: pointer; }
 </style>
