@@ -202,19 +202,57 @@ const seats = [
   const modes = [...document.querySelectorAll<HTMLInputElement>('.form input[name="mode"]')];
   const card = form?.closest('.card');
   const isGuest = () => form?.dataset.mode === 'guest';
-  const syncMode = () => {
-    const m = modes.find((r) => r.checked)?.value ?? 'seat';
+  // Daniel's motion rules: something already on screen that moves eases in-out (89/89 ≈ cubic-bezier(.89,0,.11,1));
+  // things coming in settle fast-then-long (cubic-bezier(0,0,0,1)); exits are shorter than entries; fades are linear.
+  // The card keeps its width; only its height glides to the new form, and the parts that change fade.
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const setMode = (m: string) => {
     if (form) form.dataset.mode = m;
     card?.classList.toggle('guest-mode', m === 'guest');
     if (submit) { submit.textContent = m === 'guest' ? 'Count me in' : 'Reserve seat'; }
     if (m === 'guest') { if (submit) submit.disabled = !looksLikeEmail(emailIn?.value ?? ''); } else syncSubmit();
     say('');
     renderRoll();
-    dispatchEvent(new Event('resize'));                       // the page re-fits the card (it changes height)
   };
-  modes.forEach((r) => r.addEventListener('change', syncMode));
+  let busy = 0;
+  const syncMode = (animate = true) => {
+    const m = modes.find((r) => r.checked)?.value ?? 'seat';
+    if (!card || !animate || reduce) { setMode(m); return; }
+    const toGuest = m === 'guest', run = ++busy;
+    const parts = () => [...card.querySelectorAll<HTMLElement>('.seat-only, .seat-only-card, .mode-note')];
+    const h0 = card.offsetHeight;
+    const glide = (dur: number) => {
+      // height from the old form to the new one; the content swaps underneath (card clips it)
+      const h1 = card.offsetHeight;
+      card.style.height = h0 + 'px'; void card.offsetHeight;
+      card.style.transition = `height ${dur}ms cubic-bezier(.89,0,.11,1)`;
+      card.style.height = h1 + 'px';
+      setTimeout(() => { if (run !== busy) return; card.style.transition = ''; card.style.height = ''; }, dur + 30);
+    };
+    if (toGuest) {
+      // exit first, quick: the participant-only parts fade out (linear), then the card closes up (shorter than opening)
+      parts().forEach((el) => { el.style.transition = 'opacity 140ms linear'; el.style.opacity = '0'; });
+      setTimeout(() => {
+        if (run !== busy) return;
+        setMode(m);
+        parts().forEach((el) => { el.style.transition = ''; el.style.opacity = ''; });
+        const note = card.querySelector<HTMLElement>('.mode-note[data-for="guest"]');
+        if (note) note.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'linear' });
+        glide(380);
+      }, 140);
+    } else {
+      // entry: the card opens (in-out, longer), the participant parts come in with a fast-settle rise and a linear fade
+      setMode(m);
+      glide(560);
+      parts().filter((el) => getComputedStyle(el).display !== 'none').forEach((el, i) => {
+        el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 520, delay: 120 + i * 40, easing: 'cubic-bezier(0,0,0,1)', fill: 'backwards' });
+      });
+    }
+  };
+  modes.forEach((r) => r.addEventListener('change', () => syncMode()));
   emailIn?.addEventListener('input', () => { if (isGuest() && submit && submit.textContent === 'Count me in') submit.disabled = !looksLikeEmail(emailIn.value); });
-  if (modes.length) syncMode();
+  if (modes.length) syncMode(false);
 
   form?.addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -422,11 +460,16 @@ const seats = [
 
   /* Be a guest / Participate switch (guest prop, /exb): a grey track with a white pill on the picked side */
   .mode { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
-  .mode-track { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px; background: #EEEEEC; }
+  .mode-track { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px; background: #EEEEEC; }
+  /* the white pill is one shape that slides (already on screen → in-out ease) */
+  .mode-track::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .08); transition: transform 420ms cubic-bezier(.89,0,.11,1); transform: translateX(100%); }
+  .mode-track:has(input[value="guest"]:checked)::before { transform: translateX(0); }
   .mode-opt { position: relative; display: flex; justify-content: center; cursor: pointer; }
   .mode-opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-  .mode-opt span { display: block; width: 100%; text-align: center; padding: 10px 8px; border-radius: 999px; font: 500 13px/1 var(--ui); color: #4a4a4a; transition: background-color .2s, color .2s, box-shadow .2s; }
-  .mode-opt input:checked + span { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, .08); }
+  .mode-opt span { display: block; width: 100%; text-align: center; padding: 10px 8px; border-radius: 999px; font: 500 13px/1 var(--ui); color: #4a4a4a; transition: color 200ms linear; }
+  .mode-opt span { position: relative; z-index: 1; }
+  .mode-opt input:checked + span { color: var(--ink); font-weight: 700; }
   .mode-opt input:focus-visible + span { outline: 2px solid var(--cyan); outline-offset: 1px; }
   .mode-note { margin: 0; font: 500 12px/1.35 var(--ui); color: #555; text-align: center; }
   .form[data-mode="seat"] .mode-note[data-for="guest"], .form[data-mode="guest"] .mode-note[data-for="seat"] { display: none; }
