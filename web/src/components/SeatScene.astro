@@ -719,7 +719,9 @@ const config = sceneConfig(preset, overrides);
     // we built for the backdrop, at toy size, in fine print marks to match the toy gate; it rides the spin too
     const rockToy = (window as any).__seatToyRock as { x: number; z: number; height: number; turn?: number } | undefined;
     if (rockToy) {
-      const tones = { hatch: 1.6, dots: 1.5, twist: 0.2, paper: '#CEC6BB', light: '#ADA59C', mid: '#8A827B', dark: '#625B55', ink: '#3A3431', bounce: '#5E5752', exposure: Number(new URLSearchParams(location.search).get('rexp') || 1.5) }; // lighter than the far rock: daylit granite up close
+      const rq = new URLSearchParams(location.search);
+      // straight, untwisted hatching: the chairs' swirling fingerprint lines read as light reflections on the rock
+      const tones = { hatch: Number(rq.get('rhat') || 1.6), dots: 1.5, twist: Number(rq.get('rtw') ?? 0), bands: [Number(rq.get('rb1') || 0.18), Number(rq.get('rb2') || 0.4), 0.72] as [number, number, number], paper: '#CEC6BB', light: '#ADA59C', mid: '#8A827B', dark: '#625B55', ink: '#3A3431', bounce: '#5E5752', exposure: Number(new URLSearchParams(location.search).get('rexp') || 1.5) }; // lighter than the far rock: daylit granite up close
       const mat = newsprintMaterial(tones, renderer.getPixelRatio()); mat.side = THREE.DoubleSide;
       const tex = new THREE.TextureLoader().load('/img/art/zuma-face.jpg'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
       (mat as THREE.MeshLambertMaterial).map = tex; mat.needsUpdate = true;
