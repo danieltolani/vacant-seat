@@ -41,6 +41,8 @@ import RsvpCard from '../components/RsvpCard.astro';
 
     <!-- above: the exhibition (VACANT-SEAT 2721:46299) -->
     <section class="wide" aria-label="One Vacant Seat exhibition">
+      <!-- the home page's logo button (index.astro .logo): back to the home page -->
+      <a class="ov-home" href="/" aria-label="Vacant Seat home"><img src="/vacant-seat-logo.svg" alt="Vacant Seat" width="132" height="66" /></a>
       <header class="ov-top">
         <h1 class="ov-title">one vacant seat</h1>
         <p class="ov-sub">an&nbsp; interactive&nbsp; exhibition<br />on art,&nbsp; tech &amp; governance</p>
@@ -49,8 +51,6 @@ import RsvpCard from '../components/RsvpCard.astro';
         <p class="ov-when">sat, jan 9th <span class="ov-bar">|</span> 11:30am - 6pm</p>
         <p class="ov-where">bali recreational center, city park</p>
         <div class="ov-logos">
-          <img class="ov-vs" src="/vacant-seat-logo.svg" alt="Vacant Seat" width="132" height="66" />
-          <a class="ov-entry" href="#rsvp"><img src="/img/exb/qr-exb.svg" alt="QR code: onevacantseat.com/exb" width="96" height="96" /><span>entry<br />free</span></a>
           <img class="ov-bali" src="/img/art/bali-logo.svg" alt="Bali" width="178" height="66" />
         </div>
         <a class="ov-reserve" href="#rsvp">Reserve a seat ↓</a>
@@ -133,6 +133,10 @@ import RsvpCard from '../components/RsvpCard.astro';
   /* the exhibition: the flyer's type over the wide view */
   .exb .wide { position: relative; z-index: 1; height: var(--app-h, 100dvh); color: #0E102F; text-transform: uppercase; text-align: center;
     opacity: clamp(0, calc(var(--p) * 3.3 - 2.3), 1); }
+  .exb .wide .ov-home { position: absolute; top: calc(12.08vh + 20px); right: 4vw; transform: translateY(-50%); z-index: 2;
+    width: clamp(77px, 6.96vw, 128px); line-height: 0; }   /* home's logo size and nav-row height, set top right */
+  .exb .wide .ov-home img { width: 100%; height: auto; display: block; }
+  @media (max-width: 640px) { .exb .wide .ov-home { top: 4.5vh; right: 6vw; transform: none; width: 77px; } }
   .exb .wide .ov-top { position: absolute; left: 0; right: 0; top: 8vh; display: flex; flex-direction: column; align-items: center; gap: 2.2vh; }
   .exb .wide .ov-title { margin: 0; font-family: 'PP Nikkei Journal', var(--font-display), sans-serif; font-weight: 800; font-size: clamp(44px, 6.2vw, 112px);
     line-height: .831; letter-spacing: -0.02em; white-space: nowrap; text-box: trim-both cap alphabetic; }
@@ -143,9 +147,6 @@ import RsvpCard from '../components/RsvpCard.astro';
   .exb .wide .ov-bar { padding: 0 .6em; }
   .exb .wide .ov-logos { display: flex; align-items: center; justify-content: center; gap: clamp(28px, 5vw, 80px); margin-top: 1.4vh; }
   .exb .wide .ov-logos > img { height: clamp(30px, 3.2vw, 52px); width: auto; display: block; filter: brightness(0) invert(1) drop-shadow(0 1px 8px rgba(0, 30, 10, .35)); }
-  .exb .wide .ov-entry { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; text-decoration: none; }
-  .exb .wide .ov-entry img { width: clamp(64px, 5.6vw, 96px); height: auto; display: block; background: #fff; padding: 5px; border-radius: 2px; }
-  .exb .wide .ov-entry span { font: 700 clamp(12px, 1.1vw, 18px)/.95 'Inter', var(--font-body); letter-spacing: -0.01em; text-shadow: 0 1px 10px rgba(0, 30, 10, .35); }
   .exb .wide .ov-reserve { margin-top: 1.6vh; font: 700 12px/1 'Inter', var(--font-body); letter-spacing: .72px; color: #00221b; background: #fff; border: 1px solid #0d0d0d; border-radius: 2px; padding: 12px 16px; text-decoration: none; }
   @media (max-width: 640px) {
     .exb .wide .ov-top { top: 10vh; }
