@@ -436,7 +436,7 @@ export function createGrass(ground: GroundData, patch: Patch, opts: GrassOptions
         ${paint.map ? `// every pixel from the painted swatch (its own flecks and canvas weave), aspect kept (760 × 280)
         pc = texture2D(uPaintMap, vec2(wp.x, wp.y * ${(paint.mapAspect ?? 2.714).toFixed(4)}) * uPaintScale).rgb;
         pc = mix(pc, uGlowCol * (0.82 + 0.36 * dab), ${(paint.glow ?? 0.35).toFixed(3)} * ${paint.glowOuter ? `smoothstep(${(1 - (paint.glowWidth ?? 0.25)).toFixed(3)}, 1.0, outer + (dab - 0.5) * 0.12)` : `(1.0 - smoothstep(0.0, ${(paint.glowWidth ?? 0.25).toFixed(3)}, outer + (dab - 0.5) * 0.12))`});` : ''} // the light band, brushed: by the grass, or at the outer edge (glowOuter)
-        ${paint.map && paint.lighten ? `pc = mix(pc, vec3(${new THREE.Color(paint.lightColor ?? '#E9CF9C').toArray().map(v=>v.toFixed(4)).join(', ')}) * (0.9 + 0.2 * dab), ${paint.lighten.toFixed(3)}); // lift towards a light sand, keeping the strokes` : ''}
+        ${paint.map && paint.lighten ? `pc = mix(pc, vec3(${new THREE.Color(paint.lightColor ?? '#E9CF9C').toArray().map(v=>v.toFixed(4)).join(', ')}) * pow(clamp(dot(pc, vec3(0.2126, 0.7152, 0.0722)) / 0.13, 0.25, 2.0), 1.25), ${paint.lighten.toFixed(3)}); // lift towards a light sand, keeping each stroke's light/dark (0.13 = the swatch's mean)` : ''}
         ${paint.map ? '' : `pc = mix(pc, mix(uSandFar, vec3(1.0, 0.93, 0.75), 0.35), ${(paint.glow ?? 0.35).toFixed(3)} * (1.0 - smoothstep(0.0, 0.22, outer)));`} // light wash at the grass
         vec2 fc = gl_FragCoord.xy;
         pc *= 1.0 + ${(paint.map ? 0 : paint.weave ?? 0.06).toFixed(3)} * (sin(fc.x * 1.6) * sin(fc.y * 1.6 + sin(fc.x * 0.05)));          // canvas weave
