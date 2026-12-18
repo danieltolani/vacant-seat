@@ -53,14 +53,14 @@ import '../styles/global.css';
   const KEY = 'crowd-scene';
   // camera: orbit round the stage centre. elev = degrees above the ground, dist = metres from the centre,
   // yaw = turn round (0 = in front of the white chair), lens = mm (36 mm sensor), aim = height it looks at (m), shift = frame offset
-  const CAM_DEFAULTS = { elev: 29, dist: 5.9, yaw: -12, lens: 73, aim: 0.5, shift: -0.17 }; // Daniel's chair view (18 Dec)
+  const CAM_DEFAULTS = { elev: 29, dist: 13, yaw: -12, lens: 73, aim: 0.5, shift: 0.05 }; // Daniel's chair angle (18 Dec: elev 29, yaw −12, 73 mm), pulled back from 5.9 m so the crowd's heads fit
   const SCENE_DEFAULTS = { stage: 0.95, showStage: 1, showChairs: 1, showCrowd: 1, shadows: 1, stageColor: '#0B4024',
     // crowd as ONE flat mass, like the reference (2623:60726): every person the same colour, no outlines, the shapes
     // softened (blur + cut) so heads read as round blobs and shoulders merge, only slivers of gap left between them
-    crowdColor: '#C4BE68', soften: 6, cut: 0.5, clearView: 1 };
+    crowdColor: '#C4BE68', soften: 6, cut: 0.5, clearView: 1, headsOnly: 1, gap: 2.5 };
   type Cfg = typeof CAM_DEFAULTS & typeof SCENE_DEFAULTS & CrowdOptions;
-  const VERSION = 2; // bump to drop settings saved by older versions
-  const DEFAULTS: Cfg = { ...CAM_DEFAULTS, ...SCENE_DEFAULTS, ...CROWD_DEFAULTS, count: 260, inner: 2.2, outer: 9, spacing: 0.5, face: 25, edge: 0 };
+  const VERSION = 5; // bump to drop settings saved by older versions
+  const DEFAULTS: Cfg = { ...CAM_DEFAULTS, ...SCENE_DEFAULTS, ...CROWD_DEFAULTS, count: 520, inner: 1.8, outer: 9, spacing: 0.5, face: 20, dance: 0.12, edge: 0 };
   let cfg: Cfg = { ...DEFAULTS };
   try { const sv = JSON.parse(localStorage.getItem(KEY) || '{}'); if (sv.v === VERSION) Object.assign(cfg, sv); } catch {}
   for (const k of Object.keys(DEFAULTS)) { const v = q.get(k); if (v !== null) (cfg as any)[k] = typeof (DEFAULTS as any)[k] === 'string' ? v : Number(v); }
@@ -146,9 +146,14 @@ import '../styles/global.css';
           const wx = Math.abs(new THREE.Vector3(pp.pos.x + w, 0.9, pp.pos.z).project(camera).x - head.x);
           hide = feet.x + wx > minX && feet.x - wx < maxX && Math.max(feet.y, head.y) > minY && Math.min(feet.y, head.y) < maxY;
         }
+        // only people whose head is in the picture: anyone whose head is above the top edge would show as legs only
+        if (cfg.headsOnly) { const hd = pp.pos.clone().setY(cfg.height * 0.94).project(camera); if (hd.y > 0.97 || hd.z > 1) hide = true; }
         pp.root.visible = !hide;
         for (const m of pp.meshes) if (m.parent === crowd.group) m.visible = !hide;   // their hair
       }
+      // each person's mask value = their rank by nearness (far = small, near = 1), so the gap pass knows who stands in front
+      const order = crowd.people.map((pp, i) => [pp.pos.distanceTo(camera.position), i] as const).sort((a, b) => b[0] - a[0]);
+      order.forEach(([, i], k) => { const v = (k + 1) / order.length; for (const m of crowd!.people[i].meshes) (m.material as THREE.MeshBasicMaterial).color.setRGB(v, v, v, THREE.LinearSRGBColorSpace); });
     }
   }
   addEventListener('resize', apply);
@@ -156,7 +161,7 @@ import '../styles/global.css';
   // Crowd pass: the people are drawn white into a mask (the chairs and stage drawn black first, so whoever stands
   // behind them is hidden), blurred, then cut at `cut` and filled with one colour over the normal render.
   const size = new THREE.Vector2();
-  const rtA = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }), rtB = rtA.clone();
+  const rtA = new THREE.WebGLRenderTarget(1, 1, { type: THREE.FloatType }), rtB = rtA.clone(), rtC = rtA.clone();
   const black = new THREE.MeshBasicMaterial({ color: 0x000000 }), white = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   const quadScene = new THREE.Scene(); quadScene.add(quad);
@@ -173,9 +178,19 @@ import '../styles/global.css';
       #include <colorspace_fragment>
       }`,
   });
+  // gap: where someone nearer stands within `gap` px, cut this person away — a sliver of background between people
+  // (never inside one person, unlike an outline)
+  const gapMat = new THREE.ShaderMaterial({
+    uniforms: { tMap: { value: null }, uPx: { value: new THREE.Vector2() }, uR: { value: 3 } }, vertexShader: vs,
+    fragmentShader: `uniform sampler2D tMap; uniform vec2 uPx; uniform float uR; varying vec2 vUv;
+      void main(){ float v = texture2D(tMap, vUv).r; float m = step(1e-4, v);
+        if (m > 0.0 && uR > 0.0) { for (int i = 0; i < 24; i++) { float a = float(i) * 0.2618; for (int j = 1; j <= 3; j++) {
+          float n = texture2D(tMap, vUv + vec2(cos(a), sin(a)) * uPx * uR * float(j) / 3.0).r; if (n > v + 1e-4) m = 0.0; } } }
+        gl_FragColor = vec4(vec3(m), 1.0); }`,
+  });
   function render() {
     renderer.getDrawingBufferSize(size);
-    if (rtA.width !== size.x || rtA.height !== size.y) { rtA.setSize(size.x, size.y); rtB.setSize(size.x, size.y); }
+    if (rtA.width !== size.x || rtA.height !== size.y) { rtA.setSize(size.x, size.y); rtB.setSize(size.x, size.y); rtC.setSize(size.x, size.y); }
     const showCrowd = !!(crowd && cfg.showCrowd);
     if (crowd) crowd.group.visible = false;
     renderer.setRenderTarget(null); renderer.autoClear = true; renderer.render(scene, camera);
@@ -185,15 +200,18 @@ import '../styles/global.css';
     floor.visible = false;
     renderer.setRenderTarget(rtA); renderer.setClearColor(0x000000, 1); renderer.clear();
     scene.overrideMaterial = black; renderer.render(scene, camera);
-    crowd!.group.visible = true; chairs.visible = false; stage.visible = false; scene.overrideMaterial = white;
+    scene.overrideMaterial = null; crowd!.group.visible = true; chairs.visible = false; stage.visible = false;
     renderer.autoClear = false; renderer.render(scene, camera); renderer.autoClear = true;
     scene.overrideMaterial = null; crowd!.group.visible = false; chairs.visible = !!cfg.showChairs; stage.visible = !!cfg.showStage; floor.visible = vis.floor;
     renderer.setClearColor(0x000000, 0);
+    // gaps between people
+    quad.material = gapMat; gapMat.uniforms.tMap.value = rtA.texture; gapMat.uniforms.uPx.value.set(1 / size.x, 1 / size.y); gapMat.uniforms.uR.value = cfg.gap * renderer.getPixelRatio();
+    renderer.setRenderTarget(rtB); renderer.render(quadScene, quadCam);
     // blur (soften is in CSS px)
     const r = cfg.soften * renderer.getPixelRatio();
     quad.material = blurMat; blurMat.uniforms.uR.value = r;
-    blurMat.uniforms.tMap.value = rtA.texture; blurMat.uniforms.uDir.value.set(1 / size.x, 0); renderer.setRenderTarget(rtB); renderer.render(quadScene, quadCam);
-    blurMat.uniforms.tMap.value = rtB.texture; blurMat.uniforms.uDir.value.set(0, 1 / size.y); renderer.setRenderTarget(rtA); renderer.render(quadScene, quadCam);
+    blurMat.uniforms.tMap.value = rtB.texture; blurMat.uniforms.uDir.value.set(1 / size.x, 0); renderer.setRenderTarget(rtC); renderer.render(quadScene, quadCam);
+    blurMat.uniforms.tMap.value = rtC.texture; blurMat.uniforms.uDir.value.set(0, 1 / size.y); renderer.setRenderTarget(rtA); renderer.render(quadScene, quadCam);
     // cut + fill over the frame
     quad.material = cutMat; cutMat.uniforms.tMap.value = rtA.texture; cutMat.uniforms.uCut.value = cfg.cut; cutMat.uniforms.uCol.value.set(cfg.crowdColor);
     renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(quadScene, quadCam); renderer.autoClear = true;
@@ -226,6 +244,8 @@ import '../styles/global.css';
     { k: 'seed', label: 'Shuffle', min: 1, max: 99, step: 1, rebuild: true },
     { k: 'crowdShadows', label: 'Their shadows', kind: 'check', rebuild: true },
     { k: 'clearView', label: 'Keep chairs clear', kind: 'check' },
+    { k: 'gap', label: 'Gap between people', min: 0, max: 12, step: 0.25, unit: 'px' },
+    { k: 'headsOnly', label: 'Heads in frame', kind: 'check' },
     { group: 'Look', k: 'crowdColor', label: 'Crowd colour', kind: 'color' },
     { k: 'soften', label: 'Soften', min: 0, max: 30, step: 0.5, unit: 'px' },
     { k: 'cut', label: 'Merge', min: 0.15, max: 0.85, step: 0.01 },
