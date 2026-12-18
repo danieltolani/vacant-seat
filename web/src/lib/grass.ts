@@ -189,7 +189,7 @@ export type GrassOptions = {
   newsprint?: NewsprintOptions;
   pixelRatio?: number;
   /** Sand apron around the grass: how far it reaches (× the patch), where its fade starts (0..1 of that), colours. */
-  sand?: { reach?: number; fadeFrom?: number; near?: THREE.ColorRepresentation; far?: THREE.ColorRepresentation; rough?: number };
+  sand?: { reach?: number; fadeFrom?: number; near?: THREE.ColorRepresentation; far?: THREE.ColorRepresentation; rough?: number; newsprint?: NewsprintOptions };
   /** Lawn outline instead of the oval: the grass rim's distance from the centre at 64 even angles (atan2(z/b, x/a)
    *  from −π), in patch units. The sand apron follows the same shape, `sand.reach` times further out. */
   shape?: number[];
@@ -411,13 +411,18 @@ export function createGrass(ground: GroundData, patch: Patch, opts: GrassOptions
         col *= mix(0.88, 1.1, streak);                               // the brush strokes
         col = mix(col, uShade, 0.12 * (1.0 - outer) * smoothstep(0.0, 1.0, vLocal.y)); // a little shadow under the front edge
         diffuseColor.rgb *= col;
+        vec3 npMass = diffuseColor.rgb; float npPress = 0.0; float npTip = 0.0; // for the newsprint marks (sand.newsprint)
         // the fade: driven by distance, roughened by the streaks so it ends in dry-brush wisps, not a soft disc
         diffuseColor.a *= 1.0 - smoothstep(uSandFade.y, 1.0, outer + (streak - 0.5) * ${sand.rough.toFixed(3)});
         diffuseColor.a *= 1.0 - smoothstep(1.0, 1.06, sr); // nothing past the apron's edge (the streaks could leave faint wisps out there)`);
   };
+  // sand in the site's print style: tone bands, stipple and hatching over the warm-to-dusty blend (same cache key,
+  // so pages that hide the apron still find it)
+  if (sand.newsprint) applyNewsprint(sandMat, sand.newsprint, opts.pixelRatio ?? 1, 'ras-grass-sand', false, true);
   const sandDisc = new THREE.Mesh(new THREE.CircleGeometry(1, 160).rotateX(-Math.PI / 2), sandMat);
   sandDisc.scale.set(a * sand.reach * shapeMax, 1, b * sand.reach * shapeMax);
   sandDisc.position.y = 0.0005;
+  sandDisc.receiveShadow = !!sand.newsprint; // the chairs' shadows fall on the printed sand too
   sandDisc.renderOrder = -3;
 
   const group = new THREE.Group();
