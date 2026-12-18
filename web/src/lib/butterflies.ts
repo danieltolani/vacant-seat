@@ -82,6 +82,8 @@ type Fly = { group: THREE.Group; left: THREE.Object3D; right: THREE.Object3D; ph
 export class Butterflies {
   readonly group = new THREE.Group();
   private flies: Fly[] = [];
+  /** Things on the ground they must not fly through (an upright ellipse footprint, turned by `turn` rad): they lift over the top instead. */
+  readonly avoid: { x: number; z: number; rx: number; rz: number; turn: number; top: number }[] = [];
   private o: Required<Omit<ButterflyOptions, 'flies'>> & Pick<ButterflyOptions, 'flies'>;
 
   constructor(private centre: THREE.Vector3, opts: ButterflyOptions) {
@@ -127,6 +129,13 @@ export class Butterflies {
       mid + amp * (0.7 * Math.sin(0.41 * t + k) + 0.3 * Math.sin(1.1 * t + 0.5 * k)),
       f.cz + r * 0.75 * Math.sin(a) + 0.1 * j * Math.cos(1.7 * t + k),
     );
+    for (const b of this.avoid) {
+      const dx = out.x - b.x, dz = out.z - b.z, c = Math.cos(b.turn), sn = Math.sin(b.turn);
+      const lx = dx * c - dz * sn, lz = dx * sn + dz * c;              // into the obstacle's own frame
+      const d = Math.hypot(lx / b.rx, lz / b.rz);                       // 1 = its footprint edge
+      const w = THREE.MathUtils.smoothstep(1.35 - d, 0, 0.45);          // eases in from a little outside the edge
+      out.y = Math.max(out.y, THREE.MathUtils.lerp(out.y, b.top + 0.08, w)); // hop up and over, never through
+    }
     return out;
   }
 

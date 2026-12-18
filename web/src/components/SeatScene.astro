@@ -925,6 +925,8 @@ const config = sceneConfig(preset, overrides);
     const footsteps = (cfg.footsteps ? [cfg.footsteps].flat() : []).map((o) => new Footsteps(ground, o));
     // butterflies fluttering round the seat
     const butterflies = cfg.butterflies?.count ? new Butterflies(new THREE.Vector3(cfg.chair.x, 0, cfg.chair.z), cfg.butterflies) : null;
+    // keep them out of the toy rock: they lift over it
+    if (butterflies && rockToy) butterflies.avoid.push({ x: rockToy.x, z: rockToy.z, rx: 0.56 * rockToy.height / 0.28, rz: 0.34 * rockToy.height / 0.28, turn: deg(rockToy.turn ?? 0), top: rockToy.height });
     if (butterflies) { scene.add(butterflies.group); butterflies.update(0); }
     if (new URLSearchParams(location.search).has('debug3d')) (window as any).__ras = { camera, scene, THREE }; // dev: lets the console project screen points onto the grass
     // daisies standing up out of the grass
