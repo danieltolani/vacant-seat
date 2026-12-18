@@ -28,7 +28,7 @@ import RsvpCard from '../components/RsvpCard.astro';
          ?gx ?gz ?gh ?gt to move the gate, ?gate=0 / ?scenery=0 to take them out -->
     <script is:inline>{ const q = new URLSearchParams(location.search);
       if (q.get('scenery') !== '0') window.__seatScenery = true;
-      if (q.get('gate') !== '0') window.__seatToyGate = { x: Number(q.get('gx') ?? 1.15), z: Number(q.get('gz') ?? -0.2), height: Number(q.get('gh') ?? 0.62), turn: Number(q.get('gt') ?? -26) }; }</script>
+      if (q.get('gate') !== '0') window.__seatToyGate = { x: Number(q.get('gx') ?? 1.55), z: Number(q.get('gz') ?? 0.1), height: Number(q.get('gh') ?? 0.62), turn: Number(q.get('gt') ?? -26) }; }</script>
     <!-- the /rsvp scene, word for word, plus the exhibition's other three chairs (hidden until the pull-back) -->
     <SeatScene preset="home" fullscreen overrides={{
       patchReach: 2.3,
