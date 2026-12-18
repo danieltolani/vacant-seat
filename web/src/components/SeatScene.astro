@@ -721,14 +721,15 @@ const config = sceneConfig(preset, overrides);
     if (rockToy) {
       const rq = new URLSearchParams(location.search);
       // straight, untwisted hatching: the chairs' swirling fingerprint lines read as light reflections on the rock
-      const tones = { hatch: Number(rq.get('rhat') || 1.6), dots: 1.5, twist: Number(rq.get('rtw') ?? 0), bands: [Number(rq.get('rb1') || 0.18), Number(rq.get('rb2') || 0.4), 0.72] as [number, number, number], paper: '#CEC6BB', light: '#ADA59C', mid: '#8A827B', dark: '#625B55', ink: '#3A3431', bounce: '#5E5752', exposure: Number(new URLSearchParams(location.search).get('rexp') || 1.5) }; // lighter than the far rock: daylit granite up close
+      const tones = { hatch: Number(rq.get('rhat') || 1.6), dots: 1.5, twist: Number(rq.get('rtw') ?? 0), bands: [Number(rq.get('rb1') || 0.18), Number(rq.get('rb2') || 0.4), 0.72] as [number, number, number], paper: '#CEC6BB', light: '#ADA59C', mid: '#8A827B', dark: '#625B55', ink: '#3A3431', bounce: '#5E5752', exposure: Number(new URLSearchParams(location.search).get('rexp') || 1.0) }; // lighter than the far rock: daylit granite up close
       const mat = newsprintMaterial(tones, renderer.getPixelRatio()); mat.side = THREE.DoubleSide;
       const tex = new THREE.TextureLoader().load('/img/art/zuma-face.jpg'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
       (mat as THREE.MeshLambertMaterial).map = tex; mat.needsUpdate = true;
       const geo = createZumaPhotoGeometry(); geo.computeBoundingBox();
       const rk = new THREE.Mesh(geo, mat);
       rk.scale.setScalar(rockToy.height / geo.boundingBox!.max.y);
-      rk.castShadow = true; rk.receiveShadow = true; rk.frustumCulled = false;
+      // no shadows received: a butterfly's shadow on the photo-printed rock flipped into pale stipple (read as a light reflection)
+      rk.castShadow = true; rk.receiveShadow = false; rk.frustumCulled = false;
       const holder = new THREE.Group(); holder.add(rk);
       holder.position.set(rockToy.x, 0, rockToy.z); holder.rotation.y = deg(rockToy.turn ?? 0);
       scene.add(holder);
