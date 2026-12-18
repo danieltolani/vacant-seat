@@ -53,12 +53,16 @@ import '../styles/global.css';
   const KEY = 'crowd-scene';
   // camera: orbit round the stage centre. elev = degrees above the ground, dist = metres from the centre,
   // yaw = turn round (0 = in front of the white chair), lens = mm (36 mm sensor), aim = height it looks at (m), shift = frame offset
-  const CAM_DEFAULTS = { elev: 48, dist: 9.5, yaw: 0, lens: 45, aim: 0.3, shift: 0 };
-  const SCENE_DEFAULTS = { stage: 1.25, showStage: 1, showChairs: 1, showCrowd: 1, shadows: 1, stageColor: '#0B4024' };
+  const CAM_DEFAULTS = { elev: 29, dist: 5.9, yaw: -12, lens: 73, aim: 0.5, shift: -0.17 }; // Daniel's chair view (18 Dec)
+  const SCENE_DEFAULTS = { stage: 0.95, showStage: 1, showChairs: 1, showCrowd: 1, shadows: 1, stageColor: '#0B4024',
+    // crowd as ONE flat mass, like the reference (2623:60726): every person the same colour, no outlines, the shapes
+    // softened (blur + cut) so heads read as round blobs and shoulders merge, only slivers of gap left between them
+    crowdColor: '#C4BE68', soften: 6, cut: 0.5, clearView: 1 };
   type Cfg = typeof CAM_DEFAULTS & typeof SCENE_DEFAULTS & CrowdOptions;
-  const DEFAULTS: Cfg = { ...CAM_DEFAULTS, ...SCENE_DEFAULTS, ...CROWD_DEFAULTS };
+  const VERSION = 2; // bump to drop settings saved by older versions
+  const DEFAULTS: Cfg = { ...CAM_DEFAULTS, ...SCENE_DEFAULTS, ...CROWD_DEFAULTS, count: 260, inner: 2.2, outer: 9, spacing: 0.5, face: 25, edge: 0 };
   let cfg: Cfg = { ...DEFAULTS };
-  try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
+  try { const sv = JSON.parse(localStorage.getItem(KEY) || '{}'); if (sv.v === VERSION) Object.assign(cfg, sv); } catch {}
   for (const k of Object.keys(DEFAULTS)) { const v = q.get(k); if (v !== null) (cfg as any)[k] = typeof (DEFAULTS as any)[k] === 'string' ? v : Number(v); }
   const only = q.get('only');
   if (only) { cfg.showStage = +(only === 'stage'); cfg.showChairs = +(only === 'chairs'); cfg.showCrowd = +(only === 'crowd'); }
@@ -128,11 +132,73 @@ import '../styles/global.css';
     placeCamera();
     stage.scale.setScalar(cfg.stage); stage.visible = !!cfg.showStage; (stage.material as THREE.MeshBasicMaterial).color.set(cfg.stageColor);
     chairs.visible = !!cfg.showChairs; floor.visible = (!!cfg.shadows && !!cfg.showChairs) || (!!cfg.showCrowd && !!cfg.crowdShadows);
-    if (crowd) { crowd.group.visible = !!cfg.showCrowd; crowd.recolour(camera, cfg); }
+    if (crowd) {
+      // keep the chairs in view: anyone nearer the camera than the stage whose figure would cross the chairs is left out
+      camera.updateMatrixWorld();
+      const box = new THREE.Box3().setFromObject(chairs), pts: THREE.Vector3[] = [];
+      for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) pts.push(new THREE.Vector3(x, y, z).project(camera));
+      const minX = Math.min(...pts.map((p) => p.x)), maxX = Math.max(...pts.map((p) => p.x)), minY = Math.min(...pts.map((p) => p.y)), maxY = Math.max(...pts.map((p) => p.y));
+      const camD = camera.position.distanceTo(new THREE.Vector3());
+      for (const pp of crowd.people) {
+        let hide = false;
+        if (cfg.clearView && pp.pos.distanceTo(camera.position) < camD) {
+          const feet = pp.pos.clone().project(camera), head = pp.pos.clone().setY(cfg.height * 1.1).project(camera), w = 0.35;
+          const wx = Math.abs(new THREE.Vector3(pp.pos.x + w, 0.9, pp.pos.z).project(camera).x - head.x);
+          hide = feet.x + wx > minX && feet.x - wx < maxX && Math.max(feet.y, head.y) > minY && Math.min(feet.y, head.y) < maxY;
+        }
+        pp.root.visible = !hide;
+        for (const m of pp.meshes) if (m.parent === crowd.group) m.visible = !hide;   // their hair
+      }
+    }
   }
   addEventListener('resize', apply);
   rebuildCrowd();
-  renderer.setAnimationLoop(() => renderer.render(scene, camera));
+  // Crowd pass: the people are drawn white into a mask (the chairs and stage drawn black first, so whoever stands
+  // behind them is hidden), blurred, then cut at `cut` and filled with one colour over the normal render.
+  const size = new THREE.Vector2();
+  const rtA = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }), rtB = rtA.clone();
+  const black = new THREE.MeshBasicMaterial({ color: 0x000000 }), white = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+  const quadScene = new THREE.Scene(); quadScene.add(quad);
+  const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  const blurMat = new THREE.ShaderMaterial({
+    uniforms: { tMap: { value: null }, uDir: { value: new THREE.Vector2() }, uR: { value: 4 } }, vertexShader: vs,
+    fragmentShader: `uniform sampler2D tMap; uniform vec2 uDir; uniform float uR; varying vec2 vUv;
+      void main(){ float s = 0.0, w = 0.0; for (int i = -24; i <= 24; i++) { float x = float(i) / 24.0 * uR; float k = exp(-0.5 * (x * x) / max(0.0001, uR * uR / 4.0)); s += texture2D(tMap, vUv + uDir * x).r * k; w += k; } gl_FragColor = vec4(vec3(s / w), 1.0); }`,
+  });
+  const cutMat = new THREE.ShaderMaterial({
+    uniforms: { tMap: { value: null }, uCut: { value: 0.5 }, uCol: { value: new THREE.Color() }, uPx: { value: new THREE.Vector2() } }, vertexShader: vs, transparent: true,
+    fragmentShader: `uniform sampler2D tMap; uniform float uCut; uniform vec3 uCol; uniform vec2 uPx; varying vec2 vUv;
+      void main(){ float v = texture2D(tMap, vUv).r; float aa = length(vec2(dFdx(v), dFdy(v))) + 1e-4; float a = smoothstep(uCut - aa, uCut + aa, v); gl_FragColor = vec4(uCol, a);
+      #include <colorspace_fragment>
+      }`,
+  });
+  function render() {
+    renderer.getDrawingBufferSize(size);
+    if (rtA.width !== size.x || rtA.height !== size.y) { rtA.setSize(size.x, size.y); rtB.setSize(size.x, size.y); }
+    const showCrowd = !!(crowd && cfg.showCrowd);
+    if (crowd) crowd.group.visible = false;
+    renderer.setRenderTarget(null); renderer.autoClear = true; renderer.render(scene, camera);
+    if (!showCrowd) return;
+    // mask
+    const vis = { floor: floor.visible };
+    floor.visible = false;
+    renderer.setRenderTarget(rtA); renderer.setClearColor(0x000000, 1); renderer.clear();
+    scene.overrideMaterial = black; renderer.render(scene, camera);
+    crowd!.group.visible = true; chairs.visible = false; stage.visible = false; scene.overrideMaterial = white;
+    renderer.autoClear = false; renderer.render(scene, camera); renderer.autoClear = true;
+    scene.overrideMaterial = null; crowd!.group.visible = false; chairs.visible = !!cfg.showChairs; stage.visible = !!cfg.showStage; floor.visible = vis.floor;
+    renderer.setClearColor(0x000000, 0);
+    // blur (soften is in CSS px)
+    const r = cfg.soften * renderer.getPixelRatio();
+    quad.material = blurMat; blurMat.uniforms.uR.value = r;
+    blurMat.uniforms.tMap.value = rtA.texture; blurMat.uniforms.uDir.value.set(1 / size.x, 0); renderer.setRenderTarget(rtB); renderer.render(quadScene, quadCam);
+    blurMat.uniforms.tMap.value = rtB.texture; blurMat.uniforms.uDir.value.set(0, 1 / size.y); renderer.setRenderTarget(rtA); renderer.render(quadScene, quadCam);
+    // cut + fill over the frame
+    quad.material = cutMat; cutMat.uniforms.tMap.value = rtA.texture; cutMat.uniforms.uCut.value = cfg.cut; cutMat.uniforms.uCol.value.set(cfg.crowdColor);
+    renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(quadScene, quadCam); renderer.autoClear = true;
+  }
+  renderer.setAnimationLoop(render);
   (window as any).__crowd = { cfg, apply, rebuildCrowd, camera, scene };
 
   // ---- panel ----
@@ -159,14 +225,13 @@ import '../styles/global.css';
     { k: 'dance', label: 'Dancing', min: 0, max: 1, step: 0.05, rebuild: true },
     { k: 'seed', label: 'Shuffle', min: 1, max: 99, step: 1, rebuild: true },
     { k: 'crowdShadows', label: 'Their shadows', kind: 'check', rebuild: true },
-    { group: 'Colour', k: 'base', label: 'Base', kind: 'color' },
-    { k: 'far', label: 'Far darker', min: 0, max: 0.8, step: 0.01 },
-    { k: 'near', label: 'Near darker', min: 0, max: 0.9, step: 0.01 },
-    { k: 'edge', label: 'Contour', min: 0, max: 0.04, step: 0.001, unit: 'm', rebuild: true },
-    { k: 'edgeLift', label: 'Contour light', min: -0.3, max: 0.3, step: 0.01 },
+    { k: 'clearView', label: 'Keep chairs clear', kind: 'check' },
+    { group: 'Look', k: 'crowdColor', label: 'Crowd colour', kind: 'color' },
+    { k: 'soften', label: 'Soften', min: 0, max: 30, step: 0.5, unit: 'px' },
+    { k: 'cut', label: 'Merge', min: 0.15, max: 0.85, step: 0.01 },
   ];
   const rows = document.querySelector('#panel .rows')!;
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {} };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...cfg, v: VERSION })); } catch {} };
   let pending = 0;
   for (const r of ROWS) {
     if (r.group) rows.insertAdjacentHTML('beforeend', `<h4>${r.group}</h4>`);
@@ -190,7 +255,7 @@ import '../styles/global.css';
     try { await navigator.clipboard.writeText(text); (document.getElementById('copy')!).textContent = 'Copied'; setTimeout(() => (document.getElementById('copy')!.textContent = 'Copy settings'), 1200); } catch { prompt('Settings', text); }
   });
   document.getElementById('png')!.addEventListener('click', () => {
-    renderer.render(scene, camera);
+    render();
     const a = document.createElement('a'); a.download = `VacantSeat-crowd${only ? '-' + only : ''}.png`; a.href = canvas.toDataURL('image/png'); a.click();
   });
 </script>
