@@ -40,6 +40,8 @@ import SeatScene from '../components/SeatScene.astro';
         if (!q.has('smudge')) Object.assign(window.__seatSand, { near: '#C9852B', far: '#D69A34', fadeFrom: Number(q.get('sf') || 0.9), rough: Number(q.get('sr') || 0.12), paint: { fleck: '#B8A43F', rust: '#C8703A', glow: 0.4, weave: 0.07, map: '/img/art/sand-paint.jpg', mapSize: Number(q.get('ps') || 0.9), glowColor: '#C09453' } });
         // rust paint (Daniel's second reference, 18 Dec): burnt-orange strokes on canvas, a golden band at the outer edge, darker rust by the grass.
         // Default; ?ochre = the first (ochre) reference
+        // the sand is only a thin rim round the grass (?sand = its reach × the grass rim)
+        if (!q.has('sand')) window.__seatSand.reach = 1.07;
         if (!q.has('smudge') && !q.has('ochre')) window.__seatSand.paint = { glow: 0.7, glowWidth: 0.4, glowOuter: true, map: '/img/art/sand-paint-rust.jpg', mapSize: Number(q.get('ps') || 1.1), mapAspect: 860 / 912, glowColor: '#E49D48' };
       })();
     </script>
