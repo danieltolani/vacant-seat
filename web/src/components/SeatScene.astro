@@ -67,7 +67,8 @@ const config = sceneConfig(preset, overrides);
     // butterflies or flowers, no sand apron. window.__seatGhostChairs: the chairs are not drawn but still cast their
     // shadows on the grass (a grass layer to put under a chair cut-out).
     const bare = !!(window as any).__seatBare, ghostChairs = !!(window as any).__seatGhostChairs;
-    if (cut || bare) { cfg.butterflies = undefined; cfg.flowers = undefined; cfg.shadowFigure = undefined; }
+    // window.__seatKeepButterflies (a page sets it): a bare page keeps the home page's butterflies
+    if (cut || bare) { if (cut || !(window as any).__seatKeepButterflies) cfg.butterflies = undefined; cfg.flowers = undefined; cfg.shadowFigure = undefined; }
     // Ring art view: a bigger grass patch so the lawn runs off the bottom of the frame (ring.patchReach),
     // with more blades to keep the same density (capped)
     {

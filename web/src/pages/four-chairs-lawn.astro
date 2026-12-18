@@ -22,6 +22,7 @@ import SeatScene from '../components/SeatScene.astro';
         var spinSaved = null; try { spinSaved = JSON.parse(localStorage.getItem('four-chairs-spin') || 'null'); } catch (e) {}
         window.__seatSpin = Number(q.get('spin') ?? 0); // still by default (Daniel, 18 Dec); ?spin=7 turns the whole stage
         if (spinSaved) window.__seatSpinCfg = spinSaved;
+        window.__seatKeepButterflies = q.get('bf') !== '0' && !q.has('ground'); // the home page's blue butterflies (?bf=0 leaves them out; never in the ?ground layer)
         window.__seatSpinGround = true; // the whole stage turns: lawn, sand, chairs and the toy gate together
         // toy Abuja City Gate on the lawn, front right (Daniel's mark, Figma 2655:81298); ?gate=0 leaves it out, ?gh = its height (m)
         // toy Zuma Rock, back left behind the left chair (?rock=0 leaves it out; ?rx ?rz position, ?rh height, ?rt turn)
