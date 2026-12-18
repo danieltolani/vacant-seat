@@ -41,20 +41,20 @@ import RsvpCard from '../components/RsvpCard.astro';
 
     <!-- above: the exhibition (VACANT-SEAT 2721:46299) -->
     <section class="wide" aria-label="One Vacant Seat exhibition">
-      <header class="top">
-        <h1 class="title">one vacant seat</h1>
-        <p class="sub">an&nbsp; interactive&nbsp; exhibition<br />on art,&nbsp; tech &amp; governance</p>
+      <header class="ov-top">
+        <h1 class="ov-title">one vacant seat</h1>
+        <p class="ov-sub">an&nbsp; interactive&nbsp; exhibition<br />on art,&nbsp; tech &amp; governance</p>
       </header>
-      <div class="info">
-        <p class="when">sat, jan 9th <span class="bar">|</span> 11:30am - 6pm</p>
-        <p class="where">bali recreational center, city park</p>
-        <p class="url">onevacantseat.com/exb</p>
-        <div class="logos">
-          <img class="vs" src="/vacant-seat-logo.svg" alt="Vacant Seat" width="132" height="66" />
-          <a class="entry" href="#rsvp"><img src="/img/exb/qr-exb.svg" alt="QR code: onevacantseat.com/exb" width="96" height="96" /><span>entry<br />free</span></a>
-          <img class="bali" src="/img/art/bali-logo.svg" alt="Bali" width="178" height="66" />
+      <div class="ov-info">
+        <p class="ov-when">sat, jan 9th <span class="ov-bar">|</span> 11:30am - 6pm</p>
+        <p class="ov-where">bali recreational center, city park</p>
+        <p class="ov-url">onevacantseat.com/exb</p>
+        <div class="ov-logos">
+          <img class="ov-vs" src="/vacant-seat-logo.svg" alt="Vacant Seat" width="132" height="66" />
+          <a class="ov-entry" href="#rsvp"><img src="/img/exb/qr-exb.svg" alt="QR code: onevacantseat.com/exb" width="96" height="96" /><span>entry<br />free</span></a>
+          <img class="ov-bali" src="/img/art/bali-logo.svg" alt="Bali" width="178" height="66" />
         </div>
-        <a class="reserve" href="#rsvp">Reserve a seat ↓</a>
+        <a class="ov-reserve" href="#rsvp">Reserve a seat ↓</a>
       </div>
     </section>
 
@@ -134,24 +134,24 @@ import RsvpCard from '../components/RsvpCard.astro';
   /* the exhibition: the flyer's type over the wide view */
   .exb .wide { position: relative; z-index: 1; height: var(--app-h, 100dvh); color: #0E102F; text-transform: uppercase; text-align: center;
     opacity: clamp(0, calc(var(--p) * 3.3 - 2.3), 1); }
-  .exb .top { position: absolute; left: 0; right: 0; top: 8vh; display: flex; flex-direction: column; align-items: center; gap: 2.2vh; }
-  .exb .title { margin: 0; font-family: 'PP Nikkei Journal', var(--font-display), sans-serif; font-weight: 800; font-size: clamp(44px, 6.2vw, 112px);
+  .exb .wide .ov-top { position: absolute; left: 0; right: 0; top: 8vh; display: flex; flex-direction: column; align-items: center; gap: 2.2vh; }
+  .exb .wide .ov-title { margin: 0; font-family: 'PP Nikkei Journal', var(--font-display), sans-serif; font-weight: 800; font-size: clamp(44px, 6.2vw, 112px);
     line-height: .831; letter-spacing: -0.02em; white-space: nowrap; text-box: trim-both cap alphabetic; }
-  .exb .sub { margin: 0; font: 700 clamp(15px, 1.7vw, 28px)/1.12 'Inter', var(--font-body); letter-spacing: -0.01em; }
-  .exb .info { position: absolute; left: 0; right: 0; bottom: 5vh; display: flex; flex-direction: column; align-items: center; gap: 1vh; }
-  .exb .info p { margin: 0; }
-  .exb .when, .exb .where { font: 700 clamp(16px, 1.75vw, 30px)/1.1 'Inter', var(--font-body); letter-spacing: -0.02em; color: #fff; text-shadow: 0 1px 12px rgba(0, 30, 10, .35); }
-  .exb .bar { padding: 0 .6em; }
-  .exb .url { font: 700 clamp(13px, 1.2vw, 20px)/1 'Inter', var(--font-body); letter-spacing: .08em; color: #fff; background: #B1122A; padding: .45em .6em; border-radius: 2px; margin-top: .6vh !important; }
-  .exb .logos { display: flex; align-items: center; justify-content: center; gap: clamp(28px, 5vw, 80px); margin-top: 1.4vh; }
-  .exb .logos > img { height: clamp(30px, 3.2vw, 52px); width: auto; display: block; filter: brightness(0) invert(1) drop-shadow(0 1px 8px rgba(0, 30, 10, .35)); }
-  .exb .entry { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; text-decoration: none; }
-  .exb .entry img { width: clamp(64px, 5.6vw, 96px); height: auto; display: block; background: #fff; padding: 5px; border-radius: 2px; }
-  .exb .entry span { font: 700 clamp(12px, 1.1vw, 18px)/.95 'Inter', var(--font-body); letter-spacing: -0.01em; text-shadow: 0 1px 10px rgba(0, 30, 10, .35); }
-  .exb .reserve { margin-top: 1.6vh; font: 700 12px/1 'Inter', var(--font-body); letter-spacing: .72px; color: #00221b; background: #fff; border: 1px solid #0d0d0d; border-radius: 2px; padding: 12px 16px; text-decoration: none; }
+  .exb .wide .ov-sub { margin: 0; font: 700 clamp(15px, 1.7vw, 28px)/1.12 'Inter', var(--font-body); letter-spacing: -0.01em; }
+  .exb .wide .ov-info { position: absolute; left: 0; right: 0; bottom: 5vh; display: flex; flex-direction: column; align-items: center; gap: 1vh; }
+  .exb .wide .ov-info p { margin: 0; }
+  .exb .wide .ov-when, .exb .wide .ov-where { font: 700 clamp(16px, 1.75vw, 30px)/1.1 'Inter', var(--font-body); letter-spacing: -0.02em; color: #fff; text-shadow: 0 1px 12px rgba(0, 30, 10, .35); }
+  .exb .wide .ov-bar { padding: 0 .6em; }
+  .exb .wide .ov-url { font: 700 clamp(13px, 1.2vw, 20px)/1 'Inter', var(--font-body); letter-spacing: .08em; color: #fff; background: #B1122A; padding: .45em .6em; border-radius: 2px; margin-top: .6vh !important; }
+  .exb .wide .ov-logos { display: flex; align-items: center; justify-content: center; gap: clamp(28px, 5vw, 80px); margin-top: 1.4vh; }
+  .exb .wide .ov-logos > img { height: clamp(30px, 3.2vw, 52px); width: auto; display: block; filter: brightness(0) invert(1) drop-shadow(0 1px 8px rgba(0, 30, 10, .35)); }
+  .exb .wide .ov-entry { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; text-decoration: none; }
+  .exb .wide .ov-entry img { width: clamp(64px, 5.6vw, 96px); height: auto; display: block; background: #fff; padding: 5px; border-radius: 2px; }
+  .exb .wide .ov-entry span { font: 700 clamp(12px, 1.1vw, 18px)/.95 'Inter', var(--font-body); letter-spacing: -0.01em; text-shadow: 0 1px 10px rgba(0, 30, 10, .35); }
+  .exb .wide .ov-reserve { margin-top: 1.6vh; font: 700 12px/1 'Inter', var(--font-body); letter-spacing: .72px; color: #00221b; background: #fff; border: 1px solid #0d0d0d; border-radius: 2px; padding: 12px 16px; text-decoration: none; }
   @media (max-width: 640px) {
-    .exb .top { top: 10vh; }
-    .exb .title { font-size: 10vw; }
-    .exb .info { bottom: 4vh; }
+    .exb .wide .ov-top { top: 10vh; }
+    .exb .wide .ov-title { font-size: 10vw; }
+    .exb .wide .ov-info { bottom: 4vh; }
   }
 </style>
