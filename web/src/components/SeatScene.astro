@@ -498,7 +498,7 @@ const config = sceneConfig(preset, overrides);
     // Spin (?spin=5, or window.__seatSpin = 5): the ring set-up turns a full 360° round its centre every N seconds,
     // sine in-out (lib/chair-landing's 'sineInOut'), then loops. window.__spinT (seconds) pins it to a time, for frame grabs.
     const spinSecs = Number((window as any).__seatSpin ?? new URLSearchParams(location.search).get('spin') ?? 0);
-    let spin: THREE.Group | null = null;
+    let spin: THREE.Group | null = null, spinT = 0;
     if (spinSecs > 0 && ringOn) {
       spin = new THREE.Group(); spin.position.set(cfg.chair.x, 0, cfg.chair.z); scene.add(spin);
       for (const o of [chairRig, ...ringChairs.slice(1)]) spin.attach(o);
@@ -780,12 +780,13 @@ const config = sceneConfig(preset, overrides);
         flowers?.update(t, camera);
         if (!stopped) footsteps.forEach((w) => w.update(dt));
         landing.update(dt);
-        if (spin) { const st = (window as any).__spinT ?? t, p = (st % spinSecs) / spinSecs; spin.rotation.y = 2 * Math.PI * (0.5 - 0.5 * Math.cos(Math.PI * p)); }
         if (walkers.length) {
           scene.updateMatrixWorld();
           walkers.forEach((w) => w.feet.forEach(stepFoot));
         }
       }
+      // the spin runs even with Reduce Motion on (it was asked for on this page), but not in a hidden tab
+      if (spin && !document.hidden) { spinT += dt; const st = (window as any).__spinT ?? spinT, p = (st % spinSecs) / spinSecs; spin.rotation.y = 2 * Math.PI * (0.5 - 0.5 * Math.cos(Math.PI * p)); }
       ground.update(renderer, animate && !stopped ? dt : 0);
       if (crt) crt.render(scene, camera, reduceMotion ? 0 : t); else renderer.render(scene, camera);
       placePins();
