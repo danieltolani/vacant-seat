@@ -276,6 +276,14 @@ const config = sceneConfig(preset, overrides);
     // Reveal ring (cfg.chair.reveal, e.g. /exb): the page's chair stays exactly where it is; the other chairs of the
     // exhibition set-up stand round a centre just behind it, hidden until the page calls window.__seatReveal(t),
     // t 0 → 1: one after another they drop in from above and settle back to back with it.
+    // things that come in with the reveal (the toy gate and rock, when a reveal page sets them): they grow up out of
+    // the lawn after the chairs land; revealT keeps the last t for ones that finish loading later
+    const revealLater: THREE.Object3D[] = []; let revealT = 0;
+    const growLater = (o: THREE.Object3D) => {
+      const base = (o.userData.baseScale ??= o.scale.x);
+      const k = THREE.MathUtils.clamp((revealT - 0.55) / 0.4, 0, 1), e = 1 - Math.pow(1 - k, 3);
+      o.visible = k > 0; o.scale.setScalar(base * Math.max(e, 0.001));
+    };
     const reveal = (cfg.chair as any).reveal as { count: number; radius: number; others?: any; drop?: number } | undefined;
     if (reveal && !ringOn) {
       const t0 = deg(cfg.chair.turn);
@@ -294,6 +302,7 @@ const config = sceneConfig(preset, overrides);
       }
       const drop = reveal.drop ?? 2.2;
       (window as any).__seatReveal = (t: number) => {
+        revealT = t; revealLater.forEach(growLater);
         extra.forEach((e, i) => {
           const k = THREE.MathUtils.clamp((t - i * 0.14) / 0.55, 0, 1), s = 1 - Math.pow(1 - k, 3);   // ease-out: falls fast, settles
           e.c.visible = k > 0;
@@ -652,7 +661,9 @@ const config = sceneConfig(preset, overrides);
     // Backdrop: the Abuja City Gate far behind the seat (Blender: SEATS_v01-20261202_DT_abuja-city-gate.blend),
     // in the same newsprint ash as the chair, flag in greens, coat of arms printed flat.
     // Zuma Rock (cfg.rock): built in code, printed in pale granite tones so it sits back in the haze
-    if (cfg.rock && !cut && !bare && (!cfg.rock.artOnly || (artParam() !== null))) {
+    // window.__seatScenery (a page sets it, e.g. /exb): the art view's far Zuma Rock + savanna without the rest of the art view
+    const scenery = !!(window as any).__seatScenery;
+    if (cfg.rock && !cut && !bare && (!cfg.rock.artOnly || scenery || (artParam() !== null))) {
       const rk = cfg.rock;
       const rockMat = newsprintMaterial(rk.tones ?? {}, renderer.getPixelRatio());
       rockMat.side = THREE.DoubleSide;
@@ -672,7 +683,7 @@ const config = sceneConfig(preset, overrides);
       scene.add(rock);
     }
     // Far ground + haze (cfg.terrain): the lawn runs on into savanna and hills, and the fog says how far the rock is
-    if (cfg.terrain && !cut && !bare && (!cfg.terrain.artOnly || (artParam() !== null))) {
+    if (cfg.terrain && !cut && !bare && (!cfg.terrain.artOnly || scenery || (artParam() !== null))) {
       const tr = createTerrain(cfg.terrain, [cfg.chair.x, cfg.chair.z], renderer.getPixelRatio());
       scene.add(tr.group);
       if (cfg.terrain.tropics) scene.add(createTropics(cfg.terrain.tropics, tr.height, [cfg.chair.x, cfg.chair.z], renderer.getPixelRatio()));
@@ -751,6 +762,7 @@ const config = sceneConfig(preset, overrides);
         const holder = new THREE.Group(); holder.add(inner);
         holder.position.set(toyCfg.x, 0, toyCfg.z); holder.rotation.y = deg(toyCfg.turn ?? 0);
         scene.add(holder);
+        if (reveal && !ringOn) { revealLater.push(holder); growLater(holder); }
         if (spin) { scene.updateMatrixWorld(true); spin.attach(holder); }
       });
     }
@@ -772,6 +784,7 @@ const config = sceneConfig(preset, overrides);
       const holder = new THREE.Group(); holder.add(rk);
       holder.position.set(rockToy.x, 0, rockToy.z); holder.rotation.y = deg(rockToy.turn ?? 0);
       scene.add(holder);
+      if (reveal && !ringOn) { revealLater.push(holder); growLater(holder); }
       if (spin) { scene.updateMatrixWorld(true); spin.attach(holder); }
     }
     figPos[COUNT].set(cfg.chair.x, cfg.chair.z);
