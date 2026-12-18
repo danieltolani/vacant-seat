@@ -1,0 +1,196 @@
+---
+// /crowd: the four exhibition chairs on a stage, with a crowd of people standing round it — one 3D scene, one
+// camera, so the chairs and the crowd are always seen from the same angle (unlike pasting the chair cut-out onto a
+// crowd drawn from another view). The people are the site's ActorCore figure with African hairstyles built in code
+// (lib/crowd.ts), drawn flat in the poster's yellow. The panel (top right) moves the camera and reshapes the crowd;
+// settings are kept in this browser, "Copy settings" hands them over. Transparent page; ?clean hides the panel.
+// Layers for Figma: ?only=crowd, ?only=chairs, ?only=stage (same camera), or tick them off in the panel.
+import '../styles/global.css';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>VACANTSEAT · crowd</title>
+    <script is:inline>if (new URLSearchParams(location.search).has('clean')) document.documentElement.classList.add('clean');</script>
+  </head>
+  <body class="crowd-page">
+    <div class="frame"><canvas id="c"></canvas></div>
+    <details id="panel" open>
+      <summary>Crowd + camera</summary>
+      <div class="rows"></div>
+      <div class="bar"><button type="button" id="reset">Reset</button><button type="button" id="copy">Copy settings</button><button type="button" id="png">Save PNG</button></div>
+      <p class="note" id="status">Loading…</p>
+    </details>
+  </body>
+</html>
+<style is:global>
+  html, body { background: transparent !important; }
+  body.crowd-page { margin: 0; height: 100vh; overflow: hidden; display: grid; place-items: center; }
+  body.crowd-page .frame { position: relative; height: 100vh; aspect-ratio: 4 / 5; max-width: 100vw; }
+  body.crowd-page canvas { width: 100%; height: 100%; display: block; }
+  #panel { position: fixed; top: 12px; right: 12px; z-index: 5; background: rgba(20,20,20,.85); color: #fff; padding: 8px 12px; border-radius: 8px; width: 300px; max-height: calc(100vh - 24px); overflow: auto; font: 12px/1.3 system-ui, sans-serif; }
+  #panel summary { cursor: pointer; font-weight: 700; margin-bottom: 6px; }
+  #panel h4 { margin: 8px 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
+  #panel .row { display: grid; grid-template-columns: 96px 1fr 46px; gap: 6px; align-items: center; margin: 3px 0; }
+  #panel .row output { font-variant-numeric: tabular-nums; text-align: right; }
+  #panel .bar { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  #panel button { font: inherit; background: #333; color: #fff; border: 1px solid #555; border-radius: 4px; padding: 4px 8px; cursor: pointer; }
+  #panel .note { opacity: .7; margin: 6px 0 0; }
+  .clean #panel { display: none; }
+</style>
+<script>
+  import * as THREE from 'three';
+  import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+  import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+  import { newsprintMaterial, applyNewsprint, addOutline } from '../lib/newsprint';
+  import { sceneConfig } from '../lib/scenes';
+  import { buildCrowd, CROWD_DEFAULTS, type CrowdOptions } from '../lib/crowd';
+
+  const q = new URLSearchParams(location.search);
+  const KEY = 'crowd-scene';
+  // camera: orbit round the stage centre. elev = degrees above the ground, dist = metres from the centre,
+  // yaw = turn round (0 = in front of the white chair), lens = mm (36 mm sensor), aim = height it looks at (m), shift = frame offset
+  const CAM_DEFAULTS = { elev: 48, dist: 9.5, yaw: 0, lens: 45, aim: 0.3, shift: 0 };
+  const SCENE_DEFAULTS = { stage: 1.25, showStage: 1, showChairs: 1, showCrowd: 1, shadows: 1, stageColor: '#0B4024' };
+  type Cfg = typeof CAM_DEFAULTS & typeof SCENE_DEFAULTS & CrowdOptions;
+  const DEFAULTS: Cfg = { ...CAM_DEFAULTS, ...SCENE_DEFAULTS, ...CROWD_DEFAULTS };
+  let cfg: Cfg = { ...DEFAULTS };
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
+  for (const k of Object.keys(DEFAULTS)) { const v = q.get(k); if (v !== null) (cfg as any)[k] = typeof (DEFAULTS as any)[k] === 'string' ? v : Number(v); }
+  const only = q.get('only');
+  if (only) { cfg.showStage = +(only === 'stage'); cfg.showChairs = +(only === 'chairs'); cfg.showCrowd = +(only === 'crowd'); }
+
+  const canvas = document.getElementById('c') as HTMLCanvasElement;
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 0.8, 0.05, 200);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x886644, 2.2));
+  const sun = new THREE.DirectionalLight(0xffffff, 2);
+  sun.position.set(-4, 3.5, 1.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.5, far: 15 });
+  sun.shadow.radius = 9; sun.shadow.blurSamples = 20; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+  scene.add(sun);
+  // shadow-only floor (soft shadows of the chairs), and the stage disc under the chairs
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: 0x181818, opacity: 0.35 }));
+  floor.receiveShadow = true; floor.position.y = 0.001; scene.add(floor);
+  const stage = new THREE.Mesh(new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: cfg.stageColor }));
+  scene.add(stage);
+
+  const status = document.getElementById('status')!;
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const [chairG, actorG, walkG, danceG] = await Promise.all(['/models/chair.glb', '/models/dancer.glb', '/models/walk-think.glb', '/models/dance-graceful.glb'].map((u) => loader.loadAsync(u)));
+
+  // the four chairs, as on the art page: back to back, facing out, the white one to camera, the others black
+  const home = sceneConfig('home'), ring = home.chair.ring!, SC = home.chair.scale;
+  const chairs = new THREE.Group(); scene.add(chairs);
+  {
+    const white = newsprintMaterial({}, renderer.getPixelRatio());
+    const dark = new THREE.MeshLambertMaterial({ color: 0xffffff }); applyNewsprint(dark, ring.others ?? {}, renderer.getPixelRatio(), 'ras-newsprint-dark');
+    const t0 = THREE.MathUtils.degToRad(ring.turn ?? 0);
+    for (let i = 0; i < ring.count; i++) {
+      const a = t0 + (i * 2 * Math.PI) / ring.count, c = chairG.scene.clone(true);
+      c.scale.setScalar(SC);
+      c.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = i ? dark : white; m.castShadow = true; m.frustumCulled = false; } });
+      addOutline(c, 0.012 / SC);
+      c.position.set(Math.sin(a) * ring.radius, 0, Math.cos(a) * ring.radius); c.rotation.y = a;
+      chairs.add(c);
+    }
+  }
+
+  const clips = [walkG.animations[0], danceG.animations[0]].filter(Boolean);
+  let crowd: ReturnType<typeof buildCrowd> | null = null;
+  const rebuildCrowd = () => {
+    if (crowd) { scene.remove(crowd.group); crowd.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !(m as any).isSkinnedMesh) m.geometry?.dispose?.(); }); }
+    crowd = buildCrowd(actorG.scene, clips, cfg);
+    scene.add(crowd.group);
+    status.textContent = `${crowd.people.length} people`;
+    apply();
+  };
+
+  function placeCamera() {
+    const w = canvas.clientWidth || 800, h = canvas.clientHeight || 1000;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    const half = 18 / cfg.lens;                                  // 36 mm sensor across the longer side
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(w >= h ? half / camera.aspect : half));
+    const e = THREE.MathUtils.degToRad(cfg.elev), y = THREE.MathUtils.degToRad(cfg.yaw) + THREE.MathUtils.degToRad(ring.turn ?? 0);
+    camera.position.set(Math.sin(y) * Math.cos(e) * cfg.dist, cfg.aim + Math.sin(e) * cfg.dist, Math.cos(y) * Math.cos(e) * cfg.dist);
+    camera.lookAt(0, cfg.aim, 0);
+    if (cfg.shift) camera.setViewOffset(w, h, 0, -cfg.shift * h, w, h); else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  }
+  function apply() {
+    placeCamera();
+    stage.scale.setScalar(cfg.stage); stage.visible = !!cfg.showStage; (stage.material as THREE.MeshBasicMaterial).color.set(cfg.stageColor);
+    chairs.visible = !!cfg.showChairs; floor.visible = (!!cfg.shadows && !!cfg.showChairs) || (!!cfg.showCrowd && !!cfg.crowdShadows);
+    if (crowd) { crowd.group.visible = !!cfg.showCrowd; crowd.recolour(camera, cfg); }
+  }
+  addEventListener('resize', apply);
+  rebuildCrowd();
+  renderer.setAnimationLoop(() => renderer.render(scene, camera));
+  (window as any).__crowd = { cfg, apply, rebuildCrowd, camera, scene };
+
+  // ---- panel ----
+  type Row = { k: keyof Cfg; label: string; min?: number; max?: number; step?: number; unit?: string; group?: string; rebuild?: boolean; kind?: 'color' | 'check' };
+  const ROWS: Row[] = [
+    { group: 'Camera', k: 'elev', label: 'Height angle', min: 5, max: 89, step: 0.5, unit: '°' },
+    { k: 'dist', label: 'Distance', min: 2, max: 30, step: 0.1, unit: 'm' },
+    { k: 'yaw', label: 'Turn round', min: -180, max: 180, step: 1, unit: '°' },
+    { k: 'lens', label: 'Lens', min: 14, max: 135, step: 1, unit: 'mm' },
+    { k: 'aim', label: 'Looks at', min: -2, max: 2, step: 0.05, unit: 'm' },
+    { k: 'shift', label: 'Frame shift', min: -0.5, max: 0.5, step: 0.01 },
+    { group: 'Stage', k: 'stage', label: 'Stage size', min: 0.3, max: 6, step: 0.05, unit: 'm' },
+    { k: 'stageColor', label: 'Stage colour', kind: 'color' },
+    { k: 'showStage', label: 'Show stage', kind: 'check' },
+    { k: 'showChairs', label: 'Show chairs', kind: 'check' },
+    { k: 'shadows', label: 'Chair shadows', kind: 'check' },
+    { k: 'showCrowd', label: 'Show crowd', kind: 'check' },
+    { group: 'Crowd', k: 'count', label: 'People', min: 10, max: 900, step: 10, rebuild: true },
+    { k: 'inner', label: 'Clear circle', min: 0.6, max: 8, step: 0.05, unit: 'm', rebuild: true },
+    { k: 'outer', label: 'Reaches to', min: 2, max: 30, step: 0.1, unit: 'm', rebuild: true },
+    { k: 'spacing', label: 'Spacing', min: 0.35, max: 2, step: 0.01, unit: 'm', rebuild: true },
+    { k: 'height', label: 'Height', min: 1.3, max: 2.1, step: 0.01, unit: 'm', rebuild: true },
+    { k: 'face', label: 'Face jitter', min: 0, max: 180, step: 1, unit: '°', rebuild: true },
+    { k: 'dance', label: 'Dancing', min: 0, max: 1, step: 0.05, rebuild: true },
+    { k: 'seed', label: 'Shuffle', min: 1, max: 99, step: 1, rebuild: true },
+    { k: 'crowdShadows', label: 'Their shadows', kind: 'check', rebuild: true },
+    { group: 'Colour', k: 'base', label: 'Base', kind: 'color' },
+    { k: 'far', label: 'Far darker', min: 0, max: 0.8, step: 0.01 },
+    { k: 'near', label: 'Near darker', min: 0, max: 0.9, step: 0.01 },
+    { k: 'edge', label: 'Contour', min: 0, max: 0.04, step: 0.001, unit: 'm', rebuild: true },
+    { k: 'edgeLift', label: 'Contour light', min: -0.3, max: 0.3, step: 0.01 },
+  ];
+  const rows = document.querySelector('#panel .rows')!;
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {} };
+  let pending = 0;
+  for (const r of ROWS) {
+    if (r.group) rows.insertAdjacentHTML('beforeend', `<h4>${r.group}</h4>`);
+    const input = r.kind === 'color' ? `<input type="color" data-k="${r.k}" />` : r.kind === 'check' ? `<input type="checkbox" data-k="${r.k}" />` : `<input type="range" data-k="${r.k}" min="${r.min}" max="${r.max}" step="${r.step}" />`;
+    rows.insertAdjacentHTML('beforeend', `<div class="row"><span>${r.label}</span>${input}<output></output></div>`);
+  }
+  rows.querySelectorAll<HTMLInputElement>('input[data-k]').forEach((el) => {
+    const r = ROWS.find((x) => x.k === el.dataset.k)!, out = el.nextElementSibling as HTMLOutputElement, k = r.k as string;
+    const show = () => { const v = (cfg as any)[k]; out.textContent = r.kind ? '' : `${(+v).toFixed((r.step ?? 1) < 0.1 ? 2 : (r.step ?? 1) < 1 ? 1 : 0)}${r.unit ?? ''}`; };
+    if (r.kind === 'check') el.checked = !!(cfg as any)[k]; else el.value = String((cfg as any)[k]);
+    show();
+    el.addEventListener('input', () => {
+      (cfg as any)[k] = r.kind === 'check' ? +el.checked : r.kind === 'color' ? el.value : +el.value;
+      show(); save();
+      if (r.rebuild) { clearTimeout(pending); pending = window.setTimeout(rebuildCrowd, 250); } else apply();
+    });
+  });
+  document.getElementById('reset')!.addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} location.search = ''; });
+  document.getElementById('copy')!.addEventListener('click', async () => {
+    const text = JSON.stringify(cfg);
+    try { await navigator.clipboard.writeText(text); (document.getElementById('copy')!).textContent = 'Copied'; setTimeout(() => (document.getElementById('copy')!.textContent = 'Copy settings'), 1200); } catch { prompt('Settings', text); }
+  });
+  document.getElementById('png')!.addEventListener('click', () => {
+    renderer.render(scene, camera);
+    const a = document.createElement('a'); a.download = `VacantSeat-crowd${only ? '-' + only : ''}.png`; a.href = canvas.toDataURL('image/png'); a.click();
+  });
+</script>
