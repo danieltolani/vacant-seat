@@ -68,7 +68,9 @@ const config = sceneConfig(preset, overrides);
     // shadows on the grass (a grass layer to put under a chair cut-out).
     const bare = !!(window as any).__seatBare, ghostChairs = !!(window as any).__seatGhostChairs;
     // window.__seatKeepButterflies (a page sets it): a bare page keeps the home page's butterflies
-    if (cut || bare) { if (cut || !(window as any).__seatKeepButterflies) cfg.butterflies = undefined; cfg.flowers = undefined; cfg.shadowFigure = undefined; }
+    // window.__seatFlowersAt (a page sets it): a bare page keeps the home page's daisies, at these spots ([x, z, stem?] in m)
+    const flowersAt = (window as any).__seatFlowersAt as ([number, number] | [number, number, number])[] | undefined;
+    if (cut || bare) { if (cut || !(window as any).__seatKeepButterflies) cfg.butterflies = undefined; if (cut || !flowersAt) cfg.flowers = undefined; else if (cfg.flowers) cfg.flowers = { ...cfg.flowers, at: flowersAt }; cfg.shadowFigure = undefined; }
     // Ring art view: a bigger grass patch so the lawn runs off the bottom of the frame (ring.patchReach),
     // with more blades to keep the same density (capped)
     {
@@ -943,7 +945,7 @@ const config = sceneConfig(preset, overrides);
     // steps the clock frame by frame (the live loop pauses), renders each frame as the stills are rendered
     // (1500 × 1500 view at pixel ratio 2), crops and scales it to `out`, and hands each PNG (with alpha) to `write`.
     const loopSecs = Number((window as any).__seatLoop ?? 0);
-    if (loopSecs > 0) { grass.setLoop(loopSecs); if (butterflies) butterflies.loop = loopSecs; }
+    if (loopSecs > 0) { grass.setLoop(loopSecs); if (butterflies) butterflies.loop = loopSecs; if (flowers) flowers.loop = loopSecs; }
     (window as any).__seatRecord = async (o: { fps: number; crop: [number, number, number, number]; out: [number, number]; write: (i: number, b: Blob) => Promise<void>; progress?: (i: number, n: number) => void }) => {
       if (!loopSecs) throw new Error('set window.__seatLoop first');
       recording = true;

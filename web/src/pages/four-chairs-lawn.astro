@@ -25,6 +25,8 @@ import SeatScene from '../components/SeatScene.astro';
         // ?record: the loop recorder (button top right). ?loop = loop length in s (default 16 when recording); the stage holds still
         if (q.has('record') || q.has('loop')) { window.__seatLoop = Number(q.get('loop') || 16); window.__seatSpin = 0; }
         window.__seatKeepButterflies = q.get('bf') !== '0' && !q.has('ground'); // the home page's blue butterflies (?bf=0 leaves them out; never in the ?ground layer)
+        // the home page's daisies, re-placed for this lawn: clear of the rock, the gate and the chair legs (?flowers=0 leaves them out)
+        if (q.get('flowers') !== '0') window.__seatFlowersAt = [[-0.48, 0.38], [0.06, 0.4], [0.78, -0.02], [0.6, -0.55], [-0.9, 0.02], [-0.62, 0.12], [0.74, 0.4]];
         window.__seatSpinGround = true; // the whole stage turns: lawn, sand, chairs and the toy gate together
         // toy Abuja City Gate on the lawn, front right (Daniel's mark, Figma 2655:81298); ?gate=0 leaves it out, ?gh = its height (m)
         // toy Zuma Rock, back left behind the left chair (?rock=0 leaves it out; ?rx ?rz position, ?rh height, ?rt turn)

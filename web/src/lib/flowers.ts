@@ -80,11 +80,14 @@ export class Flowers {
   }
 
   /** Sway, and keep each head facing the camera, tipped back like a daisy turned to the sky. */
+  /** > 0: sway rates rounded to whole cycles in this many seconds, so a looping render repeats exactly. */
+  loop = 0;
+  private q(f: number) { if (!this.loop) return f; const u = (2 * Math.PI) / this.loop; return Math.max(1, Math.round(f / u)) * u; }
   update(t: number, camera: THREE.Camera) {
     const v = new THREE.Vector3();
     for (const d of this.daisies) {
-      d.root.rotation.x = d.amp * Math.sin(1.3 * t + d.phase);
-      d.root.rotation.z = d.amp * 0.7 * Math.sin(0.9 * t + 2 * d.phase);
+      d.root.rotation.x = d.amp * Math.sin(this.q(1.3) * t + d.phase);
+      d.root.rotation.z = d.amp * 0.7 * Math.sin(this.q(0.9) * t + 2 * d.phase);
       const head = d.root.userData.head as THREE.Mesh;
       d.root.updateMatrixWorld();
       head.getWorldPosition(v);
