@@ -679,11 +679,14 @@ const config = sceneConfig(preset, overrides);
     if (toyCfg) {
       loader.loadAsync('/models/abuja-gate.glb').then((g) => {
         const toy = g.scene, pr = renderer.getPixelRatio();
-        const WHITE = { paper: '#FFFFFF', light: '#F4F3EF', mid: '#DAD7CF', dark: '#A9A59B', ink: '#7D7970' }; // white concrete: its shadows stay pale
+        // toy size: the print marks go fine (small hatch and dots, little twist) so they don't swamp the shape
+        const FINE = { hatch: 1.6, dots: 1.5, twist: 0.2, exposure: 0.78 };
+        const WHITE = { ...FINE, paper: '#FFFFFF', light: '#F4F3EF', mid: '#DAD7CF', dark: '#A9A59B', ink: '#8F8B82' }; // white concrete: its shadows stay pale
         const concrete = newsprintMaterial(WHITE, pr);
-        const green = newsprintMaterial({ paper: '#3FB070', light: '#2E9A5A', mid: '#1F7A44', dark: '#0E4424' }, pr);
+        const green = newsprintMaterial({ ...FINE, paper: '#3FB070', light: '#2E9A5A', mid: '#1F7A44', dark: '#0E4424' }, pr);
         const white = newsprintMaterial(WHITE, pr);
         const ink = new THREE.MeshBasicMaterial({ color: 0x55524b });
+        const letters = new THREE.MeshBasicMaterial({ color: 0x1b7a43 }); // YOU ARE WELCOME in the gate's green, flat so it reads
         toy.traverse((o) => {
           const m = o as THREE.Mesh;
           if (!m.isMesh) return;
@@ -691,7 +694,13 @@ const config = sceneConfig(preset, overrides);
           if (/Coat/.test(name)) { const sm = m.material as THREE.MeshStandardMaterial; m.material = new THREE.MeshBasicMaterial({ map: sm.map ?? sm.emissiveMap, transparent: true, alphaTest: 0.4 }); }
           else if (/Flag Green/.test(name)) m.material = green;
           else if (/Flag White/.test(name)) m.material = white;
-          else if (/Ink|Cable|Lettering/.test(name)) m.material = ink;
+          else if (/Lettering/.test(name) || /lettering|welcome|text/i.test(m.name)) {
+            m.material = letters;
+            // a touch bigger round its own centre so it reads at toy size
+            m.geometry.computeBoundingBox(); const c = m.geometry.boundingBox!.getCenter(new THREE.Vector3());
+            m.geometry.translate(-c.x, -c.y, -c.z); m.geometry.scale(1.3, 1.45, 1); m.geometry.translate(c.x, c.y, c.z);
+          }
+          else if (/Ink|Cable/.test(name)) m.material = ink;
           else m.material = concrete;
           m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
         });
