@@ -2,6 +2,8 @@
 // The four-chair cut-out (VacantSeat-four-chairs-cutout, used in the exhibition poster VACANT-SEAT 2610:60251):
 // the exhibition's four chairs back to back, white front seat, black others, with their soft floor shadows, on a
 // transparent page — no grass, rock, trees or gate. Same as /?art&cut&angle=poster.
+// It spins (7 s a turn by default, ?spin=0 holds it still) and the chairs lean and settle on their legs; the panel
+// top right tunes it live and remembers the settings in this browser. ?clean hides the panel (for screen recording).
 import '../styles/global.css';
 import SeatScene from '../components/SeatScene.astro';
 ---
@@ -12,13 +14,96 @@ import SeatScene from '../components/SeatScene.astro';
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.svg" />
     <title>VACANTSEAT · four chairs</title>
-    <script is:inline>window.__seatArt = ''; window.__seatCut = true; window.__seatAngle = 'poster'; window.__seatSpin = Number(new URLSearchParams(location.search).get('spin') ?? 5); // spins by default (5 s a turn); ?spin=0 holds it still</script>
+    <script is:inline>
+      window.__seatArt = ''; window.__seatCut = true; window.__seatAngle = 'home'; // the angle the original cut-out (VacantSeat-four-chairs-cutout) was rendered from
+      (function () {
+        var q = new URLSearchParams(location.search), saved = null;
+        try { saved = JSON.parse(localStorage.getItem('four-chairs-spin') || 'null'); } catch (e) {}
+        window.__seatSpin = Number(q.get('spin') ?? (saved && saved.secs) ?? 7); // spins by default (7 s a turn); ?spin=0 holds it still
+        if (saved) window.__seatSpinCfg = saved;
+        if (q.has('clean')) document.documentElement.classList.add('clean');
+      })();
+    </script>
   </head>
   <body class="four-chairs">
     <SeatScene preset="home" fullscreen />
+    <details id="spinPanel" open>
+      <summary>Spin + settle</summary>
+      <div class="rows"></div>
+      <div class="bar">
+        <button type="button" id="play">Pause</button>
+        <input id="scrub" type="range" min="0" max="1" step="0.001" value="0" />
+        <output id="time">0.00 s</output>
+      </div>
+      <div class="bar">
+        <button type="button" id="reset">Reset</button>
+        <button type="button" id="copy">Copy settings</button>
+      </div>
+    </details>
   </body>
 </html>
 <style is:global>
   html, body { background: transparent !important; }
   body.four-chairs { margin: 0; height: 100vh; overflow: hidden; }
+  #spinPanel { position: fixed; top: 12px; right: 12px; z-index: 5; background: rgba(20,20,20,.85); color: #fff; padding: 8px 12px; border-radius: 8px; width: 300px; font: 12px/1.3 system-ui, sans-serif; }
+  #spinPanel summary { cursor: pointer; font-weight: 700; margin-bottom: 6px; }
+  #spinPanel h4 { margin: 8px 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
+  #spinPanel .row { display: grid; grid-template-columns: 96px 1fr 44px; gap: 6px; align-items: center; margin: 3px 0; }
+  #spinPanel .row output, #spinPanel #time { font-variant-numeric: tabular-nums; text-align: right; }
+  #spinPanel .bar { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+  #spinPanel .bar input { flex: 1; }
+  #spinPanel button { font: inherit; background: #333; color: #fff; border: 1px solid #555; border-radius: 4px; padding: 4px 8px; cursor: pointer; }
+  #spinPanel select { font: inherit; background: #333; color: #fff; border: 1px solid #555; border-radius: 4px; }
+  .clean #spinPanel { display: none; }
 </style>
+<script>
+  // Live controls for the spin (SeatScene's window.__spinSet / __spinGet / __spinPlay / __spinSeek).
+  type Row = { k: string; label: string; min: number; max: number; step: number; unit?: string; group?: string };
+  const ROWS: Row[] = [
+    { group: 'Turn', k: 'secs', label: 'Turn time', min: 1.5, max: 15, step: 0.1, unit: 's' },
+    { k: 'hold', label: 'Pause after', min: -1, max: 4, step: 0.05, unit: 's' },
+    { group: 'Lean (as it slows)', k: 'lean', label: 'Lean', min: 0, max: 15, step: 0.1, unit: '°' },
+    { k: 'riseFrom', label: 'Starts lifting', min: 0, max: 0.95, step: 0.01, unit: '×' },
+    { k: 'peakAt', label: 'Furthest tip', min: 0.05, max: 0.99, step: 0.01, unit: '×' },
+    { group: 'Settle (after it lands)', k: 'settleFirst', label: 'First rock', min: 0, max: 1, step: 0.01, unit: '×' },
+    { k: 'settleDecay', label: 'Each rock', min: 0, max: 0.9, step: 0.01, unit: '×' },
+    { k: 'settleTime', label: 'Rock time', min: 0.06, max: 0.8, step: 0.01, unit: 's' },
+    { k: 'hit', label: 'Landing jolt', min: 0, max: 4, step: 0.05, unit: '×' },
+  ];
+  const KEY = 'four-chairs-spin';
+  const panel = document.getElementById('spinPanel')!, rows = panel.querySelector('.rows')!;
+  const fmt = (r: Row, v: number) => (r.k === 'hold' && v < 0 ? 'auto' : v.toFixed(r.step < 0.1 ? 2 : 1) + (r.unit === '×' ? '' : r.unit ?? ''));
+  for (const r of ROWS) {
+    if (r.group) rows.insertAdjacentHTML('beforeend', `<h4>${r.group}</h4>`);
+    rows.insertAdjacentHTML('beforeend', `<div class="row" title="${r.k}"><span>${r.label}</span><input data-k="${r.k}" type="range" min="${r.min}" max="${r.max}" step="${r.step}" /><output></output></div>`);
+  }
+  rows.insertAdjacentHTML('beforeend', `<div class="row"><span>Direction</span><select data-k="dir"><option value="1">Anticlockwise</option><option value="-1">Clockwise</option></select><output></output></div>`);
+  const w = window as any;
+  const start = () => {
+    const cfg = w.__spinGet();
+    const save = () => { const c = w.__spinGet(); delete c.cycle; delete c.t; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch {} };
+    panel.querySelectorAll<HTMLInputElement>('input[data-k]').forEach((el) => {
+      const r = ROWS.find((x) => x.k === el.dataset.k)!, out = el.nextElementSibling as HTMLOutputElement;
+      el.value = String(cfg[r.k]); out.textContent = fmt(r, cfg[r.k]);
+      el.addEventListener('input', () => { w.__spinSet({ [r.k]: +el.value }); out.textContent = fmt(r, +el.value); save(); });
+    });
+    const dirSel = panel.querySelector<HTMLSelectElement>('select[data-k="dir"]')!;
+    dirSel.value = String(cfg.dir);
+    dirSel.addEventListener('change', () => { w.__spinSet({ dir: +dirSel.value }); save(); });
+    const play = document.getElementById('play')!, scrub = document.getElementById('scrub') as HTMLInputElement, time = document.getElementById('time')!;
+    let playing = true, dragging = false;
+    play.addEventListener('click', () => { playing = !playing; w.__spinPlay(playing); play.textContent = playing ? 'Pause' : 'Play'; });
+    scrub.addEventListener('pointerdown', () => { dragging = true; w.__spinPlay(false); });
+    scrub.addEventListener('input', () => { const g = w.__spinGet(); w.__spinSeek(+scrub.value * g.cycle); });
+    addEventListener('pointerup', () => { if (dragging) { dragging = false; w.__spinPlay(playing); } });
+    const tick = () => { const g = w.__spinGet(); if (!dragging) scrub.value = String(g.t / g.cycle); time.textContent = `${g.t.toFixed(2)} s`; requestAnimationFrame(tick); };
+    tick();
+    document.getElementById('reset')!.addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} w.__spinSet({ ...w.__spinDefaults }); location.reload(); });
+    document.getElementById('copy')!.addEventListener('click', async () => {
+      const c = w.__spinGet(); delete c.cycle; delete c.t;
+      const text = JSON.stringify(c);
+      try { await navigator.clipboard.writeText(text); (document.getElementById('copy')!).textContent = 'Copied'; setTimeout(() => (document.getElementById('copy')!.textContent = 'Copy settings'), 1200); } catch { prompt('Settings', text); }
+    });
+  };
+  if (w.__spinGet) start(); else addEventListener('seat:spin-ready', start, { once: true });
+</script>

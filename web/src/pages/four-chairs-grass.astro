@@ -1,0 +1,27 @@
+---
+// Grass layer for the four-chair cut-out (VACANT-SEAT 2635:67534): the home page's grass seen from the cut-out's
+// poster angle, with the chairs' shadows on it but the chairs themselves left out, on a transparent page — to sit
+// under the chair cut-out, masked to the stage shape. ?chairs shows the chairs too (to line it up).
+import '../styles/global.css';
+import SeatScene from '../components/SeatScene.astro';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>VACANTSEAT · four chairs grass</title>
+    <script is:inline>
+      window.__seatArt = ''; window.__seatBare = true; window.__seatAngle = 'poster';
+      window.__seatGhostChairs = !new URLSearchParams(location.search).has('chairs');
+    </script>
+  </head>
+  <body class="four-chairs-grass">
+    <SeatScene preset="home" fullscreen />
+  </body>
+</html>
+<style is:global>
+  html, body { background: transparent !important; }
+  body.four-chairs-grass { margin: 0; height: 100vh; overflow: hidden; }
+</style>

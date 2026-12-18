@@ -45,6 +45,8 @@ const config = sceneConfig(preset, overrides);
   import { createTropics } from '../lib/tropics';
   import { createGate } from '../lib/gate';
   import { scatterCards } from '../lib/cards';
+  import { legTips } from '../lib/chair-landing';
+  import { rigChairLegs, poseLegs, DEFAULT_ROCK, type RockSettings } from '../lib/chair-rock';
   import { MOVER, footTravel, ringPath, withRingPath } from '../lib/dance-path';
   import { CRTPass } from '../lib/crt';
   import { GrooveLayer } from '../lib/groove';
@@ -61,7 +63,11 @@ const config = sceneConfig(preset, overrides);
     // ?cut (with ?art): chairs only on a transparent page (no rock, savanna, palms or gate either), for PNG cut-outs: no grass, flowers, butterflies or
     // unseen person; the chairs' soft floor shadows stay
     const cut = new URLSearchParams(location.search).has('cut') || !!(window as any).__seatCut; // a page can ask for it too (art 2)
-    if (cut) { cfg.butterflies = undefined; cfg.flowers = undefined; cfg.shadowFigure = undefined; }
+    // window.__seatBare (a page sets it): chairs and grass only, on a transparent page — no rock, savanna, trees, gate,
+    // butterflies or flowers, no sand apron. window.__seatGhostChairs: the chairs are not drawn but still cast their
+    // shadows on the grass (a grass layer to put under a chair cut-out).
+    const bare = !!(window as any).__seatBare, ghostChairs = !!(window as any).__seatGhostChairs;
+    if (cut || bare) { cfg.butterflies = undefined; cfg.flowers = undefined; cfg.shadowFigure = undefined; }
     // Ring art view: a bigger grass patch so the lawn runs off the bottom of the frame (ring.patchReach),
     // with more blades to keep the same density (capped)
     {
@@ -149,7 +155,7 @@ const config = sceneConfig(preset, overrides);
     if (cut) grass.group.visible = false;
     // ?clear (with ?art): the whole scene on a transparent page, minus the sand apron round the lawn, so the grass
     // edge sits straight on whatever goes behind it
-    if (new URLSearchParams(location.search).has('clear'))
+    if (new URLSearchParams(location.search).has('clear') || bare)
       grass.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && (m.material as THREE.Material).customProgramCacheKey?.() === 'ras-grass-sand') m.visible = false; });
 
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -496,19 +502,90 @@ const config = sceneConfig(preset, overrides);
     }
     scene.add(chairRig);
     // Spin (?spin=5, or window.__seatSpin = 5): the ring set-up turns a full 360° round its centre every N seconds,
-    // sine in-out (lib/chair-landing's 'sineInOut'), then loops. window.__spinT (seconds) pins it to a time, for frame grabs.
-    const spinSecs = Number((window as any).__seatSpin ?? new URLSearchParams(location.search).get('spin') ?? 0);
-    let spin: THREE.Group | null = null, spinT = 0;
-    if (spinSecs > 0 && ringOn) {
+    // sine in-out (lib/chair-landing's 'sineInOut'), then pauses while the chairs settle, and loops.
+    // Each chair sits on the leg rig from /globe (lib/chair-rock.ts) and leans onto its leading legs as the turn
+    // slows: it starts to lift at `riseFrom` of the turn, tips furthest (`lean`°) at `peakAt`, falls back under
+    // gravity (θ = peak·(1 − x²)) to land as the turn stops, then rocks back and forth to settle (first rock
+    // `settleFirst` × the lean, each next one × `settleDecay`, `settleTime` s per rock). `hold` = pause after the
+    // turn (−1 = just as long as the settle). All live-tunable: window.__spinSet({ lean: 3, … }) — the /four-chairs
+    // panel uses it. URL params of the same names set the start values; ?rock=0 turns the lean off.
+    // window.__spinT (seconds) pins it to a time, for frame grabs.
+    const spinQ = new URLSearchParams(location.search);
+    const spinSecs0 = Number((window as any).__seatSpin ?? spinQ.get('spin') ?? 0);
+    const SPIN_DEFAULTS = { secs: spinSecs0 || 7, dir: 1, lean: 1.4, riseFrom: 0.07, peakAt: 0.88, settleFirst: 0.64, settleDecay: 0.24, settleTime: 0.28, hold: -1, hit: 0.2 }; // Daniel's tuned values (18 Dec)
+    const spinCfg: typeof SPIN_DEFAULTS = { ...SPIN_DEFAULTS, ...((window as any).__seatSpinCfg ?? {}) };
+    for (const k of Object.keys(SPIN_DEFAULTS) as (keyof typeof SPIN_DEFAULTS)[]) { const v = spinQ.get(k === 'hold' ? 'hold' : k); if (v !== null && k !== 'secs') spinCfg[k] = Number(v); }
+    let spin: THREE.Group | null = null, spinT = 0, spinCycle = 0, spinPlaying = true;
+    const spinRock: RockSettings = structuredClone(DEFAULT_ROCK);
+    const spinLegs: { rig: ReturnType<typeof rigChairLegs>; travel: THREE.Vector2; table: { lean: Float32Array; hop: Float32Array; hz: number; n: number } }[] = [];
+    const leanTable = (dir: THREE.Vector2) => {
+      const S = spinCfg, T = S.secs, hz = 240, d2 = dir.clone().multiplyScalar(S.dir);
+      const target = THREE.MathUtils.degToRad(Math.max(0, S.lean));
+      const n = Math.round((T + 6) * hz), th = new Float32Array(n), hits: [number, number][] = [];
+      const iFrom = Math.round(Math.min(S.riseFrom, S.peakAt - 0.01) * T * hz), iPeak = Math.round(Math.min(S.peakAt, 0.999) * T * hz), iLand = Math.round(T * hz);
+      for (let i = iFrom; i < iPeak; i++) { const x = (i - iFrom) / Math.max(1, iPeak - iFrom); th[i] = target * Math.sin((Math.PI / 2) * x); } // eases up to the peak
+      for (let i = iPeak; i < iLand; i++) { const x = (i - iPeak) / Math.max(1, iLand - iPeak); th[i] = target * (1 - x * x); }             // falls, speeding up
+      hits.push([iLand, 1]);
+      let i0 = iLand, a = target * S.settleFirst, sign = -1;
+      while (target > 0 && a > THREE.MathUtils.degToRad(0.12) && i0 < n) {         // the settle: rocks back and forth, shrinking
+        const d = Math.max(2, Math.round(S.settleTime * Math.pow(a / (target * S.settleFirst), 0.2) * hz));
+        for (let j = 0; j < d && i0 + j < n; j++) th[i0 + j] = sign * a * Math.sin((Math.PI * j) / d);
+        i0 += d; hits.push([i0, (a / target) * 0.5]); a *= S.settleDecay; sign = -sign;
+      }
+      const settle = (i0 - iLand) / hz;
+      spinCycle = T + (S.hold >= 0 ? S.hold : Math.max(0.3, settle + 0.25));
+      const m = Math.round(spinCycle * hz), lean = new Float32Array(m * 2), hop = new Float32Array(m);
+      for (let i = 0; i < m; i++) { const v = th[Math.min(i, n - 1)]; lean[i * 2] = v * d2.x; lean[i * 2 + 1] = v * d2.y; }
+      const span = Math.round(0.08 * hz);
+      for (const [i, w] of hits) for (let j = 0; j < span && i + j < m; j++) hop[i + j] = Math.max(hop[i + j], w * Math.sin((Math.PI * j) / span));
+      return { lean, hop, hz, n: m };
+    };
+    const spinRebuild = () => { for (const l of spinLegs) l.table = leanTable(l.travel); if (!spinLegs.length) spinCycle = spinCfg.secs + Math.max(0, spinCfg.hold); };
+    (window as any).__spinSet = (patch: Partial<typeof SPIN_DEFAULTS>) => { Object.assign(spinCfg, patch); spinRebuild(); return { ...spinCfg }; };
+    (window as any).__spinGet = () => ({ ...spinCfg, cycle: spinCycle, t: spinT % (spinCycle || 1) });
+    (window as any).__spinPlay = (on: boolean) => { spinPlaying = on; };
+    (window as any).__spinSeek = (t: number) => { spinT = t; };
+    (window as any).__spinDefaults = { ...SPIN_DEFAULTS };
+    if (spinSecs0 > 0 && ringOn) {
       spin = new THREE.Group(); spin.position.set(cfg.chair.x, 0, cfg.chair.z); scene.add(spin);
-      for (const o of [chairRig, ...ringChairs.slice(1)]) spin.attach(o);
+      if (spinQ.get('rock') !== '0') {
+        try { const saved = JSON.parse(localStorage.getItem('globe-rock') || 'null'); if (saved) Object.assign(spinRock, saved, { hit: saved.hit ?? 1 }); } catch {}
+        scene.updateMatrixWorld(true);
+        for (const c of ringChairs) {
+          const pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3();
+          c.matrixWorld.decompose(pos, quat, scl);
+          c.removeFromParent(); c.position.set(0, 0, 0); c.quaternion.identity(); c.scale.copy(scl);
+          const wrap = new THREE.Group(); wrap.add(c);                 // chair at rest in its own frame
+          const rig = rigChairLegs(wrap);
+          const holder = new THREE.Group(); holder.position.set(pos.x - cfg.chair.x, 0, pos.z - cfg.chair.z); holder.quaternion.copy(quat);
+          holder.add(rig.root); spin.add(holder);
+          // the way the chair travels as the set-up turns (+Y), in the chair's own frame
+          const v = new THREE.Vector3(holder.position.z, 0, -holder.position.x).normalize().applyQuaternion(quat.clone().invert());
+          const travel = new THREE.Vector2(v.x, v.z);
+          spinLegs.push({ rig, travel, table: leanTable(travel) });
+        }
+        chairRig.removeFromParent();
+      } else for (const o of [chairRig, ...ringChairs.slice(1)]) spin.attach(o);
+      spinRebuild();
+      dispatchEvent(new Event('seat:spin-ready'));
+    }
+    if (ghostChairs) {
+      const ghosts = new Map<THREE.Material, THREE.Material>();
+      for (const root of [chairRig, ...ringChairs]) root.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        const mat = m.material as THREE.Material;
+        if ((mat as THREE.ShaderMaterial).isShaderMaterial && mat.side === THREE.BackSide) { m.visible = false; return; } // ink contour shell
+        let g = ghosts.get(mat); if (!g) { g = mat.clone(); g.colorWrite = false; g.depthWrite = false; ghosts.set(mat, g); }
+        m.material = g;
+      });
     }
     if (cfg.cards) scatterCards(cfg.cards, scene, ringChairs, ringSeats.length ? ringSeats : [{ x: chairRig.position.x, z: chairRig.position.z, turn: deg(cfg.chair.turn) }]);
 
     // Backdrop: the Abuja City Gate far behind the seat (Blender: SEATS_v01-20261202_DT_abuja-city-gate.blend),
     // in the same newsprint ash as the chair, flag in greens, coat of arms printed flat.
     // Zuma Rock (cfg.rock): built in code, printed in pale granite tones so it sits back in the haze
-    if (cfg.rock && !cut && (!cfg.rock.artOnly || (artParam() !== null))) {
+    if (cfg.rock && !cut && !bare && (!cfg.rock.artOnly || (artParam() !== null))) {
       const rk = cfg.rock;
       const rockMat = newsprintMaterial(rk.tones ?? {}, renderer.getPixelRatio());
       rockMat.side = THREE.DoubleSide;
@@ -528,7 +605,7 @@ const config = sceneConfig(preset, overrides);
       scene.add(rock);
     }
     // Far ground + haze (cfg.terrain): the lawn runs on into savanna and hills, and the fog says how far the rock is
-    if (cfg.terrain && !cut && (!cfg.terrain.artOnly || (artParam() !== null))) {
+    if (cfg.terrain && !cut && !bare && (!cfg.terrain.artOnly || (artParam() !== null))) {
       const tr = createTerrain(cfg.terrain, [cfg.chair.x, cfg.chair.z], renderer.getPixelRatio());
       scene.add(tr.group);
       if (cfg.terrain.tropics) scene.add(createTropics(cfg.terrain.tropics, tr.height, [cfg.chair.x, cfg.chair.z], renderer.getPixelRatio()));
@@ -538,7 +615,7 @@ const config = sceneConfig(preset, overrides);
       grass.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && (m.material as THREE.Material).customProgramCacheKey?.() === 'ras-grass-sand') m.visible = false; });
       if (!new URLSearchParams(location.search).has('clear')) { document.documentElement.style.background = f ? f[2] : ''; document.body.style.background = f ? f[2] : ''; }
     }
-    if (cfg.gate && !cut && (!cfg.gate.artOnly || (artParam() !== null))) scene.add(createGate(cfg.gate, renderer.getPixelRatio()));
+    if (cfg.gate && !cut && !bare && (!cfg.gate.artOnly || (artParam() !== null))) scene.add(createGate(cfg.gate, renderer.getPixelRatio()));
     if (cfg.backdrop) {
       const b = cfg.backdrop;
       loader.loadAsync(b.url).then((g) => {
@@ -786,7 +863,12 @@ const config = sceneConfig(preset, overrides);
         }
       }
       // the spin runs even with Reduce Motion on (it was asked for on this page), but not in a hidden tab
-      if (spin && !document.hidden) { spinT += dt; const st = (window as any).__spinT ?? spinT, p = (st % spinSecs) / spinSecs; spin.rotation.y = 2 * Math.PI * (0.5 - 0.5 * Math.cos(Math.PI * p)); }
+      if (spin && !document.hidden) {
+        if (spinPlaying) spinT += dt;
+        const st = (window as any).__spinT ?? spinT, C = spinCycle || spinCfg.secs, p = Math.min(1, (st % C) / spinCfg.secs);
+        spin.rotation.y = spinCfg.dir * 2 * Math.PI * (0.5 - 0.5 * Math.cos(Math.PI * p));
+        for (const l of spinLegs) poseLegs(l.rig.pivots, l.table, st % C, spinRock, l.rig.root, 0.88 * cfg.chair.scale * 0.008 * spinCfg.hit);
+      }
       ground.update(renderer, animate && !stopped ? dt : 0);
       if (crt) crt.render(scene, camera, reduceMotion ? 0 : t); else renderer.render(scene, camera);
       placePins();
