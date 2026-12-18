@@ -109,7 +109,8 @@ export const scenes = {
       // ?art&angle=home: the home page's higher camera looking down 15°, framed to show the rock
       angles: {
         // the event landing page (/exb, VACANT-SEAT 2481:45675): pulled back, set-up a little higher, so the title has sky and the details have lawn
-        exb: { view: { zoom: 0.52, shift: 0.1 } },
+        // Dec 18: back on the art view's low, level camera (the chairs rise into the rock), and no Bali gate
+        exb: { view: { zoom: 0.52, shift: 0.1 }, persp: { position: [0.058, -2.377, 0.62], rotX: 84 }, gate: false },
           // the four-chair cut-out (/four-chairs, poster VACANT-SEAT 2610:60251): the set-up's own turn, camera a touch above seat height
           poster: { turn: -12, view: { zoom: 0.8, shift: 0.05 }, persp: { position: [0, -2.377, 0.86], rotX: 80 } },
         home: { view: { zoom: 0.72, shift: 0.1 },

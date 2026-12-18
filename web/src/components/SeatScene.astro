@@ -82,7 +82,15 @@ const config = sceneConfig(preset, overrides);
         cfg.patchReach = reach;
         // ?angle=name picks another saved camera for this view (ring.angles), e.g. ?art&angle=home
         const alt = r.angles?.[new URLSearchParams(location.search).get('angle') ?? (window as any).__seatAngle ?? ''];
-        if (alt) { if (alt.turn !== undefined) r.turn = alt.turn; if (alt.view) r.view = alt.view; r.persp = alt.persp; if (alt.terrain && cfg.terrain) Object.assign(cfg.terrain, alt.terrain); }
+        if (alt) { if (alt.turn !== undefined) r.turn = alt.turn; if (alt.view) r.view = alt.view; r.persp = alt.persp; if (alt.terrain && cfg.terrain) Object.assign(cfg.terrain, alt.terrain);
+          // gate: false — no Bali gate in this framing, and none of the planting placed round it
+          if ((alt as any).gate === false && cfg.gate) {
+            const g = cfg.gate, near = (x: number, z: number) => Math.hypot(x - g.x, z - g.z) < 8;
+            const tp = cfg.terrain?.tropics as any;
+            if (tp?.spots) tp.spots = tp.spots.filter((s: any) => !near(s[0], s[1]));
+            if (tp?.clear) tp.clear = tp.clear.filter((c: any) => !near(c[0], c[1]));
+            cfg.gate = undefined;
+          } }
         if ((window as any).__seatView) r.view = { ...r.view, ...(window as any).__seatView }; // a page can reframe (zoom / shift)
         if (r.persp && cfg.persp) cfg.persp = { ...cfg.persp, ...r.persp }; // its own, lower camera
         cfg.blades = { desktop: Math.round(cfg.blades.desktop * k), touch: Math.round(cfg.blades.touch * k) };
