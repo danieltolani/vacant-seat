@@ -189,7 +189,12 @@ export type GrassOptions = {
   newsprint?: NewsprintOptions;
   pixelRatio?: number;
   /** Sand apron around the grass: how far it reaches (× the patch), where its fade starts (0..1 of that), colours. */
-  sand?: { reach?: number; fadeFrom?: number; near?: THREE.ColorRepresentation; far?: THREE.ColorRepresentation; rough?: number; newsprint?: NewsprintOptions };
+  sand?: { reach?: number; fadeFrom?: number; near?: THREE.ColorRepresentation; far?: THREE.ColorRepresentation; rough?: number; newsprint?: NewsprintOptions;
+    /** Painted look (ochre on canvas): mottled flecks, a canvas weave, short dabbed brush marks and a ragged but
+     *  readable edge instead of long streaks. Colours: near/far set the blend, fleck/rust the speckles. */
+    paint?: { fleck?: THREE.ColorRepresentation; rust?: THREE.ColorRepresentation; glow?: number; weave?: number;
+      /** a painted swatch to take every pixel's colour from (tiled across the ground), its size on the ground (m) and the wash colour by the grass */
+      map?: string; mapSize?: number; glowColor?: THREE.ColorRepresentation } };
   /** Lawn outline instead of the oval: the grass rim's distance from the centre at 64 even angles (atan2(z/b, x/a)
    *  from −π), in patch units. The sand apron follows the same shape, `sand.reach` times further out. */
   shape?: number[];
@@ -395,13 +400,21 @@ export function createGrass(ground: GroundData, patch: Patch, opts: GrassOptions
     uSandFade: { value: new THREE.Vector2(1 / sand.reach, sand.fadeFrom) }, // grass rim, where the fade starts (in sand-disc units)
     uShade: uniforms.uShade,
   };
+
+  const paint = sand.paint;
+  if (paint) Object.assign(sandUniforms, { uFleck: { value: new THREE.Color(paint.fleck ?? '#B9A23E') }, uRust: { value: new THREE.Color(paint.rust ?? '#C46A34') } });
+  if (paint?.map) {
+    const tex = new THREE.TextureLoader().load(paint.map);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping; tex.anisotropy = 8;
+    Object.assign(sandUniforms, { uPaintMap: { value: tex }, uPaintScale: { value: 1 / (paint.mapSize ?? 0.6) }, uGlowCol: { value: new THREE.Color(paint.glowColor ?? '#C09453') } });
+  }
   sandMat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, sandUniforms, shapeU);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vLocal; varying vec2 vWorldXZ;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position.xz; vWorldXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\n${REACH_GLSL}\n${NOISE_GLSL}\n${STREAK_GLSL}\nuniform vec3 uSandNear, uSandFar, uShade; uniform vec2 uSandFade;\nvarying vec2 vLocal; varying vec2 vWorldXZ;`)
+      .replace('#include <common>', `#include <common>\n${REACH_GLSL}\n${NOISE_GLSL}\n${STREAK_GLSL}\nuniform vec3 uSandNear, uSandFar, uShade; uniform vec2 uSandFade;${paint ? ' uniform vec3 uFleck, uRust;' : ''}${paint?.map ? ' uniform sampler2D uPaintMap; uniform float uPaintScale; uniform vec3 uGlowCol;' : ''}\nvarying vec2 vLocal; varying vec2 vWorldXZ;`)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
         vec2 sq = vLocal * float(${shapeMax.toFixed(5)});             // apron units: 1 = the sand's outer edge on the oval
         float sr = length(sq) / reachAt(atan(sq.y, sq.x));            // 0 centre .. 1 outer edge of the apron (follows the lawn shape)
@@ -410,11 +423,30 @@ export function createGrass(ground: GroundData, patch: Patch, opts: GrassOptions
         vec3 col = mix(uSandNear, uSandFar, smoothstep(0.0, 0.85, outer)); // warm by the grass, dusty grey-beige far outer
         col *= mix(0.88, 1.1, streak);                               // the brush strokes
         col = mix(col, uShade, 0.12 * (1.0 - outer) * smoothstep(0.0, 1.0, vLocal.y)); // a little shadow under the front edge
+        ${paint ? `
+        // painted: ochre blend mottled with dry flecks, short dabbed marks, a canvas weave, a lighter wash by the grass
+        vec2 wp = vWorldXZ;
+        float m1 = vnoise(wp * 9.0 + 3.1), m2 = vnoise(wp * 23.0 + 7.7), m3 = vnoise(wp * 55.0 + 1.9);
+        vec2 dabQ = vec2(wp.x * 70.0 + vnoise(wp * 6.0) * 4.0, wp.y * 38.0);   // short strokes, a little sideways
+        float dab = vnoise(dabQ) * 0.6 + vnoise(dabQ * 2.3 + 5.0) * 0.4;
+        vec3 pc = mix(uSandNear, uSandFar, smoothstep(0.0, 1.0, outer) * 0.7 + (m1 - 0.5) * 0.5);
+        pc = mix(pc, uFleck, smoothstep(0.62, 0.85, m2 * 0.6 + dab * 0.4) * 0.55);       // dry yellow-green flecks
+        pc = mix(pc, uRust, smoothstep(0.6, 0.9, m3 * 0.5 + m1 * 0.5) * 0.35);          // warmer, pinker patches
+        pc *= mix(0.9, 1.08, dab);
+        ${paint.map ? `// every pixel from the painted swatch (its own flecks and canvas weave), aspect kept (760 × 280)
+        pc = texture2D(uPaintMap, vec2(wp.x, wp.y * 2.714) * uPaintScale).rgb;
+        pc = mix(pc, uGlowCol, ${(paint.glow ?? 0.35).toFixed(3)} * (1.0 - smoothstep(0.0, 0.25, outer)));` : ''}
+        ${paint.map ? '' : `pc = mix(pc, mix(uSandFar, vec3(1.0, 0.93, 0.75), 0.35), ${(paint.glow ?? 0.35).toFixed(3)} * (1.0 - smoothstep(0.0, 0.22, outer)));`} // light wash at the grass
+        vec2 fc = gl_FragCoord.xy;
+        pc *= 1.0 + ${(paint.map ? 0 : paint.weave ?? 0.06).toFixed(3)} * (sin(fc.x * 1.6) * sin(fc.y * 1.6 + sin(fc.x * 0.05)));          // canvas weave
+        col = pc;` : ''}
         diffuseColor.rgb *= col;
         vec3 npMass = diffuseColor.rgb; float npPress = 0.0; float npTip = 0.0; // for the newsprint marks (sand.newsprint)
         // the fade: driven by distance, roughened by the streaks so it ends in dry-brush wisps, not a soft disc
-        diffuseColor.a *= 1.0 - smoothstep(uSandFade.y, 1.0, outer + (streak - 0.5) * ${sand.rough.toFixed(3)});
-        diffuseColor.a *= 1.0 - smoothstep(1.0, 1.06, sr); // nothing past the apron's edge (the streaks could leave faint wisps out there)`);
+        ${paint ? `diffuseColor.a *= 1.0 - smoothstep(uSandFade.y, 1.0, outer + (dab - 0.5) * ${sand.rough.toFixed(3)} + (m3 - 0.5) * 0.04); // ragged dabbed edge`
+                : `diffuseColor.a *= 1.0 - smoothstep(uSandFade.y, 1.0, outer + (streak - 0.5) * ${sand.rough.toFixed(3)});`}
+        diffuseColor.a *= 1.0 - smoothstep(1.0, 1.06, sr); // nothing past the apron's edge (the streaks could leave faint wisps out there)`)
+      .replace('#include <opaque_fragment>', paint?.map ? '  outgoingLight = diffuseColor.rgb; // the swatch pixels as painted, not relit\n#include <opaque_fragment>' : '#include <opaque_fragment>');
   };
   // sand in the site's print style: tone bands, stipple and hatching over the warm-to-dusty blend (same cache key,
   // so pages that hide the apron still find it)
