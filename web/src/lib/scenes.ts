@@ -108,7 +108,7 @@ export const scenes = {
       persp: { position: [0.058, -2.377, 0.62], rotX: 84 },
       // ?art&angle=home: the home page's higher camera looking down 15°, framed to show the rock
       angles: {
-        // the event landing page (/exb2027, VACANT-SEAT 2481:45675): pulled back, set-up a little higher, so the title has sky and the details have lawn
+        // the event landing page (/exb, VACANT-SEAT 2481:45675): pulled back, set-up a little higher, so the title has sky and the details have lawn
         exb: { view: { zoom: 0.52, shift: 0.1 } },
           // the four-chair cut-out (/four-chairs, poster VACANT-SEAT 2610:60251): the set-up's own turn, camera a touch above seat height
           poster: { turn: -12, view: { zoom: 0.8, shift: 0.05 }, persp: { position: [0, -2.377, 0.86], rotX: 80 } },

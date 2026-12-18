@@ -10,7 +10,7 @@ if (process.env.VERCEL !== '1') {
   process.exit(0);
 }
 const pages = 'src/pages', parked = '.home-only-parked';
-const PUBLIC = ['index.astro', 'rsvp.astro', 'admin.astro', 'exb2027.astro']; // exb2027: the exhibition landing page
+const PUBLIC = ['index.astro', 'rsvp.astro', 'admin.astro', 'exb.astro']; // exb: the exhibition landing page (was /exb2027)
 mkdirSync(parked, { recursive: true });
 for (const name of readdirSync(pages)) {
   if (PUBLIC.includes(name)) continue;
