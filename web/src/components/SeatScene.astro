@@ -573,6 +573,8 @@ const config = sceneConfig(preset, overrides);
     (window as any).__spinDefaults = { ...SPIN_DEFAULTS };
     if (spinSecs0 > 0 && ringOn) {
       spin = new THREE.Group(); spin.position.set(cfg.chair.x, 0, cfg.chair.z); scene.add(spin);
+      // window.__seatSpinGround (a page sets it): the lawn and sand turn with the chairs, like a turntable
+      if ((window as any).__seatSpinGround) { scene.updateMatrixWorld(true); spin.attach(grass.group); }
       if (spinQ.get('rock') !== '0') {
         try { const saved = JSON.parse(localStorage.getItem('globe-rock') || 'null'); if (saved) Object.assign(spinRock, saved, { hit: saved.hit ?? 1 }); } catch {}
         scene.updateMatrixWorld(true);
@@ -668,6 +670,39 @@ const config = sceneConfig(preset, overrides);
         gate.rotation.y = deg(b.turn ?? 0);
         outlined.forEach((o) => addOutline(o, (b.outline ?? 0.02) / b.scale, '#8C938C'));
         scene.add(gate);
+      });
+    }
+    // Toy Abuja City Gate standing on the lawn (window.__seatToyGate = { x, z, height, turn } in metres/degrees,
+    // a page sets it): the backdrop model at toy size, printed in the white chair's newsprint whites with a green flag,
+    // casting its shadow on the grass; it rides the spin with the chairs when the stage turns
+    const toyCfg = (window as any).__seatToyGate as { x: number; z: number; height: number; turn?: number } | undefined;
+    if (toyCfg) {
+      loader.loadAsync('/models/abuja-gate.glb').then((g) => {
+        const toy = g.scene, pr = renderer.getPixelRatio();
+        const WHITE = { paper: '#FFFFFF', light: '#F4F3EF', mid: '#DAD7CF', dark: '#A9A59B', ink: '#7D7970' }; // white concrete: its shadows stay pale
+        const concrete = newsprintMaterial(WHITE, pr);
+        const green = newsprintMaterial({ paper: '#3FB070', light: '#2E9A5A', mid: '#1F7A44', dark: '#0E4424' }, pr);
+        const white = newsprintMaterial(WHITE, pr);
+        const ink = new THREE.MeshBasicMaterial({ color: 0x55524b });
+        toy.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (!m.isMesh) return;
+          const name = (m.material as THREE.Material).name || '';
+          if (/Coat/.test(name)) { const sm = m.material as THREE.MeshStandardMaterial; m.material = new THREE.MeshBasicMaterial({ map: sm.map ?? sm.emissiveMap, transparent: true, alphaTest: 0.4 }); }
+          else if (/Flag Green/.test(name)) m.material = green;
+          else if (/Flag White/.test(name)) m.material = white;
+          else if (/Ink|Cable|Lettering/.test(name)) m.material = ink;
+          else m.material = concrete;
+          m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
+        });
+        const box = new THREE.Box3().setFromObject(toy), size = box.getSize(new THREE.Vector3());
+        const k = toyCfg.height / size.y, cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
+        const inner = new THREE.Group(); toy.position.set(-cx, -box.min.y, -cz); inner.add(toy);   // base centre at the origin
+        inner.scale.setScalar(k);
+        const holder = new THREE.Group(); holder.add(inner);
+        holder.position.set(toyCfg.x, 0, toyCfg.z); holder.rotation.y = deg(toyCfg.turn ?? 0);
+        scene.add(holder);
+        if (spin) { scene.updateMatrixWorld(true); spin.attach(holder); }
       });
     }
     figPos[COUNT].set(cfg.chair.x, cfg.chair.z);

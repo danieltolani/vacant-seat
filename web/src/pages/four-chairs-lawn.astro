@@ -20,8 +20,11 @@ import SeatScene from '../components/SeatScene.astro';
         window.__seatArt = ''; window.__seatBare = true; window.__seatKeepSand = q.get('sand') !== '0'; window.__seatAngle = 'home'; // the orange sand ring; ?sand=0 hides it
         // the same spin + leg settle as /four-chairs (7 s a turn, his tuned settings; uses any saved from that page's panel). ?spin=0 holds it still
         var spinSaved = null; try { spinSaved = JSON.parse(localStorage.getItem('four-chairs-spin') || 'null'); } catch (e) {}
-        window.__seatSpin = Number(q.get('spin') ?? (spinSaved && spinSaved.secs) ?? 7);
+        window.__seatSpin = Number(q.get('spin') ?? 0); // still by default (Daniel, 18 Dec); ?spin=7 turns the whole stage
         if (spinSaved) window.__seatSpinCfg = spinSaved;
+        window.__seatSpinGround = true; // the whole stage turns: lawn, sand, chairs and the toy gate together
+        // toy Abuja City Gate on the lawn, front right (Daniel's mark, Figma 2655:81298); ?gate=0 leaves it out, ?gh = its height (m)
+        if (q.get('gate') !== '0') window.__seatToyGate = { x: 0.425, z: 0.25, height: Number(q.get('gh') || 0.32), turn: Number(q.get('gt') || -8) };
         window.__seatPatchReach = 1.6;
         // framed with room all round, lawn in the middle of the picture (?zoom, ?shift to adjust)
         if (q.has('zoom') || q.has('shift')) window.__seatView = { zoom: Number(q.get('zoom') || 0.72), shift: Number(q.get('shift') || 0.1) }; // default: the same framing as /four-chairs
