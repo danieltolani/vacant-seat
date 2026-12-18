@@ -1,13 +1,12 @@
 ---
-// Exhibition + RSVP in one page: ONE VACANT SEAT, Bali Abuja, 9 Jan 2027.
-// Opens as the RSVP page, exactly (/rsvp itself, on top: chair, stickers, card, all of it).
-// Scrolling on (wheel / swipe up) fades the RSVP away while the art scene behind pulls back from the white chair to the
-// wide view — four chairs rising into Zuma Rock — and the exhibition's headline, nav and details come in.
-// Scrolling back (or RESERVE A SEAT) returns to the RSVP. The page itself never scrolls: a progress value drives it.
+// Exhibition + RSVP in one page: ONE VACANT SEAT, Bali Abuja, 9 Jan 2027 (info: the flyer, VACANT-SEAT 2721:46299).
+// It opens at the bottom, on the RSVP — the /rsvp page exactly (same scene, chair, stickers, card, sizing).
+// The exhibition sits above it: scrolling up, the card goes down and away, the camera pulls back from the chair
+// (window.__seatBlend), the other three chairs drop in round it (window.__seatReveal), and the flyer's details
+// come in with the wide view. One scene, one real scroll.
 import '../styles/global.css';
 import SeatScene from '../components/SeatScene.astro';
-import HatchNav from '../components/HatchNav.astro';
-const chips = ['4 GAMES', '4 HOURS', '4 GUESTS', 'N400K'];
+import RsvpCard from '../components/RsvpCard.astro';
 ---
 <!doctype html>
 <html lang="en">
@@ -16,75 +15,96 @@ const chips = ['4 GAMES', '4 HOURS', '4 GUESTS', 'N400K'];
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, interactive-widget=overlays-content" />
     <link rel="icon" href="/favicon.svg" />
     <title>One Vacant Seat · Abuja Exhibition · Jan 09</title>
-    <meta name="description" content="One Vacant Seat: an open exhibition on art, tech and governance. Bali Recreational Center, City Park, Abuja. Jan 09, 11am to 6pm. Free entry. Reserve a seat." />
+    <meta name="description" content="One Vacant Seat: an interactive exhibition on art, tech and governance. Sat, Jan 9th, 11:30am to 6pm, Bali Recreational Center, City Park, Abuja. Entry free. Reserve a seat." />
     <link rel="canonical" href="https://onevacantseat.com/exb" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700&display=swap" rel="stylesheet" />
-    <script is:inline>window.__seatArt = ''; window.__seatAngle = 'exb';</script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Nanum+Pen+Script&family=Permanent+Marker&display=swap" rel="stylesheet" />
+    <script is:inline>if ('scrollRestoration' in history) history.scrollRestoration = 'manual';</script>
   </head>
   <body class="exb">
-    <!-- behind: the art scene (starts close on the white chair, pulled back by the script) -->
-    <SeatScene preset="home" fullscreen />
+    <!-- the /rsvp scene, word for word, plus the exhibition's other three chairs (hidden until the pull-back) -->
+    <SeatScene preset="home" fullscreen overrides={{
+      patchReach: 2.3,
+      blades: { desktop: 420_000, touch: 220_000 },
+      chair: { scale: 1.25, x: 0, z: -0.145, turn: -10, style: 'newsprint', landing: true, stack: 3, stackArtOnly: true,
+        reveal: { count: 4, radius: 0.65, drop: 2.4, others: { paper: '#6E7370', light: '#3A403D', mid: '#232826', dark: '#121614', ink: '#000000', bounce: '#0B2A1E', exposure: 0.62 } } } as any,
+      stickers: { size: 0.085, spots: [
+        { u: 0.20, v: 0.48, from: 'front', turn: -6 }, { u: 0.32, v: 0.485, from: 'front', turn: 5 }, { u: 0.44, v: 0.48, from: 'front', turn: -3 },
+        { u: 0.56, v: 0.485, from: 'front', turn: 8 }, { u: 0.68, v: 0.48, from: 'front', turn: -7 }, { u: 0.80, v: 0.485, from: 'front', turn: 4 },
+        { u: 0.08, v: 0.42, from: 'front', turn: -9 }, { u: 0.93, v: 0.41, from: 'front', turn: 6 },
+        { u: 0.08, v: 0.32, from: 'front', turn: 3 }, { u: 0.93, v: 0.31, from: 'front', turn: -5 },
+      ] },
+      fit: { width: 1, pad: 0.4, minHeight: 3.6, lift: 0.46, height: 1.9, mobile: { zoom: 1.2, shift: 0.108 },
+        anchor: { selector: '.sticky', seat: 0.47, front: 0.3, dy: 10, zoom: 1, mobileZoom: 1.2 } },
+    }} />
 
-    <!-- the exhibition, over the wide view -->
-    <div class="hero">
-      <a class="logo" href="/" aria-label="Vacant Seat home"><img src="/vacant-seat-logo.svg" alt="Vacant Seat" width="132" height="66" /></a>
-      <HatchNav current="exb" rsvp rsvpLabel="RESERVE A SEAT ↑" rsvpHref="#rsvp" bar="BALI RECREATIONAL CENTER, CITY PARK · 11AM – 6PM" chips={chips} />
-      <h1 class="headline">one vacant seat<br />abuja exhibition<br />jan 09. free entry.</h1>
-    </div>
+    <!-- above: the exhibition (VACANT-SEAT 2721:46299) -->
+    <section class="wide" aria-label="One Vacant Seat exhibition">
+      <header class="top">
+        <h1 class="title">one vacant seat</h1>
+        <p class="sub">an&nbsp; interactive&nbsp; exhibition<br />on art,&nbsp; tech &amp; governance</p>
+      </header>
+      <div class="info">
+        <p class="when">sat, jan 9th <span class="bar">|</span> 11:30am - 6pm</p>
+        <p class="where">bali recreational center, city park</p>
+        <p class="url">onevacantseat.com/exb</p>
+        <div class="logos">
+          <img class="vs" src="/vacant-seat-logo.svg" alt="Vacant Seat" width="132" height="66" />
+          <a class="entry" href="#rsvp"><img src="/img/exb/qr-exb.svg" alt="QR code: onevacantseat.com/exb" width="96" height="96" /><span>entry<br />free</span></a>
+          <img class="bali" src="/img/art/bali-logo.svg" alt="Bali" width="178" height="66" />
+        </div>
+        <a class="reserve" href="#rsvp">Reserve a seat ↓</a>
+      </div>
+    </section>
 
-    <!-- on top: the RSVP page as it is -->
-    <iframe id="rv" class="rv" src="/rsvp" title="RSVP: reserve a seat"></iframe>
-    <button type="button" class="cue" aria-label="See the exhibition">Scroll for the exhibition ↓</button>
+    <!-- below: the RSVP, laid out as /rsvp -->
+    <section id="rsvp" class="rsvp-sec" aria-label="RSVP: reserve a seat">
+      <div class="stack">
+        <div class="sticky" aria-hidden="true"></div>
+        <RsvpCard />
+      </div>
+    </section>
+    <RsvpCard part="why" />
 
     <script is:inline>
       (function () {
-        var A = { position: [0.058, -2.377, 0.62], rotX: 84, zoom: 0.72, shift: 0.16 };    // the wide art view
-        function B() { return innerWidth <= 640 ? { position: [0, -1.6, 0.7], rotX: 80, zoom: 1.1, shift: -0.25 } : { position: [0, -1.6, 0.7], rotX: 80, zoom: 0.9, shift: -0.2 }; }
-        var root = document.documentElement, rv = document.getElementById('rv');
-        var p = 0, target = 0, last = -1, idle = 0, running = false;
-        function lerp(a, b, t) { return a + (b - a) * t; }
-        function apply() {
-          var t = p * p * (3 - 2 * p);
+        var root = document.documentElement, sec = document.getElementById('rsvp'), stack = sec.querySelector('.stack');
+        // wide view camera (Blender coordinates, like scenes.ts persp)
+        function B() { return innerWidth <= 640 ? { position: [0.058, -3.4, 1.9], rotX: 70, zoom: 1.0, shift: 0.02 } : { position: [0.058, -3.4, 1.9], rotX: 70, zoom: 0.74, shift: 0.0 }; }
+        var appH = innerHeight, appW = innerWidth;
+        function typing() { var a = document.activeElement; return !!(a && a.matches && a.matches('input:not([type="radio"]), textarea')); }
+        function setAppH() { if (innerWidth !== appW || !typing()) { appH = innerHeight; appW = innerWidth; } root.style.setProperty('--app-h', appH + 'px'); }
+        // /rsvp's fit: when the stack is taller than the screen, scale it down from the note top
+        function fitStack() {
+          stack.style.transform = ''; stack.style.width = ''; stack.style.marginLeft = '';
+          var cs = getComputedStyle(sec), top = parseFloat(cs.paddingTop) || 0, bottom = parseFloat(cs.paddingBottom) || 0;
+          var k = Math.min(1, (appH - top - bottom) / stack.offsetHeight);
+          if (k < 1) stack.style.transform = 'scale(' + k + ')';
+          var wide = k < 1 && matchMedia('(max-width: 600px)').matches;
+          stack.style.width = wide ? (100 / k) + '%' : '';
+          stack.style.marginLeft = wide ? (-(100 / k - 100) / 2) + '%' : '';
+        }
+        function bottomY() { return Math.max(0, document.documentElement.scrollHeight - innerHeight); }
+        var raf = 0;
+        function frame() {
+          raf = 0;
+          var max = bottomY(); window.__seatAnchorRef = max;
+          var p = max ? Math.min(1, Math.max(0, 1 - scrollY / max)) : 0, t = p * p * (3 - 2 * p);
           root.style.setProperty('--p', p.toFixed(4));
-          root.classList.toggle('exb-wide', p > 0.55);
-          root.classList.toggle('exb-gone', p > 0.98);
-          if (window.__seatCam && Math.abs(t - last) > 1e-4) {
-            last = t; var b = B();
-            window.__seatCam({ position: [lerp(b.position[0], A.position[0], t), lerp(b.position[1], A.position[1], t), lerp(b.position[2], A.position[2], t)],
-              rotX: lerp(b.rotX, A.rotX, t), zoom: lerp(b.zoom, A.zoom, t), shift: lerp(b.shift, A.shift, t) });
-          }
+          var b = B(); window.__seatBlend = { t: t, position: b.position, rotX: b.rotX, zoom: b.zoom, shift: b.shift };
+          if (window.__seatReveal) window.__seatReveal(Math.min(1, Math.max(0, (p - 0.15) / 0.75)));
+          if (window.__seatReframe) window.__seatReframe();
         }
-        function tick() {
-          p += (target - p) * 0.12;
-          if (Math.abs(target - p) < 0.001) p = target;
-          apply();
-          if (p !== target) requestAnimationFrame(tick); else running = false;
-        }
-        function go(v) { target = Math.min(1, Math.max(0, v)); if (!running) { running = true; requestAnimationFrame(tick); } }
-        // after a gesture stops, finish the move: past a quarter of the way, it completes; otherwise it springs back
-        var from = 0;
-        function settle() { clearTimeout(idle); idle = setTimeout(function () { var dir = target - from; go(Math.abs(dir) > 0.25 ? (dir > 0 ? 1 : 0) : from); from = target; }, 160); }
-        function wheel(e) { if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; go(target + e.deltaY / (innerHeight * 0.9)); settle(); }
-        var ty = null;
-        function ts(e) { ty = e.touches[0].clientY; }
-        function tm(e) { if (ty === null) return; var y = e.touches[0].clientY; go(target + (ty - y) / (innerHeight * 0.7)); ty = y; }
-        function te() { ty = null; settle(); }
-        function hook(w) {
-          w.addEventListener('wheel', wheel, { passive: true });
-          w.addEventListener('touchstart', ts, { passive: true });
-          w.addEventListener('touchmove', tm, { passive: true });
-          w.addEventListener('touchend', te, { passive: true });
-        }
-        hook(window);
-        rv.addEventListener('load', function () { try { hook(rv.contentWindow); } catch (e) {} });
-        document.querySelector('.cue').addEventListener('click', function () { from = 1; go(1); });
-        document.querySelectorAll('a[href="#rsvp"]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); from = 0; go(0); }); });
-        addEventListener('resize', function () { last = -1; apply(); });
-        window.__exbGo = function (v) { from = v; go(v); };   // for testing
-        var tries = 0; (function wait() { if (window.__seatCam) { last = -1; apply(); } else if (tries++ < 200) setTimeout(wait, 100); })();
-        apply();
+        function on() { if (!raf) raf = requestAnimationFrame(frame); }
+        function layout() { setAppH(); fitStack(); }
+        layout(); scrollTo(0, bottomY()); frame();
+        addEventListener('scroll', on, { passive: true });
+        addEventListener('resize', function () { var atBottom = scrollY >= bottomY() - 2; requestAnimationFrame(function () { layout(); if (atBottom) scrollTo(0, bottomY()); on(); }); });
+        document.fonts && document.fonts.ready.then(function () { var atBottom = scrollY >= bottomY() - 2; fitStack(); if (atBottom) scrollTo(0, bottomY()); on(); });
+        document.querySelectorAll('a[href="#rsvp"]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); scrollTo({ top: bottomY(), behavior: 'smooth' }); }); });
+        // the scene starts a moment after the page: frame again once its hooks are there
+        var tries = 0; (function wait() { if (window.__seatReframe && window.__seatReveal) frame(); else if (tries++ < 200) setTimeout(wait, 100); })();
       })();
     </script>
   </body>
@@ -96,35 +116,42 @@ const chips = ['4 GAMES', '4 HOURS', '4 GUESTS', 'N400K'];
     font-weight: 800; font-style: normal; font-display: swap;
   }
   html { --p: 0; overscroll-behavior: none; }
-  html, body.exb { overflow: hidden; height: 100%; }
-  body.exb { margin: 0; background: #EEF0EA; }
-  /* the RSVP page on top: lifts up, eases back and fades over the first half of the move */
-  .exb .rv { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 40; background: transparent;
-    opacity: clamp(0, calc(1 - var(--p) * 1.8), 1); transform: translateY(calc(var(--p) * -14vh)) scale(calc(1 - var(--p) * 0.12)); transform-origin: 50% 0; }
-  html.exb-gone .exb .rv { visibility: hidden; pointer-events: none; }
-  .exb .cue { position: fixed; z-index: 41; right: 24px; bottom: 24px; border: 0; cursor: pointer; padding: 12px 14px; border-radius: 2px; background: #00221b; color: #fff;
-    font: 700 12px/1 'Inter', var(--font-body); letter-spacing: .72px; text-transform: uppercase; opacity: clamp(0, calc(1 - var(--p) * 4), 1); }
-  html.exb-wide .exb .cue { visibility: hidden; }
-  @media (max-width: 640px) { .exb .cue { display: none; } }   /* phones: the card runs to the bottom; a swipe up does it */
+  body.exb { margin: 0; background: #f2f2f0; }
+  body.exb .seat-scene.fullscreen { bottom: auto; height: var(--app-h, 100dvh); }
 
-  /* the exhibition, as on the home page */
-  .exb .headline {
-    position: fixed; z-index: 10; margin: 0; pointer-events: none;
-    left: 10.45vw; bottom: calc(24.9vh - 88px); white-space: nowrap;
-    font-family: 'PP Nikkei Journal', var(--font-display), sans-serif; font-weight: 800; font-style: normal;
-    font-size: clamp(44px, 4vw, 112px); line-height: 0.831; letter-spacing: -0.02em;
-    text-transform: uppercase; color: #fff; text-box: trim-both cap alphabetic;
+  /* the RSVP: /rsvp's body layout, on this section */
+  .exb .rsvp-sec {
+    position: relative; z-index: 1; height: var(--app-h, 100dvh); box-sizing: border-box; overflow: hidden;
+    --seat: 50px; display: flex; flex-direction: column; padding: calc(var(--seat) + 116px) 0 40px;
   }
-  .exb .logo { position: fixed; top: calc(12.08vh + 20px); left: 52.41vw; transform: translate(-50%, -50%); z-index: 10;
-    width: clamp(77px, 6.96vw, 128px); line-height: 0; }
-  .exb .logo img { width: 100%; height: auto; display: block; }
-  @media (min-width: 641px) { body .hn-tl.hn-tl, body .hn-tr.hn-tr { top: 12.08vh; } }
-  .exb .hn-chip { cursor: default; }
-  .exb .hn-br { width: auto; }
-  .exb .headline, .exb .hn > *:not(.hn-note), .exb .logo { opacity: clamp(0, calc(var(--p) * 2.5 - 1.5), 1); translate: 0 calc((1 - var(--p)) * 40px); }
-  html:not(.exb-wide) .exb .logo, html:not(.exb-wide) .exb .headline, html:not(.exb-wide) .exb .hn > * { visibility: hidden; pointer-events: none; }
+  .exb .stack { position: relative; z-index: 1; flex: none; width: 100%; transform-origin: 50% -116px; }
+  .exb .sticky { position: absolute; top: -116px; left: 50%; width: 100px; height: 128px; transform: translateX(-50%); pointer-events: none; }
+  @media (max-width: 600px) {
+    .exb .rsvp-sec { padding-bottom: 0; }
+    .exb .stack { flex: 1 0 auto; display: flex; flex-direction: column; }
+  }
+
+  /* the exhibition: the flyer's type over the wide view */
+  .exb .wide { position: relative; z-index: 1; height: var(--app-h, 100dvh); color: #0E102F; text-transform: uppercase; text-align: center;
+    opacity: clamp(0, calc(var(--p) * 3.3 - 2.3), 1); }
+  .exb .top { position: absolute; left: 0; right: 0; top: 8vh; display: flex; flex-direction: column; align-items: center; gap: 2.2vh; }
+  .exb .title { margin: 0; font-family: 'PP Nikkei Journal', var(--font-display), sans-serif; font-weight: 800; font-size: clamp(44px, 6.2vw, 112px);
+    line-height: .831; letter-spacing: -0.02em; white-space: nowrap; text-box: trim-both cap alphabetic; }
+  .exb .sub { margin: 0; font: 700 clamp(15px, 1.7vw, 28px)/1.12 'Inter', var(--font-body); letter-spacing: -0.01em; }
+  .exb .info { position: absolute; left: 0; right: 0; bottom: 5vh; display: flex; flex-direction: column; align-items: center; gap: 1vh; }
+  .exb .info p { margin: 0; }
+  .exb .when, .exb .where { font: 700 clamp(16px, 1.75vw, 30px)/1.1 'Inter', var(--font-body); letter-spacing: -0.02em; color: #fff; text-shadow: 0 1px 12px rgba(0, 30, 10, .35); }
+  .exb .bar { padding: 0 .6em; }
+  .exb .url { font: 700 clamp(13px, 1.2vw, 20px)/1 'Inter', var(--font-body); letter-spacing: .08em; color: #fff; background: #B1122A; padding: .45em .6em; border-radius: 2px; margin-top: .6vh !important; }
+  .exb .logos { display: flex; align-items: center; justify-content: center; gap: clamp(28px, 5vw, 80px); margin-top: 1.4vh; }
+  .exb .logos > img { height: clamp(30px, 3.2vw, 52px); width: auto; display: block; filter: brightness(0) invert(1) drop-shadow(0 1px 8px rgba(0, 30, 10, .35)); }
+  .exb .entry { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; text-decoration: none; }
+  .exb .entry img { width: clamp(64px, 5.6vw, 96px); height: auto; display: block; background: #fff; padding: 5px; border-radius: 2px; }
+  .exb .entry span { font: 700 clamp(12px, 1.1vw, 18px)/.95 'Inter', var(--font-body); letter-spacing: -0.01em; text-shadow: 0 1px 10px rgba(0, 30, 10, .35); }
+  .exb .reserve { margin-top: 1.6vh; font: 700 12px/1 'Inter', var(--font-body); letter-spacing: .72px; color: #00221b; background: #fff; border: 1px solid #0d0d0d; border-radius: 2px; padding: 12px 16px; text-decoration: none; }
   @media (max-width: 640px) {
-    .exb .logo { top: 11.03vh; left: 13.87vw; transform: none; width: 77px; }
-    .exb .headline { left: 50%; right: auto; bottom: auto; top: 25vh; transform: translateX(-50%); font-size: 8.22vw; color: #000; text-align: center; }
+    .exb .top { top: 10vh; }
+    .exb .title { font-size: 10vw; }
+    .exb .info { bottom: 4vh; }
   }
 </style>

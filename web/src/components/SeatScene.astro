@@ -273,6 +273,35 @@ const config = sceneConfig(preset, overrides);
         scene.add(c); ringChairs.push(c); ringSeats.push({ x: c.position.x, z: c.position.z, turn: a });
       }
     }
+    // Reveal ring (cfg.chair.reveal, e.g. /exb): the page's chair stays exactly where it is; the other chairs of the
+    // exhibition set-up stand round a centre just behind it, hidden until the page calls window.__seatReveal(t),
+    // t 0 → 1: one after another they drop in from above and settle back to back with it.
+    const reveal = (cfg.chair as any).reveal as { count: number; radius: number; others?: any; drop?: number } | undefined;
+    if (reveal && !ringOn) {
+      const t0 = deg(cfg.chair.turn);
+      const fwd = (a: number) => new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
+      const centre = new THREE.Vector3(cfg.chair.x, 0, cfg.chair.z).sub(fwd(t0).multiplyScalar(reveal.radius));
+      let darkMat: THREE.Material | null = null;
+      if (reveal.others) { darkMat = new THREE.MeshLambertMaterial({ color: 0xffffff }); applyNewsprint(darkMat, reveal.others, renderer.getPixelRatio(), 'ras-newsprint-dark'); }
+      const extra: { c: THREE.Object3D; y: number; spin: number }[] = [];
+      for (let i = 1; i < reveal.count; i++) {
+        const a = t0 + (i * 2 * Math.PI) / reveal.count;
+        const c = chair.clone(true);
+        if (darkMat) c.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.material === chairMat) m.material = darkMat!; });
+        c.position.copy(centre).add(fwd(a).multiplyScalar(reveal.radius));
+        c.rotation.set(0, a, 0); c.visible = false;
+        scene.add(c); extra.push({ c, y: c.position.y, spin: (i % 2 ? 1 : -1) * 0.5 });
+      }
+      const drop = reveal.drop ?? 2.2;
+      (window as any).__seatReveal = (t: number) => {
+        extra.forEach((e, i) => {
+          const k = THREE.MathUtils.clamp((t - i * 0.14) / 0.55, 0, 1), s = 1 - Math.pow(1 - k, 3);   // ease-out: falls fast, settles
+          e.c.visible = k > 0;
+          e.c.position.y = e.y + (1 - s) * drop;
+          e.c.rotation.z = (1 - s) * e.spin;
+        });
+      };
+    }
 
     // Chair pins: page elements with data-chair-pt="u,v,w" (fractions of the chair's own bounding box: u left→right,
     // v floor→top of the back, w along its depth) get --cx/--cy (viewport px) every frame, so they stay stuck to that
@@ -883,20 +912,37 @@ const config = sceneConfig(preset, overrides);
     };
     // fit.anchor: frame the camera so the front of the seat lands on a page element (e.g. the RSVP sticky note),
     // at any screen size. Overrides the phone zoom/shift. Re-run on scroll so the chair stays with the element.
+    // window.__seatAnchorRef (a page sets it): the scroll position the anchor was laid out for — the chair keeps that
+    // framing while the page scrolls away from it. window.__seatBlend = { t, position, rotX, zoom, shift }: from the
+    // anchored framing (t 0) towards another camera (t 1), e.g. /exb pulling back from the RSVP to the wide view.
+    const perspBase = cfg.persp ? { pos: [...cfg.persp.position] as [number, number, number], rotX: cfg.persp.rotX } : null;
     const applyAnchor = (w: number, h: number) => {
       if (!persp) return;
       const an = cfg.fit.anchor;
       const target = an ? document.querySelector(an.selector) : null;
       if (!an || !target) return;
+      const bl = (window as any).__seatBlend as { t: number; position: [number, number, number]; rotX: number; zoom: number; shift: number } | undefined;
+      if (bl && perspBase) { const [bx, by, bz] = perspBase.pos; persp.position.set(bx, bz, -by); persp.rotation.set(deg(perspBase.rotX - 90), deg(cfg.persp!.rotZ ?? 0), 0, 'YXZ'); }
       const phone = matchMedia('(max-width: 640px)').matches;
       persp.zoom = (phone ? an.mobileZoom : an.zoom) ?? persp.zoom;
       persp.clearViewOffset(); persp.updateProjectionMatrix(); persp.updateMatrixWorld();
       const hb = host.getBoundingClientRect(), r = target.getBoundingClientRect();
-      const tx = r.left + r.width / 2 - hb.left, ty = r.top - hb.top + (an.dy ?? 0);
+      const ref = (window as any).__seatAnchorRef as number | undefined;
+      const tx = r.left + r.width / 2 - hb.left, ty = r.top - hb.top + (an.dy ?? 0) - (ref !== undefined ? ref - scrollY : 0);
       const p = new THREE.Vector3(cfg.chair.x, (an.seat ?? 0.5) * 0.88 * cfg.chair.scale, cfg.chair.z + (an.front ?? 0.18) * cfg.chair.scale).project(persp);
-      persp.setViewOffset(w, h, (p.x * 0.5 + 0.5) * w - tx, (-p.y * 0.5 + 0.5) * h - ty, w, h);
+      let ox = (p.x * 0.5 + 0.5) * w - tx, oy = (-p.y * 0.5 + 0.5) * h - ty;
+      if (bl && bl.t > 0 && perspBase) {
+        const t = bl.t, L = THREE.MathUtils.lerp;
+        const pos = perspBase.pos.map((v, i) => L(v, bl.position[i], t));
+        persp.position.set(pos[0], pos[2], -pos[1]);
+        persp.rotation.set(deg(L(perspBase.rotX, bl.rotX, t) - 90), deg(cfg.persp!.rotZ ?? 0), 0, 'YXZ');
+        persp.zoom = L(persp.zoom, bl.zoom, t);
+        ox = L(ox, 0, t); oy = L(oy, -bl.shift * h, t);
+      }
+      persp.setViewOffset(w, h, ox, oy, w, h);
       persp.updateProjectionMatrix();
     };
+    (window as any).__seatReframe = () => applyAnchor(host.clientWidth || innerWidth, host.clientHeight || innerHeight);
     if (cfg.fit.anchor) addEventListener('scroll', () => applyAnchor(host.clientWidth || innerWidth, host.clientHeight || innerHeight), { passive: true });
     let recording = false;
     const resize = (ow?: number, oh?: number) => { // ow/oh: render at this CSS size instead of the page's (the loop recorder)
