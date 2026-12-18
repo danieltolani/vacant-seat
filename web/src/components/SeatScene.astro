@@ -495,6 +495,14 @@ const config = sceneConfig(preset, overrides);
       if (hatCfg.fall !== false) landing.fallHat(hat, scene, Math.max(hatBox.x, hatBox.z) / 2, camera.position.clone());
     }
     scene.add(chairRig);
+    // Spin (?spin=5, or window.__seatSpin = 5): the ring set-up turns a full 360° round its centre every N seconds,
+    // sine in-out (lib/chair-landing's 'sineInOut'), then loops. window.__spinT (seconds) pins it to a time, for frame grabs.
+    const spinSecs = Number((window as any).__seatSpin ?? new URLSearchParams(location.search).get('spin') ?? 0);
+    let spin: THREE.Group | null = null;
+    if (spinSecs > 0 && ringOn) {
+      spin = new THREE.Group(); spin.position.set(cfg.chair.x, 0, cfg.chair.z); scene.add(spin);
+      for (const o of [chairRig, ...ringChairs.slice(1)]) spin.attach(o);
+    }
     if (cfg.cards) scatterCards(cfg.cards, scene, ringChairs, ringSeats.length ? ringSeats : [{ x: chairRig.position.x, z: chairRig.position.z, turn: deg(cfg.chair.turn) }]);
 
     // Backdrop: the Abuja City Gate far behind the seat (Blender: SEATS_v01-20261202_DT_abuja-city-gate.blend),
@@ -772,6 +780,7 @@ const config = sceneConfig(preset, overrides);
         flowers?.update(t, camera);
         if (!stopped) footsteps.forEach((w) => w.update(dt));
         landing.update(dt);
+        if (spin) { const st = (window as any).__spinT ?? t, p = (st % spinSecs) / spinSecs; spin.rotation.y = 2 * Math.PI * (0.5 - 0.5 * Math.cos(Math.PI * p)); }
         if (walkers.length) {
           scene.updateMatrixWorld();
           walkers.forEach((w) => w.feet.forEach(stepFoot));
