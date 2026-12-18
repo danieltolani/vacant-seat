@@ -24,7 +24,7 @@ import SeatScene from '../components/SeatScene.astro';
         if (spinSaved) window.__seatSpinCfg = spinSaved;
         window.__seatSpinGround = true; // the whole stage turns: lawn, sand, chairs and the toy gate together
         // toy Abuja City Gate on the lawn, front right (Daniel's mark, Figma 2655:81298); ?gate=0 leaves it out, ?gh = its height (m)
-        if (q.get('gate') !== '0') window.__seatToyGate = { x: 0.425, z: 0.25, height: Number(q.get('gh') || 0.32), turn: Number(q.get('gt') || -8) };
+        if (q.get('gate') !== '0') window.__seatToyGate = { x: 0.425, z: 0.25, height: Number(q.get('gh') || 0.32), turn: Number(q.get('gt') || -26) };
         window.__seatPatchReach = 1.6;
         // framed with room all round, lawn in the middle of the picture (?zoom, ?shift to adjust)
         if (q.has('zoom') || q.has('shift')) window.__seatView = { zoom: Number(q.get('zoom') || 0.72), shift: Number(q.get('shift') || 0.1) }; // default: the same framing as /four-chairs

@@ -686,7 +686,7 @@ const config = sceneConfig(preset, overrides);
         const green = newsprintMaterial({ ...FINE, paper: '#3FB070', light: '#2E9A5A', mid: '#1F7A44', dark: '#0E4424' }, pr);
         const white = newsprintMaterial(WHITE, pr);
         const ink = new THREE.MeshBasicMaterial({ color: 0x55524b });
-        const letters = new THREE.MeshBasicMaterial({ color: 0x1b7a43 }); // YOU ARE WELCOME in the gate's green, flat so it reads
+        const letters = new THREE.MeshBasicMaterial({ color: 0x111111 }); // YOU ARE WELCOME in black, flat so it reads
         toy.traverse((o) => {
           const m = o as THREE.Mesh;
           if (!m.isMesh) return;
