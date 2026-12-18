@@ -44,7 +44,7 @@ import SeatScene from '../components/SeatScene.astro';
         // Default; ?ochre = the first (ochre) reference
         // the sand is only a thin rim round the grass (?sand = its reach × the grass rim)
         if (!q.has('sand')) window.__seatSand.reach = 1.07;
-        if (!q.has('smudge') && !q.has('ochre')) window.__seatSand.paint = { glow: 0.7, glowWidth: 0.4, glowOuter: true, map: '/img/art/sand-paint-rust.jpg', mapSize: Number(q.get('ps') || 1.1), mapAspect: 860 / 912, glowColor: '#E49D48' };
+        if (!q.has('smudge') && !q.has('ochre')) window.__seatSand.paint = { glow: 0.7, glowWidth: 0.4, glowOuter: true, lighten: Number(q.get('lt') || 0.6), lightColor: '#EBD3A2', map: '/img/art/sand-paint-rust.jpg', mapSize: Number(q.get('ps') || 1.1), mapAspect: 860 / 912, glowColor: '#F3E0B4' }; // light sand: ?lt = how far the rust is lifted (0 = the rust paint as it was)
       })();
     </script>
   </head>
