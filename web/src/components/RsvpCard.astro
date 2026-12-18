@@ -4,8 +4,10 @@
 // part="card" (default) renders the card; part="why" the email note (put it last in <body> so it overlays everything).
 import HatchFill from './HatchFill.astro';
 import RsvpScribble from './RsvpScribble.astro';
-interface Props { part?: 'card' | 'why' }
-const { part = 'card' } = Astro.props;
+// guest: show the "Be a guest / Participate" switch at the top of the form (only /exb sets it; /rsvp stays as signed off).
+// Guests give only an email (POST /api/rsvp/guest); participants fill the full form as before.
+interface Props { part?: 'card' | 'why'; guest?: boolean }
+const { part = 'card', guest = false } = Astro.props;
 const seats = [
   { id: 'a', label: 'Seat A', left: 10, open: true },
   { id: 'b', label: 'Seat B', open: false },
@@ -20,8 +22,18 @@ const seats = [
       <h1 class="title">rsvp<br />reserve a seat</h1>
       <RsvpScribble />
 
-      <form class="form" method="post" novalidate>
-        <label class="field">
+      <form class:list={['form', { 'has-mode': guest }]} method="post" novalidate data-mode="seat">
+        {guest && (
+          <div class="mode" role="radiogroup" aria-label="How do you want to come?">
+            <div class="mode-track">
+              <label class="mode-opt"><input type="radio" name="mode" value="guest" /><span>Be a guest</span></label>
+              <label class="mode-opt"><input type="radio" name="mode" value="seat" checked /><span>Participate in EXB</span></label>
+            </div>
+            <p class="mode-note" data-for="guest">Come and watch the exhibition. We only need your email to send you the details.</p>
+            <p class="mode-note" data-for="seat">Enter the raffle for a seat. If you're drawn, you sit through the 4 hours and the games.</p>
+          </div>
+        )}
+        <label class="field seat-only">
           <span class="sr">Name</span>
           <input name="name" type="text" autocomplete="nickname" placeholder="A nickname or anything" maxlength="6" required />
         </label>
@@ -30,13 +42,13 @@ const seats = [
           <input name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Email address" required />
           <button type="button" class="aside" data-hint="email">Why<span class="more"><span> we need this</span></span>?</button>
         </label>
-        <label class="field">
+        <label class="field seat-only">
           <span class="sr">Code</span>
           <input name="otp" type="text" autocomplete="one-time-code" inputmode="numeric" placeholder="Code" disabled />
           <button type="button" class="getcode" data-action="get-code" disabled>Get code</button>
         </label>
 
-        <fieldset class="consent">
+        <fieldset class="consent seat-only">
           <legend>I understand and have read what this exhibition will require me to do</legend>
           <div class="choices">
             <label class="choice"><input type="radio" name="consent" value="yes" required /><span class="dot" aria-hidden="true"></span>Yes, I do.</label>
@@ -49,7 +61,7 @@ const seats = [
       </form>
 
       <!-- seats + where line now live inside the card (VACANT-SEAT 2221:13059: full-width card, everything in one space) -->
-      <ul class="seats" aria-label="Seats">
+      <ul class="seats seat-only-card" aria-label="Seats">
         {seats.map((s) => (
           <li class:list={['seat', { open: s.open, picked: s.id === 'a' }]} data-seat={s.id}>
             <span>{s.label}</span>
@@ -86,7 +98,7 @@ const seats = [
   const input = document.querySelector<HTMLInputElement>('.form input[name="name"]');
   const renderRoll = () => {
     const names = [...(board.find((x) => x.id === seatId)?.names ?? [])].slice(0, 10);
-    if (!done && input && names.length < 10) names.push(input.value.trim());
+    if (!done && input && names.length < 10 && document.querySelector<HTMLFormElement>('.form')?.dataset.mode !== 'guest') names.push(input.value.trim());
     (window as any).__seatStickers = names;                       // picked up by the scene if it isn't ready yet
     dispatchEvent(new CustomEvent('seat:stickers', { detail: names }));
   };
@@ -186,9 +198,38 @@ const seats = [
       tick();
     } catch (e) { say((e as Error).message, true); cooling = false; getCode.textContent = 'Get code'; syncGetCode(); }
   });
+  // Guest / participate switch (only when the card has it): guests give just an email
+  const modes = [...document.querySelectorAll<HTMLInputElement>('.form input[name="mode"]')];
+  const card = form?.closest('.card');
+  const isGuest = () => form?.dataset.mode === 'guest';
+  const syncMode = () => {
+    const m = modes.find((r) => r.checked)?.value ?? 'seat';
+    if (form) form.dataset.mode = m;
+    card?.classList.toggle('guest-mode', m === 'guest');
+    if (submit) { submit.textContent = m === 'guest' ? 'Count me in' : 'Reserve seat'; }
+    if (m === 'guest') { if (submit) submit.disabled = !looksLikeEmail(emailIn?.value ?? ''); } else syncSubmit();
+    say('');
+    renderRoll();
+    dispatchEvent(new Event('resize'));                       // the page re-fits the card (it changes height)
+  };
+  modes.forEach((r) => r.addEventListener('change', syncMode));
+  emailIn?.addEventListener('input', () => { if (isGuest() && submit && submit.textContent === 'Count me in') submit.disabled = !looksLikeEmail(emailIn.value); });
+  if (modes.length) syncMode();
+
   form?.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     if (!submit || submit.disabled) return;
+    if (isGuest()) {
+      const email = emailIn?.value.trim() ?? '';
+      if (!looksLikeEmail(email)) { say('Enter a valid email address.', true); emailIn?.focus(); return; }
+      submit.disabled = true; submit.textContent = 'Adding you…';
+      try {
+        const j = await post('/api/rsvp/guest', { email });
+        submit.textContent = "You're on the list ✓"; say(j.already ? "You're already on the guest list. See you there." : "We'll email you the details. See you there.");
+        form.querySelectorAll('input, button').forEach((el) => ((el as HTMLInputElement).disabled = true));
+      } catch (e) { say((e as Error).message, true); submit.textContent = 'Count me in'; submit.disabled = false; }
+      return;
+    }
     const name = input?.value.trim() ?? '', email = emailIn?.value.trim() ?? '', code = codeIn?.value.trim() ?? '';
     if (!name) { say('Add a nickname.', true); input?.focus(); return; }
     if (!token || email.toLowerCase() !== sentTo) { say('Tap "Get code" first; we will email you a code.', true); return; }
@@ -378,4 +419,17 @@ const seats = [
   @media (prefers-reduced-motion: reduce) { .why, .why-card { transition: none !important; } .why-card { transform: none; } }
 
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Be a guest / Participate switch (guest prop, /exb): a grey track with a white pill on the picked side */
+  .mode { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
+  .mode-track { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px; background: #EEEEEC; }
+  .mode-opt { position: relative; display: flex; justify-content: center; cursor: pointer; }
+  .mode-opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .mode-opt span { display: block; width: 100%; text-align: center; padding: 10px 8px; border-radius: 999px; font: 500 13px/1 var(--ui); color: #4a4a4a; transition: background-color .2s, color .2s, box-shadow .2s; }
+  .mode-opt input:checked + span { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, .08); }
+  .mode-opt input:focus-visible + span { outline: 2px solid var(--cyan); outline-offset: 1px; }
+  .mode-note { margin: 0; font: 500 12px/1.35 var(--ui); color: #555; text-align: center; }
+  .form[data-mode="seat"] .mode-note[data-for="guest"], .form[data-mode="guest"] .mode-note[data-for="seat"] { display: none; }
+  .form[data-mode="guest"] .seat-only, .card.guest-mode .seat-only-card { display: none; }
+  .card.guest-mode .submit { margin-top: 6px; }
 </style>
