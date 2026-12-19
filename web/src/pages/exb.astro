@@ -43,7 +43,19 @@ import PageCurtain from '../components/PageCurtain.astro';
         { u: 0.56, v: 0.485, from: 'front', turn: 8 }, { u: 0.68, v: 0.48, from: 'front', turn: -7 }, { u: 0.80, v: 0.485, from: 'front', turn: 4 },
         { u: 0.08, v: 0.42, from: 'front', turn: -9 }, { u: 0.93, v: 0.41, from: 'front', turn: 6 },
         { u: 0.08, v: 0.32, from: 'front', turn: 3 }, { u: 0.93, v: 0.31, from: 'front', turn: -5 },
-      ] },
+      ],
+        // /exb: the name stickers in the exhibition orange, neat vinyl with clear bumps; plus a scatter of coloured
+        // stickers with non-partisan Nigerian election messages
+        color: '#ED6E0F', neat: true,
+        extras: [
+          { u: 0.50, v: 0.965, from: 'front', turn: 3, scale: 1.9, shape: 'pill', color: '#c8f53d', tag: 'Get your PVC' },
+          { u: 0.10, v: 0.64, from: 'front', turn: -8, scale: 1.7, shape: 'badge', color: '#3d5bff', ink: '#ffffff', tag: 'Vote' },
+          { u: 0.90, v: 0.60, from: 'front', turn: 9, scale: 1.7, shape: 'circle', color: '#ffd83d', ring: true, tag: 'PVC' },
+          { u: 0.30, v: 0.47, w: 0.4, from: 'top', turn: 18, scale: 1.9, shape: 'tag', color: '#0d0d0d', ink: '#c8f53d', tag: 'Not too young to run' },
+          { u: 0.68, v: 0.47, w: 0.34, from: 'top', turn: -14, scale: 1.8, shape: 'blob', color: '#ff4f8b', tag: 'No vote buying' },
+          { u: 0.13, v: 0.17, from: 'front', turn: -10, scale: 1.5, shape: 'circle', color: '#b9a4ff', ring: true, tag: 'Naija decides 2027' },
+          { u: 0.87, v: 0.14, from: 'front', turn: 12, scale: 1.4, shape: 'badge', color: '#f0381f', ink: '#ffffff', tag: 'One vote each' },
+        ] },
       fit: { width: 1, pad: 0.4, minHeight: 3.6, lift: 0.46, height: 1.9, mobile: { zoom: 1.2, shift: 0.108 },
         anchor: { selector: '.sticky', seat: 0.47, front: 0.3, dy: 10, zoom: 1, mobileZoom: 1.2 } },
     }} />

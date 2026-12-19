@@ -6,30 +6,96 @@ import * as THREE from 'three';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 
 export type StickerSpot = { u: number; v: number; w?: number; from: 'front' | 'top'; turn?: number };
-export type StickerCfg = { spots: StickerSpot[]; size?: number; font?: string };
+export type ExtraSpot = StickerSpot & { tag: string; shape?: 'circle' | 'badge' | 'blob' | 'tag' | 'pill'; color?: string; ink?: string; ring?: boolean; scale?: number };
+// color: the name stickers' colour (default matte lime); neat: clean vinyl with clear bumps instead of grime and wear;
+// extras: decorative stickers (shape, colour, a short tag) placed once and left on (they don't hide with the names)
+export type StickerCfg = { spots: StickerSpot[]; size?: number; font?: string; color?: string; neat?: boolean; extras?: ExtraSpot[] };
 
 const SIZE = 256;
 
 // a tiny seeded random so each sticker wears the same way every time
 const rng = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
-function paint(ctx: CanvasRenderingContext2D, i: number, name: string, font: string) {
+
+// clear bumps: a few soft raised bubbles (lit top-left, shadowed bottom-right) and a wrinkle or two, like vinyl laid
+// onto a curved surface
+function bumps(ctx: CanvasRenderingContext2D, r: () => number, c: number, R: number) {
+  for (let k = 0; k < 4; k++) {
+    const x = c + (r() - 0.5) * R * 1.2, y = c + (r() - 0.5) * R * 1.2, br = R * (0.12 + r() * 0.2);
+    const sh = ctx.createRadialGradient(x + br * 0.35, y + br * 0.35, br * 0.2, x + br * 0.35, y + br * 0.35, br * 1.15);
+    sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(0.75, 'rgba(0,0,0,.16)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sh; ctx.fillRect(0, 0, SIZE, SIZE);
+    const hi = ctx.createRadialGradient(x - br * 0.3, y - br * 0.3, 0, x - br * 0.3, y - br * 0.3, br);
+    hi.addColorStop(0, 'rgba(255,255,255,.42)'); hi.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = hi; ctx.fillRect(0, 0, SIZE, SIZE);
+  }
+  ctx.lineCap = 'round';
+  for (let w = 0; w < 2; w++) {
+    const a = r() * Math.PI, ox = c + (r() - 0.5) * R * 0.8, oy = c + (r() - 0.5) * R * 0.8, l = R * (0.35 + r() * 0.45), bend = (r() - 0.5) * R * 0.3;
+    const x0 = ox - Math.cos(a) * l, y0 = oy - Math.sin(a) * l, x1 = ox + Math.cos(a) * l, y1 = oy + Math.sin(a) * l;
+    ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(0,0,0,.16)';
+    ctx.beginPath(); ctx.moveTo(x0 + 2.2, y0 + 2.2); ctx.quadraticCurveTo(ox + bend + 2.2, oy + bend + 2.2, x1 + 2.2, y1 + 2.2); ctx.stroke();
+    ctx.lineWidth = 2.2; ctx.strokeStyle = 'rgba(255,255,255,.45)';
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(ox + bend, oy + bend, x1, y1); ctx.stroke();
+  }
+}
+
+// a decorative sticker: a shape, a colour, an optional black ring, a short tag in heavy type
+function paintExtra(ctx: CanvasRenderingContext2D, i: number, e: ExtraSpot) {
+  const r = rng(7000 + i * 131), c = SIZE / 2, R = SIZE * 0.46, shape = e.shape ?? 'circle';
+  ctx.clearRect(0, 0, SIZE, SIZE);
+  ctx.save();
+  const path = new Path2D();
+  if (shape === 'badge') {                       // scalloped / starburst seal
+    const n = 22;
+    for (let a = 0; a <= n * 2; a++) { const t = (a / (n * 2)) * Math.PI * 2, k = a % 2 ? 0.9 : 1; path.lineTo(c + Math.cos(t) * R * k, c + Math.sin(t) * R * k); }
+  } else if (shape === 'blob') {                 // soft, lumpy shape
+    for (let a = 0; a <= 80; a++) { const t = (a / 80) * Math.PI * 2, k = 1 + Math.sin(t * 3 + i) * 0.08 + Math.sin(t * 5 + i * 2) * 0.04; path.lineTo(c + Math.cos(t) * R * k, c + Math.sin(t) * R * 0.86 * k); }
+  } else if (shape === 'tag') {                  // squarish label, rounded corners
+    const s = R * 1.7; path.roundRect(c - s / 2, c - s * 0.36, s, s * 0.72, 18);
+  } else if (shape === 'pill') {
+    path.roundRect(c - R, c - R * 0.42, R * 2, R * 0.84, R * 0.42);
+  } else path.arc(c, c, R, 0, Math.PI * 2);
+  path.closePath();
+  ctx.clip(path);
+  ctx.fillStyle = e.color ?? '#3d6bff'; ctx.fillRect(0, 0, SIZE, SIZE);
+  bumps(ctx, r, c, R);
+  // the tag: heavy, tight, 1–3 lines, centred
+  const ink = e.ink ?? '#0d0d0d';
+  const words = e.tag.toUpperCase().split(/\s+/);
+  const lines: string[] = []; let cur = '';
+  for (const w of words) { if ((cur + ' ' + w).trim().length > 9 && cur) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
+  if (cur) lines.push(cur);
+  const longest = Math.max(...lines.map((l) => l.length), 1);
+  const box = shape === 'pill' ? R * 0.7 : shape === 'tag' ? R * 1.1 : R * 1.25;
+  const fs = Math.min(70, (R * 1.5) / (longest * 0.62), box / (lines.length * 0.95));
+  ctx.translate(c, c); ctx.rotate((r() - 0.5) * 0.12);
+  ctx.font = `900 ${fs}px Inter, "Arial Black", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = ink;
+  lines.forEach((l, k) => ctx.fillText(l, 0, (k - (lines.length - 1) / 2) * fs * 0.95, R * 1.6));
+  ctx.restore();
+  if (e.ring) { ctx.save(); ctx.lineWidth = 12; ctx.strokeStyle = '#0d0d0d'; ctx.stroke(path); ctx.restore(); }
+}
+
+function paint(ctx: CanvasRenderingContext2D, i: number, name: string, font: string, color = '#d6f03f', neat = false) {
   const r = rng(1000 + i * 97), c = SIZE / 2, R = SIZE * 0.47;
   ctx.clearRect(0, 0, SIZE, SIZE);
   ctx.save();
   // out-of-round edge with a few chipped / torn bits (all the wear below is dialled to 41% of the first strong pass)
-  const chips = Array.from({ length: 3 }, () => ({ at: r() * Math.PI * 2, w: 0.12 + r() * 0.22, d: 0.017 + r() * 0.029 }));
+  const chips = Array.from({ length: neat ? 0 : 3 }, () => ({ at: r() * Math.PI * 2, w: 0.12 + r() * 0.22, d: 0.017 + r() * 0.029 }));
   ctx.beginPath();
   for (let a = 0; a <= 96; a++) {
     const t = (a / 96) * Math.PI * 2;
-    let k = 1 + Math.sin(t * 3 + i) * 0.015 + (r() - 0.5) * 0.018;
+    let k = 1 + Math.sin(t * 3 + i) * 0.015 + (r() - 0.5) * (neat ? 0.004 : 0.018);
     for (const ch of chips) { const dt = Math.atan2(Math.sin(t - ch.at), Math.cos(t - ch.at)); if (Math.abs(dt) < ch.w) k -= ch.d * (1 - Math.abs(dt) / ch.w) * (0.6 + r() * 0.8); }
     ctx.lineTo(c + Math.cos(t) * R * k, c + Math.sin(t) * R * k);
   }
   ctx.closePath();
   ctx.clip();
-  ctx.fillStyle = '#d6f03f';                     // matte lime
+  ctx.fillStyle = color;                        // matte lime by default
   ctx.fillRect(0, 0, SIZE, SIZE);
+  if (neat) bumps(ctx, r, c, R);
+  if (!neat) {
   // faded, uneven colour: a couple of big soft sun-bleached patches
   for (let b = 0; b < 2; b++) {
     const bx = c + (r() - 0.5) * R * 1.2, by = c + (r() - 0.5) * R * 1.2, br = R * (0.45 + r() * 0.4);
@@ -83,6 +149,7 @@ function paint(ctx: CanvasRenderingContext2D, i: number, name: string, font: str
     ctx.beginPath(); ctx.moveTo(ox - Math.cos(a) * R, oy - Math.sin(a) * R); ctx.lineTo(ox + Math.cos(a) * R, oy + Math.sin(a) * R); ctx.stroke();
     ctx.lineWidth = 1.0; ctx.strokeStyle = 'rgba(255,255,235,.22)';
     ctx.beginPath(); ctx.moveTo(ox - Math.cos(a) * R + 1.5, oy - Math.sin(a) * R - 1.5); ctx.lineTo(ox + Math.cos(a) * R + 1.5, oy + Math.sin(a) * R - 1.5); ctx.stroke();
+  }
   }
   // the name, in marker, not quite level
   if (name) {
@@ -146,19 +213,43 @@ export function wrapStickers(chair: THREE.Object3D, cfg: StickerCfg) {
     const decal = new THREE.Mesh(geo, mat);
     decal.renderOrder = 2;
     mesh.add(decal);
-    paint(ctx, i, '', font); tex.needsUpdate = true;
+    paint(ctx, i, '', font, cfg.color, cfg.neat); tex.needsUpdate = true;
     stickers.push({ ctx, tex, name: '', mat });
+  });
+
+  // decorative stickers: placed once, painted once, always on (scale: size relative to the name stickers)
+  (cfg.extras ?? []).forEach((e, i) => {
+    const x = box.min.x + size.x * e.u, y = box.min.y + size.y * e.v, z = box.min.z + size.z * (e.w ?? 0.5);
+    const origin = e.from === 'top' ? new THREE.Vector3(x, box.min.y + size.y * (e.v + 0.12), z) : new THREE.Vector3(x, y, box.max.z + height);
+    const dir = e.from === 'top' ? new THREE.Vector3(0, -1, 0) : new THREE.Vector3(0, 0, -1);
+    origin.applyMatrix4(chair.matrixWorld); dir.transformDirection(chair.matrixWorld);
+    ray.set(origin, dir);
+    const hit = ray.intersectObjects(meshes, false)[0];
+    if (!hit || !hit.face) return;
+    const mesh = hit.object as THREE.Mesh;
+    const normal = hit.face.normal.clone().transformDirection(mesh.matrixWorld);
+    dummy.position.copy(hit.point); dummy.lookAt(hit.point.clone().add(normal)); dummy.rotateZ(THREE.MathUtils.degToRad(e.turn ?? 0));
+    const d = (cfg.size ?? 0.085) * (e.scale ?? 1) * height * chair.getWorldScale(v).y;
+    const geo = new DecalGeometry(mesh, hit.point, dummy.rotation, new THREE.Vector3(d, d, d * 0.6));
+    geo.applyMatrix4(mesh.matrixWorld.clone().invert());
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = SIZE;
+    const ctx = canvas.getContext('2d')!;
+    const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, color: 0xe8e8e0 });
+    const decal = new THREE.Mesh(geo, mat); decal.renderOrder = 2; mesh.add(decal);
+    const draw = () => { paintExtra(ctx, i, e); tex.needsUpdate = true; };
+    draw(); document.fonts?.ready.then(draw);
   });
 
   const set = (names: string[]) => {
     stickers.forEach((s, i) => {
       const n = (names[i] ?? '').trim();
       if (n === s.name) return;
-      s.name = n; paint(s.ctx, i, n, font); s.tex.needsUpdate = true;
+      s.name = n; paint(s.ctx, i, n, font, cfg.color, cfg.neat); s.tex.needsUpdate = true;
     });
   };
   // repaint once the marker font has loaded
-  document.fonts?.load(`40px ${font.split(',')[0]}`).then(() => stickers.forEach((s, i) => { paint(s.ctx, i, s.name, font); s.tex.needsUpdate = true; })).catch(() => {});
+  document.fonts?.load(`40px ${font.split(',')[0]}`).then(() => stickers.forEach((s, i) => { paint(s.ctx, i, s.name, font, cfg.color, cfg.neat); s.tex.needsUpdate = true; })).catch(() => {});
   // show(false) takes the stickers off the chair one by one, show(true) puts them back one by one: each is a hard cut
   // (on or off, no fade), stepped every `gap` ms — e.g. "Come to watch" has no seat. Off runs last-to-first and speeds up; on runs first-to-last, evenly.
   let timers: number[] = [];
