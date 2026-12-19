@@ -1,8 +1,9 @@
 ---
-// Page-to-page curtain (home <-> /exb). On tap, a paper sheet with hatch strokes sweeps up over the page (fast
-// start, long settle), then the browser goes to the next page. The next page starts already covered and lifts the
-// sheet off once it has drawn (slow start, fast exit) — so there's motion straight away and never a frozen frame,
-// however long the 3D scene takes to load. Only for links between these pages; everything else is untouched.
+// Page-to-page curtain (home <-> /exb), drawn with our own hatching (lib/hatch.ts): the screen is split into bands
+// about 120 px tall and each band is hatched like a button — uneven hand strokes, flicked in burst by burst. On tap
+// the bands draw in from the top down, then the browser goes to the next page; that page starts covered and erases
+// the hatching band by band once it has drawn (or after 1.5 s at most), so there is motion straight away and never
+// a frozen frame. Only for links between these pages.
 ---
 <div class="pc" aria-hidden="true"></div>
 <script is:inline>
@@ -12,12 +13,34 @@
   })();
 </script>
 <script>
+  import { hatch } from '../lib/hatch';
   const d = document.documentElement;
+  const pc = document.querySelector<HTMLElement>('.pc')!;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // arriving: lift the sheet once the page has drawn (two frames after load), or after 1.5 s at most
+  const BAND = 120, PER = 300, GAP = 38;                       // band height, ms per band, ms between bands
+  let bands: ReturnType<typeof hatch>[] = [];
+  const build = () => {
+    pc.replaceChildren(); bands = [];
+    const n = Math.max(1, Math.ceil(innerHeight / BAND));
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement('div'); b.className = 'pc-band'; b.style.height = `${100 / n}%`;
+      pc.appendChild(b);
+    }
+    [...pc.children].forEach((b, i) => bands.push(hatch(b as HTMLElement, 900 + i * 37, { total: PER })));
+  };
+  const total = () => (bands.length - 1) * GAP + PER + 80;
+
+  // arriving: covered, then the hatching is erased band by band once the page has drawn (1.5 s at most)
   if (d.classList.contains('pc-arrive')) {
+    d.classList.add('pc-show');
+    build(); bands.forEach((b) => b.full());
     let done = false;
-    const lift = () => { if (done) return; done = true; d.classList.add('pc-lift'); setTimeout(() => d.classList.remove('pc-arrive', 'pc-lift'), 420); };
+    const lift = () => {
+      if (done) return; done = true;
+      d.classList.add('pc-clear');                             // paper fades as the strokes go
+      bands.forEach((b, i) => setTimeout(() => b.play('out'), i * GAP));
+      setTimeout(() => d.classList.remove('pc-arrive', 'pc-show', 'pc-clear'), total());
+    };
     const ready = () => requestAnimationFrame(() => requestAnimationFrame(lift));
     if (document.readyState === 'complete') ready(); else addEventListener('load', ready, { once: true });
     setTimeout(lift, 1500);
@@ -31,20 +54,25 @@
     if (u.origin !== location.origin || !PAGES.includes(u.pathname) || u.pathname === location.pathname) return;
     e.preventDefault();
     try { sessionStorage.setItem('pc', '1'); } catch (err) {}
-    d.classList.add('pc-leave');
-    setTimeout(() => { location.href = u.href; }, reduce ? 0 : 440);
+    if (reduce) { location.href = u.href; return; }
+    d.classList.add('pc-show', 'pc-leave');
+    build();
+    bands.forEach((b, i) => setTimeout(() => b.play('in'), i * GAP));
+    setTimeout(() => { location.href = u.href; }, total());
   });
-  // coming back with the back button (page restored from cache): make sure the sheet isn't left down
-  addEventListener('pageshow', (e) => { if ((e as PageTransitionEvent).persisted) d.classList.remove('pc-leave', 'pc-arrive', 'pc-lift'); });
+  addEventListener('pageshow', (e) => { if ((e as PageTransitionEvent).persisted) { d.classList.remove('pc-show', 'pc-leave', 'pc-arrive', 'pc-clear'); pc.replaceChildren(); } });
 </script>
 <style is:global>
-  .pc { position: fixed; inset: 0; z-index: 100; pointer-events: none; background-color: #f2f2f0;
-    background-image: repeating-linear-gradient(110deg, transparent 0 7px, rgba(13, 13, 13, .55) 7px 8.2px, transparent 8.2px 12px);
-    transform: translateY(100%); visibility: hidden; }
-  /* leaving: the sheet sweeps up over the page */
-  html.pc-leave .pc { visibility: visible; transform: none; transition: transform 440ms cubic-bezier(0, 0, 0, 1); }
-  /* arriving: starts covering, then lifts away upward */
-  html.pc-arrive .pc { visibility: visible; transform: none; transition: none; }
-  html.pc-arrive.pc-lift .pc { transform: translateY(-100%); transition: transform 380ms cubic-bezier(.7, 0, 1, 1); }
-  @media (prefers-reduced-motion: reduce) { .pc { display: none; } }
+  .pc { position: fixed; inset: 0; z-index: 100; pointer-events: none; display: none; flex-direction: column; }
+  html.pc-show .pc, html.pc-arrive .pc { display: flex; }
+  .pc-band { position: relative; flex: none; width: 100%; }
+  .pc-band .hn-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pc-band .hn-lines line { stroke: #0d0d0d; stroke-linecap: butt; }
+  /* the paper under the strokes: fades in as they draw (leaving), sits solid on arrival, fades out as they're erased */
+  .pc::before { content: ''; position: absolute; inset: 0; background: #f2f2f0; opacity: 0; z-index: -1; }
+  html.pc-leave .pc::before { opacity: 1; transition: opacity 380ms linear 120ms; }
+  html.pc-arrive .pc::before { opacity: 1; }
+  html.pc-arrive.pc-clear .pc::before { opacity: 0; transition: opacity 300ms linear 120ms; }
+  .pc { isolation: isolate; }
+  @media (prefers-reduced-motion: reduce) { .pc { display: none !important; } }
 </style>

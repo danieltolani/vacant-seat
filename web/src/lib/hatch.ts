@@ -20,7 +20,7 @@ function clip(x1: number, y1: number, x2: number, y2: number, w: number, h: numb
 
 type L = { el: SVGLineElement; a: number[]; b: number[]; delay: number; head: number; tail: number; h0: number; t0: number };
 
-export function hatch(btn: HTMLElement, seed: number) {
+export function hatch(btn: HTMLElement, seed: number, opts: { total?: number } = {}) {   // total: squeeze the whole pen rhythm into this many ms (big areas)
   const w = btn.clientWidth, h = btn.clientHeight;
   const r = rand(seed);
   const svg = document.createElementNS(SVGNS, 'svg');
@@ -61,6 +61,7 @@ export function hatch(btn: HTMLElement, seed: number) {
     }
     tcur += 28 + r() * 18;                                     // the pen lifts between bursts
   }
+  if (opts.total && tcur > opts.total) { const k = opts.total / tcur; lines.forEach((l) => { l.delay *= k; }); tcur = opts.total; }
   const SWEEP = tcur;
 
   const draw = (l: L) => {
