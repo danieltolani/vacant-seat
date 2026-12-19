@@ -20,7 +20,7 @@ function clip(x1: number, y1: number, x2: number, y2: number, w: number, h: numb
 
 type L = { el: SVGLineElement; a: number[]; b: number[]; delay: number; head: number; tail: number; h0: number; t0: number };
 
-export function hatch(btn: HTMLElement, seed: number, opts: { total?: number } = {}) {   // total: squeeze the whole pen rhythm into this many ms (big areas)
+export function hatch(btn: HTMLElement, seed: number, opts: { total?: number; ragged?: number; seg?: number } = {}) {   // seg: break long strokes into pen-length pieces (~seg px), each nudged a little   // ragged: scatter stroke ends this many px in from the top/bottom edges (overlapping bands blend)   // total: squeeze the whole pen rhythm into this many ms (big areas)
   const w = btn.clientWidth, h = btn.clientHeight;
   const r = rand(seed);
   const svg = document.createElementNS(SVGNS, 'svg');
@@ -32,12 +32,17 @@ export function hatch(btn: HTMLElement, seed: number, opts: { total?: number } =
   let x = -lean - 2;
   while (x < w + 2) {
     const tilt = lean * (0.85 + r() * 0.3);
-    const top = -2 + r() * 1.5, bot = h + 2 - r() * 1.5;
-    const pieces = r() < 0.18 ? (() => { const cut = 0.3 + r() * 0.4, gap = 0.04 + r() * 0.06; return [[0, cut], [cut + gap, 1]]; })() : [[0, 1]];
+    const rg = opts.ragged ?? 1.5, top = -2 + r() * rg, bot = h + 2 - r() * rg;
+    let pieces = r() < 0.18 ? (() => { const cut = 0.3 + r() * 0.4, gap = 0.04 + r() * 0.06; return [[0, cut], [cut + gap, 1]]; })() : [[0, 1]];
+    if (opts.seg) {   // tall areas: the pen lifts every ~seg px (random), leaving a small gap — no long ruled lines, no seams
+      pieces = []; let p0 = r() * 0.02;
+      while (p0 < 1) { const len = (opts.seg * (0.7 + r() * 0.6)) / h, p1 = Math.min(1, p0 + len); pieces.push([p0, p1]); p0 = p1 + (4 + r() * 10) / h; }
+    }
     const weight = (0.7 + r() * 0.6).toFixed(2), op = (0.75 + r() * 0.25).toFixed(2);
     for (const [pa, pb] of pieces) {
       // each stroke runs from its top (right) end down to its bottom (left) end
-      const c = clip(x + tilt - tilt * pa, top + (bot - top) * pa, x + tilt - tilt * pb, top + (bot - top) * pb, w, h);
+      const nx = opts.seg ? (r() - 0.5) * 1.6 : 0;
+      const c = clip(x + nx + tilt - tilt * pa, top + (bot - top) * pa, x + nx + tilt - tilt * pb, top + (bot - top) * pb, w, h);
       if (!c) continue;
       const el = document.createElementNS(SVGNS, 'line');
       el.setAttribute('stroke-width', weight);

@@ -17,17 +17,16 @@
   const d = document.documentElement;
   const pc = document.querySelector<HTMLElement>('.pc')!;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const BAND = 120, PER = 300, GAP = 38;                       // band height, ms per band, ms between bands
+  const PER = 560;                                             // ms for the whole sheet to draw / erase
   let bands: ReturnType<typeof hatch>[] = [];
+  // one sheet of hatching over the whole screen; long strokes are broken into pen-length pieces, so there are no seams
   const build = () => {
     pc.replaceChildren(); bands = [];
-    const n = Math.max(1, Math.ceil(innerHeight / BAND));
-    for (let i = 0; i < n; i++) {
-      const b = document.createElement('div'); b.className = 'pc-band'; b.style.height = `${100 / n}%`;
-      pc.appendChild(b);
-    }
-    [...pc.children].forEach((b, i) => bands.push(hatch(b as HTMLElement, 900 + i * 37, { total: PER })));
+    const b = document.createElement('div'); b.className = 'pc-band'; b.style.top = '0'; b.style.height = '100%';
+    pc.appendChild(b);
+    bands.push(hatch(b, 913, { total: PER, seg: 110 }));
   };
+  const GAP = 0;
   const total = () => (bands.length - 1) * GAP + PER + 80;
 
   // arriving: covered, then the hatching is erased band by band once the page has drawn (1.5 s at most)
@@ -65,7 +64,7 @@
 <style is:global>
   .pc { position: fixed; inset: 0; z-index: 100; pointer-events: none; display: none; flex-direction: column; }
   html.pc-show .pc, html.pc-arrive .pc { display: flex; }
-  .pc-band { position: relative; flex: none; width: 100%; }
+  .pc-band { position: absolute; left: 0; width: 100%; }
   .pc-band .hn-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
   .pc-band .hn-lines line { stroke: #0d0d0d; stroke-linecap: butt; }
   /* the paper under the strokes: fades in as they draw (leaving), sits solid on arrival, fades out as they're erased */
