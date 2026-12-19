@@ -6,6 +6,13 @@
 <!-- a slim bar on the bottom edge (sharp, like the rest of the site); sized to fit the clear strip under the home
      page's headline and seat buttons, and /exb gets the same space added under its content while it shows -->
 <aside class="vc" role="dialog" aria-labelledby="vc-t" aria-describedby="vc-b" hidden>
+  <!-- the top edge, drawn by hand (same pen as the button frames): one long stroke that drifts, a second fainter one under it -->
+  <svg class="vc-edge" viewBox="0 0 1000 12" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M-6 5.4 C 90 3.2, 190 7.6, 300 4.9 S 400 2.6, 432 4.2" stroke-width="2.1" />
+    <path d="M404 7.1 C 500 5.0, 590 8.9, 690 6.0 S 760 3.4, 812 5.2" stroke-width="1.9" />
+    <path d="M786 3.6 C 850 5.9, 920 2.4, 1006 5.8" stroke-width="2.2" />
+    <path d="M-6 8.4 C 160 9.6, 300 7.4, 520 9.2 S 860 10.4, 1006 8.6" stroke-width="1" opacity=".45" />
+  </svg>
   <div class="vc-in">
     <div class="vc-txt">
       <p class="vc-t" id="vc-t">Can we count your visit?</p>
@@ -59,10 +66,12 @@
   /* sharp, full-width bar on the bottom edge. In: slides up with the fast-start ease; out: slow start, quicker exit;
      opacity linear. Height stays under ~70px on phones so the home page's text is never covered. */
   .vc { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; box-sizing: border-box;
-    padding: 12px 10.45vw calc(12px + env(safe-area-inset-bottom)); background: #fbfaf6; color: #0d0d0d; border-top: 1.5px solid #0d0d0d;
+    padding: 12px 10.45vw calc(12px + env(safe-area-inset-bottom)); background: #fbfaf6; color: #0d0d0d;
     font: 500 14px/1.35 'Inter', system-ui, sans-serif; text-align: left;
     opacity: 0; transform: translateY(100%); transition: opacity 140ms linear, transform 200ms cubic-bezier(.7, 0, 1, 1); }
   .vc[hidden] { display: none; }
+  .vc-edge { position: absolute; left: 0; top: -6px; width: 100%; height: 12px; overflow: visible; pointer-events: none; }
+  .vc-edge path { fill: none; stroke: #0d0d0d; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   .vc.on { opacity: 1; transform: none; transition: opacity 200ms linear, transform 520ms cubic-bezier(0, 0, 0, 1); }
   .vc-in { display: flex; align-items: center; gap: 24px; }
   .vc-txt { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
