@@ -2,6 +2,7 @@
 import type { APIRoute } from 'astro';
 import { CODE_TTL_MS, EMAIL_RE, env, json, mailboxKey, newCode, normEmail, resend, signCode } from '../../../lib/rsvp-otp';
 import { otpEmail } from '../../../lib/email/messages';
+import { SITE } from '../../../lib/event';
 import { seatState } from '../../../lib/rsvp-seats';
 export const prerender = false;
 
@@ -20,7 +21,12 @@ export const POST: APIRoute = async ({ request }) => {
   } catch (e) { console.error('[rsvp/code] seats', (e as Error).message); }
 
   const code = newCode();
-  const mail = otpEmail(code, Date.now() + CODE_TTL_MS);
+  // the email's button goes back to the page they came from: /exb (and its #rsvp card) or /rsvp
+  const from = request.headers.get('referer') || '';
+  const page = /\/exb(\b|\/|\?|#|$)/.test(from) ? `${SITE()}/exb` : `${SITE()}/rsvp`;
+  const token = await signCode(to, code, key);
+  // #verify=… fills the code in for them (the fragment never reaches a server); the page still checks it on reserve
+  const mail = otpEmail(code, Date.now() + CODE_TTL_MS, `${page}#verify=${code}.${token}`);
   const r = await resend('/emails', key, {
     from: env('RESEND_FROM') || 'Vacant Seat <seat@onevacantseat.com>',
     to: [to],
@@ -32,5 +38,5 @@ export const POST: APIRoute = async ({ request }) => {
     console.error('[rsvp/code] Resend', r.status, await r.text().catch(() => ''));
     return json({ error: "We couldn't send the code. Try again." }, 502);
   }
-  return json({ token: await signCode(to, code, key) });
+  return json({ token });
 };

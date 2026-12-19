@@ -256,7 +256,7 @@ import VisitTracker from '../components/VisitTracker.astro';
         function layout() { setAppH(); fitStack(); rY = null; }
         // opens (and re-opens on refresh) at the top, on the event info — not the card. /exb#rsvp still goes to the card.
         if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-        var toCard = location.hash === '#rsvp';
+        var toCard = location.hash === '#rsvp' || location.hash.indexOf('#verify=') === 0;   // #verify=…: the OTP email's button
         layout(); scrollTo(0, toCard ? rsvpY() : 0); frame();
         addEventListener('scroll', on, { passive: true });
         var lastW = innerWidth;

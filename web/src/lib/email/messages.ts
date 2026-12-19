@@ -32,18 +32,19 @@ const cap1 = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // ---------- 01 OTP ----------
 
-export function otpEmail(code: string, expiresAt: number): Mail {
+// `back` is the page they asked for the code on (/rsvp or /exb), so the button takes them back there.
+export function otpEmail(code: string, expiresAt: number, back = `${SITE()}/rsvp`): Mail {
   const validTill = new Date(expiresAt)
     .toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Lagos' })
     .replace(' ', '').toLowerCase();
   const subject = `Your Vacant Seat OTP: ${code}`;
   const html = renderEmail({
     title: subject,
-    preheader: `Use it before ${validTill}.`,
-    otp: { code, validTill },
+    preheader: `Your code is ${code}. Use it before ${validTill}.`,
+    otp: { code, validTill, href: back },
     unsubscribeUrl: `${SITE()}/rsvp`,
   });
-  const text = `Your OTP: ${code}\nValid till ${validTill} WAT.\n\nIf you didn't ask for this, you can ignore this email.\n\nVacant Seat · ${SITE()}`;
+  const text = `Your OTP: ${code}\nValid till ${validTill} WAT.\n\nVerify your email: ${back}\n\nIf you didn't ask for this, you can ignore this email.\n\nVacant Seat · ${SITE()}`;
   return { subject, html, text };
 }
 

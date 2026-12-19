@@ -214,6 +214,7 @@ const seats = [
     cooling = true; getCode.disabled = true; getCode.textContent = 'Sending…';
     try {
       ({ token } = await post('/api/rsvp/code', { email })); sentTo = email.toLowerCase();
+      try { localStorage.setItem('vs-rsvp-name', input?.value.trim() ?? ''); } catch {}
       say(`Code sent to ${email}. Check your inbox (and spam).`);
       if (codeIn) { codeIn.disabled = false; codeIn.focus(); }   // code box opens once a code is on its way
       let s = 30;
@@ -221,6 +222,28 @@ const seats = [
       tick();
     } catch (e) { say((e as Error).message, true); cooling = false; getCode.textContent = 'Get code'; syncGetCode(); }
   });
+  // Pasting is fine: keep the 6 digits from whatever lands in the code box ("482 913", "Your code is 482913").
+  codeIn?.addEventListener('input', () => {
+    const v = codeIn.value;
+    if (/^\d{0,6}$/.test(v)) return;
+    codeIn.value = v.match(/\d{6}/)?.[0] ?? v.replace(/\D/g, '').slice(0, 6);
+  });
+  // One tap from the email: its "Verify your email" button opens this page with #verify=<code>.<token>.
+  // The token already carries the email (signed by the server), so we can fill the form from it.
+  // The code is still checked by /api/rsvp/reserve as usual; nothing here skips that.
+  const fillFromEmail = (code: string, tok: string, onlyIfAsked: boolean) => {
+    let email = '';
+    try { email = atob(tok.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')).split('|')[0].toLowerCase(); } catch {}
+    if (!/^\d{6}$/.test(code) || !email) return false;
+    if (onlyIfAsked && email !== sentTo) return false;   // another tab only fills in if it asked for this code
+    token = tok; sentTo = email;
+    if (emailIn && emailIn.value.trim().toLowerCase() !== email) { emailIn.value = email; emailIn.dispatchEvent(new Event('input')); }
+    if (codeIn) { codeIn.disabled = false; codeIn.value = code; codeIn.closest('.field')?.classList.remove('bad'); }
+    return true;
+  };
+  const verifyChannel = 'BroadcastChannel' in window ? new BroadcastChannel('vs-rsvp-verify') : null;
+  const verifiedSay = () => say(input?.value.trim() ? 'Your email is verified. Pick "Yes, I do." and reserve.' : 'Your email is verified. Add a nickname, then reserve.');
+  verifyChannel?.addEventListener('message', (e) => { const d = e.data || {}; if (fillFromEmail(String(d.code), String(d.token), true)) verifiedSay(); });
   // Guest / participate switch (only when the card has it): guests give just an email
   const modes = [...document.querySelectorAll<HTMLInputElement>('.form input[name="mode"]')];
   const card = form?.closest('.card');
@@ -318,6 +341,15 @@ const seats = [
 
   input?.addEventListener('input', writeMine);
   renderRoll();
+  {
+    const m = location.hash.match(/^#verify=(\d{6})\.([\w-]+\.[\w-]+)$/);
+    if (m && fillFromEmail(m[1], m[2], false)) {
+      if (input && !input.value.trim()) { try { const n = localStorage.getItem('vs-rsvp-name'); if (n) { input.value = n; input.dispatchEvent(new Event('input')); } } catch {} }
+      verifiedSay();
+      verifyChannel?.postMessage({ code: m[1], token: m[2] });   // the tab they asked from fills in too
+      history.replaceState(null, '', location.pathname + location.search + (codes ? '#rsvp' : ''));
+    }
+  }
 
   // "Why we need this?" opens the email note (2273:142). Closes on the button, a tap outside the card, or Escape.
   const why = document.querySelector<HTMLElement>('.why');
