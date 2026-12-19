@@ -18,7 +18,7 @@ export type ButterflyOptions = {
 
 // One right-hand wing (fore + hind), body on the left edge. Blue cells between black veins, a black border with
 // white dots. Drawn here, in the spirit of the reference, not copied from it.
-const WING_SVG_BLUE = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+export const WING_SVG_BLUE = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
 <defs>
  <clipPath id="f"><path d="M14,250 C52,178 150,58 292,34 C392,18 452,52 450,118 C448,186 372,228 252,250 C162,264 74,262 14,256 Z"/></clipPath>
  <clipPath id="h"><path d="M14,262 C88,270 196,276 290,304 C372,330 398,398 362,440 C326,482 248,486 184,452 C112,414 50,338 14,262 Z"/></clipPath>
@@ -64,7 +64,7 @@ const WING_SVG_BLUE = `<svg xmlns="http://www.w3.org/2000/svg" width="512" heigh
 </svg>`;
 
 // The monarch-style yellow-orange version: same drawing, warm panels instead of blue.
-const WING_SVG_ORANGE = WING_SVG_BLUE.replaceAll('#3F9BEA', '#F28A1C').replaceAll('#5FBDF3', '#FBB53A').replaceAll('#4A86E0', '#E8701A').replaceAll('#6AA3EC', '#F59A2C');
+export const WING_SVG_ORANGE = WING_SVG_BLUE.replaceAll('#3F9BEA', '#F28A1C').replaceAll('#5FBDF3', '#FBB53A').replaceAll('#4A86E0', '#E8701A').replaceAll('#6AA3EC', '#F59A2C');
 
 function wingTexture(svg: string): THREE.Texture {
   const tex = new THREE.Texture();
