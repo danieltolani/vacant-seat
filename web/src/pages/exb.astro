@@ -251,50 +251,63 @@ import RsvpCard from '../components/RsvpCard.astro';
       })();
     </script>
     <script>
-      // Three butterflies in the hero, the size of the ones round the chair, with the scene's wing art: two keep
-      // fluttering about the space; the third flies in after ~3 s and lands on "Come to watch", and rests there.
-      import { WING_SVG_BLUE, WING_SVG_ORANGE } from '../lib/butterflies';
-      const url = (svg: string) => `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
-      const WINGS = [url(WING_SVG_BLUE), url(WING_SVG_ORANGE)];
-      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // Three butterflies in the hero — the real 3D ones from round the chair (lib/butterflies.ts), drawn in a small
+      // transparent canvas over the info: two keep looping about; the third flies in after ~3 s, lands on
+      // "Come to watch" and rests there. World units are screen pixels (orthographic camera, tilted like the scene's).
+      import * as THREE from 'three';
+      import { Butterflies } from '../lib/butterflies';
       const host = document.querySelector<HTMLElement>('.bf-land');
       const btn = document.querySelector<HTMLElement>('.mob-cta .mob-dark');
-      const make = (k: number) => {
-        const b = document.createElement('div'); b.className = 'bf';
-        b.innerHTML = '<i class="bf-w bf-l"></i><i class="bf-w bf-r"></i><i class="bf-b"></i>';
-        b.querySelectorAll<HTMLElement>('.bf-w').forEach((w) => (w.style.backgroundImage = WINGS[k % 2]));
-        b.style.setProperty('--flap', `${0.15 + k * 0.025}s`);
-        host!.appendChild(b); return b;
-      };
-      const put = (el: HTMLElement, x: number, y: number, r: number) => (el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${r}deg)`);
       if (host && btn) {
-        const W = () => host.offsetWidth, H = () => host.offsetHeight;
-        // the two fliers: smooth wandering loops (sums of slow sines), heading turned to where they're going
-        const fliers = [0, 1].map((k) => ({ el: make(k), a: Math.random() * 10, sp: 0.22 + k * 0.07, last: [0, 0] as [number, number] }));
-        const pos = (f: (typeof fliers)[number], t: number): [number, number] => {
-          const u = t * f.sp + f.a;
-          return [W() * (0.5 + 0.38 * Math.sin(u) * Math.cos(u * 0.37 + f.a)), H() * (0.42 + 0.3 * Math.sin(u * 0.83 + 1.7 * f.a) + 0.05 * Math.sin(u * 5.1))];
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.domElement.className = 'bf-canvas';
+        host.appendChild(renderer.domElement);
+        const scene = new THREE.Scene();
+        const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -4000, 4000);
+        cam.position.set(0, 820, 600); cam.lookAt(0, 0, 0);           // looking down at ~54°, like the chair view
+        const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+        let W = 1, H = 1;
+        const size = () => {
+          W = host.offsetWidth || 1; H = host.offsetHeight || 1;
+          renderer.setSize(W, H, false);
+          Object.assign(cam, { left: -W / 2, right: W / 2, top: H / 2, bottom: -H / 2 }); cam.updateProjectionMatrix();
         };
-        // the lander
-        const lander = make(1); lander.classList.add('bf-l2'); lander.style.visibility = 'hidden';
-        const seat = () => { const h = host.getBoundingClientRect(), r = btn.getBoundingClientRect(); return [r.left - h.left + r.width * 0.8, r.top - h.top - 6] as [number, number]; };
-        let landed = false, t0 = performance.now(), flyIn: { from: [number, number]; at: number } | null = null;
+        // a point on the page (px inside the host) → the ground plane under it
+        const toWorld = (px: number, py: number) => { ray.setFromCamera(new THREE.Vector2((px / W) * 2 - 1, -(py / H) * 2 + 1), cam); return ray.ray.intersectPlane(ground, hit)?.clone() ?? new THREE.Vector3(); };
+        size(); addEventListener('resize', size);
+        const span = innerWidth > 640 ? 50 : 46;                    // wingspan in px, ~ the ones by the chair
+        const mid = toWorld(W * 0.5, H * 0.42);
+        const fliers = new Butterflies(mid, { count: 2, size: span, flap: 7, flies: [
+          { colour: 'blue', radius: W * 0.3, height: [10, 150], speed: 0.55 },
+          { colour: 'orange', radius: W * 0.22, height: [60, 220], speed: 0.75, centre: [mid.x + W * 0.05, mid.z - 60] } ] });
+        const lander = new Butterflies(mid, { count: 1, size: span, flap: 7, flies: [{ colour: 'orange' }] });
+        scene.add(fliers.group, lander.group);
+        const lf = (lander as any).flies[0] as { group: THREE.Group; left: THREE.Object3D; right: THREE.Object3D };
+        lf.group.visible = false;
+        const seat = () => { const h = host.getBoundingClientRect(), r = btn.getBoundingClientRect(); return toWorld(r.left - h.left + r.width * 0.8, r.top - h.top); };
+        let t0 = performance.now(), start = 0, from = new THREE.Vector3(), landed = false;
         const tick = (now: number) => {
           if (!host.isConnected) return;
-          const t = (now - t0) / 1000;
-          for (const f of fliers) {
-            const [x, y] = reduce ? [W() * (0.2 + 0.5 * fliers.indexOf(f)), H() * 0.2] : pos(f, t);
-            const [lx, ly] = f.last, dir = Math.atan2(y - ly, x - lx) * 57.3 + 90;
-            put(f.el, x, y, Math.abs(x - lx) + Math.abs(y - ly) > 0.05 ? dir : 0); f.last = [x, y];
+          const t = reduce ? 0 : (now - t0) / 1000;
+          fliers.update(t); lander.update(t);
+          if (t > 3 || reduce) {
+            const to = seat();
+            if (!start) { start = now; from = toWorld(W + 60, -40).add(new THREE.Vector3(0, 160, 0)); lf.group.visible = true; }
+            const u = reduce ? 1 : Math.min(1, (now - start) / 1800), v = 1 - Math.pow(1 - u, 4);   // fast start, long settle
+            const c = from.clone().lerp(to, 0.5).add(new THREE.Vector3(60, 140, 0)), iv = 1 - v;
+            const p = from.clone().multiplyScalar(iv * iv).add(c.multiplyScalar(2 * iv * v)).add(to.clone().multiplyScalar(v * v));
+            lf.group.position.copy(p).add(new THREE.Vector3(0, 6 * Math.sin(u * 18) * (1 - u), 0));
+            lf.group.rotation.set(0.15 * (1 - v), -0.5 + 0.2 * v, 0, 'YXZ');                         // sits facing a little right
+            if (u >= 1) {
+              landed = true;
+              // resting: wings held up, opening out now and then
+              const k = (t % 2.8) / 2.8, open = k > 0.7 && k < 0.9 ? Math.sin(((k - 0.7) / 0.2) * Math.PI) : 0;
+              const a = 1.15 - 0.9 * open; lf.right.rotation.z = a; lf.left.rotation.z = -a;
+            }
           }
-          if (!landed && t > 3) {                                   // after ~3 s the third one comes in from the top right
-            if (!flyIn) { flyIn = { from: [W() + 40, -40], at: now }; lander.style.visibility = 'visible'; }
-            const [tx, ty] = seat(), u = Math.min(1, (now - flyIn.at) / 1700), v = 1 - Math.pow(1 - u, 4);   // fast start, long settle
-            const [fx, fy] = flyIn.from, cx = tx + 90, cy = Math.min(fy, ty) - 60, iv = 1 - v;
-            const x = iv * iv * fx + 2 * iv * v * cx + v * v * tx, y = iv * iv * fy + 2 * iv * v * cy + v * v * ty + Math.sin(u * 16) * 5 * (1 - u);
-            put(lander, x, y, -12 * v + 40 * (1 - v));
-            if (u >= 1) { landed = true; lander.classList.add('bf-rest'); }
-          } else if (landed) { const [tx, ty] = seat(); put(lander, tx, ty, -12); }
+          renderer.render(scene, cam);
           requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
@@ -444,18 +457,5 @@ import RsvpCard from '../components/RsvpCard.astro';
   .exb .bf-land { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
   .exb .mob-in, .exb .mob-menu, .exb .mob-panel { position: relative; z-index: 1; }
   .exb .mob-menu, .exb .mob-panel { position: absolute; z-index: 3; }
-  .exb .bf { --bf: 44px; position: absolute; top: 0; left: 0; width: var(--bf); height: calc(var(--bf) * .62); }   /* ~ the butterflies round the chair on screen */
-  @media (min-width: 641px) { .exb .bf { --bf: 48px; } }
-  .exb .bf-w { position: absolute; top: 0; width: calc(var(--bf) / 2); height: calc(var(--bf) / 2); background-size: contain; background-repeat: no-repeat; }
-  /* seen from above: wings fold in towards the body and open out (scaleX), like the 3D ones from overhead */
-  .exb .bf-r { left: calc(var(--bf) / 2); transform-origin: 0 50%; animation: bf-flap var(--flap, .16s) ease-in-out infinite alternate; }
-  .exb .bf-l { left: calc(var(--bf) / 2); transform-origin: 0 50%; animation: bf-flap-l var(--flap, .16s) ease-in-out infinite alternate; }   /* mirrored about the body */
-  .exb .bf-b { position: absolute; left: calc(var(--bf) / 2 - 1.5px); top: calc(var(--bf) * .04); width: 3px; height: calc(var(--bf) * .44); border-radius: 2px; background: #0b0b0f; }
-  @keyframes bf-flap { from { transform: scaleX(1); } to { transform: scaleX(.22); } }
-  @keyframes bf-flap-l { from { transform: scaleX(-1); } to { transform: scaleX(-.22); } }
-  /* resting on the button: wings open, a slow beat now and then */
-  .exb .bf-rest .bf-r { animation: bf-rest 2.8s ease-in-out infinite; }
-  .exb .bf-rest .bf-l { animation: bf-rest-l 2.8s ease-in-out infinite; }
-  @keyframes bf-rest { 0%, 72%, 100% { transform: scaleX(.9); } 80% { transform: scaleX(.3); } 88% { transform: scaleX(1); } }
-  @keyframes bf-rest-l { 0%, 72%, 100% { transform: scaleX(-.9); } 80% { transform: scaleX(-.3); } 88% { transform: scaleX(-1); } }
+  .exb .bf-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 </style>
