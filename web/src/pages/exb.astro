@@ -241,7 +241,11 @@ import PageCurtain from '../components/PageCurtain.astro';
           var b = B(); window.__seatBlend = { t: t, position: b.position, rotX: b.rotX, zoom: b.zoom, shift: b.shift, shiftX: b.shiftX || 0 };
           if (window.__seatReveal) window.__seatReveal(Math.min(1, Math.max(0, (p - 0.15) / 0.75)));
           if (window.__seatReframe) window.__seatReframe();
+          // when the card covers (nearly) the whole screen (phones, part-way down the form) the 3D scene is hidden behind it: stop drawing it
+          var cr = cardEl && cardEl.getBoundingClientRect();
+          window.__seatPause = !!cr && cr.top <= 48 && cr.bottom >= innerHeight - 2 && cr.left <= 0 && cr.right >= innerWidth;   // (a sliver of still grass above the card is fine)
         }
+        var cardEl = sec.querySelector('.card');
         function on() { if (!raf) raf = requestAnimationFrame(frame); }
         function layout() { setAppH(); fitStack(); rY = null; }
         // opens (and re-opens on refresh) at the top, on the event info — not the card. /exb#rsvp still goes to the card.
@@ -407,7 +411,7 @@ import PageCurtain from '../components/PageCurtain.astro';
       if (host && mob && Object.values(el).every(Boolean)) {
         const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
         const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-        renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 2));
+        renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1 : 2));   // phones: this full-screen see-through layer is costly to blend, so 1x
         renderer.domElement.className = 'bf-canvas';
         host.appendChild(renderer.domElement);
         const scene = new THREE.Scene();
@@ -529,6 +533,7 @@ import PageCurtain from '../components/PageCurtain.astro';
         check();
 
         const t0 = performance.now();
+        let shown = true;
         const tick = (ms: number) => {
           if (scrollY > H) { requestAnimationFrame(tick); return; }   // hero off screen: don't draw the butterfly layer
           if (!host.isConnected) return;
@@ -584,7 +589,10 @@ import PageCurtain from '../components/PageCurtain.astro';
             }
             b.prev.copy(g.position);
           }
-          renderer.render(scene, cam);
+          // once every butterfly has flown off, take the layer away altogether (nothing to draw or blend over the page)
+          const anyOn = all.some((b) => b.mode !== 'off');
+          if (anyOn !== shown) { shown = anyOn; renderer.domElement.style.display = anyOn ? '' : 'none'; }
+          if (anyOn) renderer.render(scene, cam);
           requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
