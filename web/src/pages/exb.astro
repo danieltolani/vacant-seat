@@ -88,7 +88,7 @@ import RsvpCard from '../components/RsvpCard.astro';
             <!-- 1: the quick summary; 2: what taking part means (from the partner outreach email, Dec 2026) -->
             <p><b>About this event:</b> A free exhibition in Abuja about what really happens in the four years after an election. There’s art, games, and a live challenge where four people try to stay seated for four hours.</p>
             <p class="mob-clamp"><b>Taking part:</b> Four people are drawn at random from everyone who signs up to sit. Each of them has to stay in their seat for four hours, with a task every hour. If you stand up before the time is up, someone from the crowd takes your place. Whoever is still seated at the end wins ₦100,000, which is ₦400,000 across the four seats.</p>
-            <button type="button" class="mob-more" data-open="how">Read more</button>
+            <button type="button" class="mob-more" data-open="how"><span>Read more</span></button>
           </div>
           <div class="mob-cta">
             <a href="#rsvp" data-mode="seat" class="mob-btn">Come to sit</a>
@@ -559,7 +559,12 @@ import RsvpCard from '../components/RsvpCard.astro';
   .exb .mob-about { display: flex; flex-direction: column; gap: 18px; font: 400 16px/1.62 'Inter', var(--font-body); letter-spacing: 0; margin-top: -6px; }   /* room to breathe between the two paragraphs */
   .exb .mob-about b { font-weight: 700; }
   .exb .mob-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
-  .exb .mob-more { align-self: flex-start; margin-top: -8px; padding: 0; border: 0; background: none; cursor: pointer; font: 500 13px/1.4 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: .04em; text-transform: uppercase; color: #0d0d0d; text-decoration: underline; text-underline-offset: 4px; }
+  /* "Read more": a clear text button in the page's own type — Inter bold, solid underline, an arrow, a bigger tap area */
+  .exb .mob-more { align-self: flex-start; margin: -10px 0 0 -6px; padding: 8px 6px; border: 0; background: none; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; font: 700 14px/1 'Inter', var(--font-body); letter-spacing: .04em; text-transform: uppercase; color: #0d0d0d; text-decoration: none; }
+  .exb .mob-more span { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+  .exb .mob-more::after { content: '→'; text-decoration: none; display: inline-block; transition: transform .2s cubic-bezier(0,0,0,1); }
+  .exb .mob-more:hover::after { transform: translateX(3px); }
   .exb .mob-cta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; }
   .exb .mob-btn { height: 40px; border-radius: 2px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; font: 500 16px/1 'Inter', var(--font-body);
     letter-spacing: 0; color: #000; text-decoration: none; white-space: nowrap; }
