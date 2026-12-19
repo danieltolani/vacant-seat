@@ -136,8 +136,8 @@ import RsvpCard from '../components/RsvpCard.astro';
           <section class="how-panel" role="tabpanel" id="how-p-steps" aria-labelledby="how-t-steps">
             <ol class="how-list">
               <li><span class="how-n">01</span><div><b>You sign up</b><p>Choose “Come to sit” and sign up with your email. Each seat has room for 10 people on its list.</p></div></li>
-              <li><span class="how-n">02</span><div><b>One name is drawn for each seat</b><p>We draw one name at random from each list, so four sitters in total. Everyone who signed up gets an email telling them whose name was drawn.</p></div></li>
-              <li><span class="how-n">03</span><div><b>You come on Saturday 9 January</b><p>If your name is drawn, get to Bali by 11:00AM. If you’re not, you’re still welcome to come and watch.</p></div></li>
+              <li><span class="how-n">02</span><div><b>You come on Saturday 9 January</b><p>Get to Bali by 11:00AM so you’re there in time for the draw.</p></div></li>
+              <li><span class="how-n">03</span><div><b>The names are drawn at the event</b><p>We draw one name at random from each seat’s list, so four people get to sit. If yours isn’t drawn, stay and watch the challenge.</p></div></li>
             </ol>
           </section>
           <section class="how-panel" role="tabpanel" id="how-p-rules" aria-labelledby="how-t-rules" hidden>
@@ -161,7 +161,7 @@ import RsvpCard from '../components/RsvpCard.astro';
               <li><span class="how-n">01</span><div><b>It’s free</b><p>There’s no ticket to buy. You just need to sign up.</p></div></li>
               <li><span class="how-n">02</span><div><b>Saturday 9 January, 11:00AM – 6:00PM</b><p>Bali Recreational Centre, City Park, Abuja.</p></div></li>
               <li><span class="how-n">03</span><div><b>One sign-up per person</b><p>Each email address can only sign up once.</p></div></li>
-              <li><span class="how-n">04</span><div><b>Safety form</b><p>If your name is drawn, we’ll send you a short safety form to fill in before the day.</p></div></li>
+              <li><span class="how-n">04</span><div><b>Safety form</b><p>If your name is drawn, you’ll fill in a short safety form before you sit.</p></div></li>
             </ol>
           </section>
         </div>
@@ -235,7 +235,7 @@ import RsvpCard from '../components/RsvpCard.astro';
         var mw = document.getElementById('mailwhy'), mwList = document.getElementById('mailwhy-list'), mwFrom = null, mwT = 0;
         var mwText = {
           seat: [['Fair for everyone', 'We use it to make sure nobody signs up twice, so everyone gets the same chance at a seat.'],
-                 ['You’ll hear from us', 'When the names are drawn, we’ll drop you an email so you know if you’re sitting.']],
+                 ['A reminder before the day', 'We’ll send you a quick reminder. The names are drawn at the event, so make sure you’re there to hear yours.']],
           guest: [['Saving your spot', 'Your email is how we put you on the guest list.'],
                   ['Just in case', 'If anything about the day changes, you’ll hear it from us first.']]
         };
