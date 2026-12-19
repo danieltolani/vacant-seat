@@ -1,0 +1,72 @@
+---
+// Full-screen phone menu (after the "Industrial" reference): the page fades to paper, a small "Menu" label and a
+// numbered list sit at the bottom, big display-type rows split by full-width hairlines; the current page is in
+// the scribble orange. The page's own MENU button (kept on top) opens/closes it by toggling `ms-open` on <html>.
+// Rows rise in one by one and their hairlines draw left to right (trim path); closing plays back, quicker.
+interface Item { label: string; href: string; current?: boolean; external?: boolean; arrow?: boolean; soon?: boolean }   // soon: page not ready — greyed and struck through, not a link
+interface Props { items: Item[]; id?: string }
+const { items, id = 'menu-sheet' } = Astro.props;
+---
+<div class="ms" id={id} aria-label="Menu">
+  <div class="ms-in">
+    <p class="ms-label">Menu</p>
+    <ol class="ms-list">
+      {items.map((it, i) => (
+        <li style={`--i:${i}`}>
+          {it.soon ? (
+            <span class="ms-row is-soon" aria-disabled="true">
+              <span class="ms-n">{String(i).padStart(2, '0')}</span>
+              <span class="ms-t"><span class="ms-word">{it.label}<svg class="ms-strike" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+                <line x1="-2" y1="6.8" x2="102" y2="3.4" stroke-width="2.4" />
+                <line x1="0" y1="8.6" x2="101" y2="5.6" stroke-width="1.7" opacity=".85" />
+              </svg></span>{(it.external || it.arrow) && <span class="ms-ext" aria-hidden="true">↗</span>}</span>
+              <span class="ms-soon">Soon</span>
+            </span>
+          ) : (
+            <a class:list={['ms-row', { 'is-current': it.current }]} href={it.href} aria-current={it.current ? 'page' : undefined}
+               target={it.external ? '_blank' : undefined} rel={it.external ? 'noopener' : undefined}>
+              <span class="ms-n">{String(i).padStart(2, '0')}</span>
+              <span class="ms-t">{it.label}{(it.external || it.arrow) && <span class="ms-ext" aria-hidden="true">↗</span>}</span>
+            </a>
+          )}
+        </li>
+      ))}
+    </ol>
+  </div>
+</div>
+
+<style is:global>
+  .ms { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; justify-content: flex-end; background: #f2f2f0;
+    visibility: hidden; opacity: 0; transition: opacity 180ms linear 120ms, visibility 0s 320ms; }
+  html.ms-open .ms { visibility: visible; opacity: 1; transition: opacity 200ms linear; }
+  html.ms-open { overflow: hidden; }
+  .ms-in { padding: 0 0 calc(28px + env(safe-area-inset-bottom)); }
+  .ms-label { margin: 0 0 12px; padding: 0 20px; font: 700 12px/1 'Inter', system-ui, sans-serif; letter-spacing: .72px; text-transform: uppercase; color: #FF450C; }
+  .ms-list { margin: 0; padding: 0; list-style: none; }
+  .ms-list li { position: relative; }
+  /* hairlines: full width, drawn left → right */
+  .ms-list li::before, .ms-list li:last-child::after { content: ''; position: absolute; left: 0; right: 0; height: 1px; background: rgba(13, 13, 13, .35);
+    transform: scaleX(0); transform-origin: 0 50%; transition: transform 160ms cubic-bezier(.7, 0, 1, 1); }
+  .ms-list li::before { top: 0; }
+  .ms-list li:last-child::after { bottom: 0; }
+  html.ms-open .ms-list li::before, html.ms-open .ms-list li:last-child::after { transform: none; transition: transform 520ms cubic-bezier(0, 0, 0, 1) calc(80ms + var(--i) * 70ms); }
+  .ms-row { display: flex; align-items: flex-start; gap: 14px; padding: 14px 20px 12px; color: #0d0d0d; text-decoration: none;
+    opacity: 0; transform: translateY(14px); transition: opacity 110ms linear, transform 160ms cubic-bezier(.7, 0, 1, 1); }
+  html.ms-open .ms-row { opacity: 1; transform: none; transition: opacity 200ms linear calc(120ms + var(--i) * 70ms), transform 460ms cubic-bezier(0, 0, 0, 1) calc(120ms + var(--i) * 70ms); }
+  .ms-n { flex: none; width: 18px; margin-top: 4px; font: 500 11px/1 ui-monospace, 'SF Mono', Menlo, monospace; color: #6a6a6a; }
+  .ms-t { font: 800 min(36px, 8.4vw)/.9 'PP Nikkei Journal', var(--font-display, sans-serif), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; white-space: nowrap; }
+  .ms-ext { display: inline-block; margin-left: 6px; font: 500 18px/1 'Inter', system-ui, sans-serif; vertical-align: top; }
+  /* not ready yet: greyed, two long hand-drawn strokes across the words (slightly off-level, drawn in after the row) */
+  .ms-row.is-soon { color: #9a9a9a; cursor: default; }
+  .ms-word { position: relative; display: inline-block; }
+  .ms-strike { position: absolute; left: -4px; right: -4px; top: 18%; width: calc(100% + 8px); height: 60%; overflow: visible; pointer-events: none; }
+  .ms-strike line { stroke: #0d0d0d; stroke-linecap: butt; vector-effect: non-scaling-stroke;
+    transform-box: fill-box; transform-origin: 0 50%; transform: scaleX(0); transition: transform 120ms cubic-bezier(.7, 0, 1, 1); }
+  html.ms-open .ms-strike line { transform: none; transition: transform 420ms cubic-bezier(0, 0, 0, 1) calc(420ms + var(--i) * 70ms); }
+  html.ms-open .ms-strike line + line { transition-delay: calc(520ms + var(--i) * 70ms); }
+  .ms-soon { margin-left: auto; align-self: center; font: 700 11px/1 'Inter', system-ui, sans-serif; letter-spacing: .72px; text-transform: uppercase; color: #6a6a6a; }
+  .ms-row.is-current, .ms-row.is-current .ms-n { color: #FF450C; }
+  a.ms-row:active { opacity: .7; }
+  @media (hover: hover) { a.ms-row:hover .ms-t { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; } }
+  @media (prefers-reduced-motion: reduce) { .ms, .ms-row, .ms-list li::before, .ms-list li:last-child::after, .ms-strike line { transition: none !important; } }
+</style>

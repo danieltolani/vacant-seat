@@ -26,9 +26,11 @@ const filterSeats = [
 ];
 const seats = seatMode === 'filter' ? filterSeats : linkSeats;
 const NOTE = 'Every four years, a few days decide the next four. Here we provide you with information and resources to make an informed choice.';
+import MenuSheet from './MenuSheet.astro';
 ---
 <nav class="hn" aria-label="Main">
-  <div class="hn-scrim" aria-hidden="true"></div>
+  <!-- phones: MENU opens the full-screen menu (MenuSheet) -->
+  <div class="hn-sheet"><MenuSheet id="hn-sheet" items={[{ label: 'Home', href: '/', current: current === 'home' }, { label: 'Voter education', href: '/voter-education', soon: true }, { label: 'What is this?', href: '/about', soon: true }]} /></div>
   <!-- phones only (VACANT-SEAT 1332:1594): MENU opens the top-row links as a small panel under it -->
   <button type="button" class="hn-btn hn-hatch hn-strong hn-menu" aria-expanded="false" aria-controls="hn-tl hn-tr">
     <span class="hn-label">MENU<svg class="hn-menu-icon" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">
@@ -98,7 +100,8 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
 
 <style>
   .hn { font-family: 'Inter', system-ui, sans-serif; }
-  .hn-scrim { display: none; }
+  .hn-sheet { display: none; }
+  @media (max-width: 640px) { .hn-sheet { display: block; } }
   .hn-tl, .hn-tr, .hn-br { position: fixed; z-index: 20; display: flex; gap: 8px; }
   .hn-tl { left: 10.45vw; top: 15.97vh; }                 /* 158, 138 of 1512 × 864 */
   .hn-tr { right: 10.65vw; top: 15.97vh; }                /* right edge 1351 */
@@ -109,7 +112,7 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
 
   .hn-btn {
     position: relative; display: inline-flex; align-items: center; justify-content: center;
-    height: 40px; padding: 0 14px; border-radius: 2px; overflow: hidden; box-sizing: border-box;
+    height: 40px; padding: 0 14px; border-radius: 0; overflow: hidden; box-sizing: border-box;
     font-size: 12px; letter-spacing: 0.72px; line-height: 1; font-weight: 500; text-decoration: none; white-space: nowrap;
   }
   .hn-row .hn-btn { height: 39px; }
@@ -120,7 +123,7 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
   .hn-rsvp-phone { display: none; }
   .hn-trow { display: flex; gap: 8px; }
   .hn-bar {
-    height: 41px; display: flex; align-items: center; justify-content: center; border-radius: 2px;
+    height: 41px; display: flex; align-items: center; justify-content: center; border-radius: 0;
     background: #00221b; color: #fff; font-size: 12px; letter-spacing: 0.72px; font-weight: 500;
   }
   .hn-label { position: relative; z-index: 1; background: #fff; padding: 0 3px; box-shadow: 0 0 0 1px #fff; }
@@ -158,6 +161,8 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
     .hn.is-open .hn-menu-icon .mi-l:nth-child(2) { transition-delay: 30ms; } .hn.is-open .hn-menu-icon .mi-l:nth-child(3) { transition-delay: 60ms; }
     .hn.is-open .hn-menu-icon .mi-x { stroke-dashoffset: 0; transition: stroke-dashoffset 280ms cubic-bezier(0, 0, 0, 1) 160ms; }
     .hn.is-open .hn-menu-icon .mi-x:last-child { transition-delay: 240ms; }
+    .hn-tl, .hn-tr { display: none !important; }   /* phones use the full-screen menu instead */
+    .hn-menu { z-index: 31 !important; }
     .hn-tl, .hn-tr {
       left: auto; right: 10.97vw; flex-direction: column; align-items: flex-end; z-index: 21;
       visibility: hidden; transition: visibility 0s var(--hn-out, 300ms);
@@ -343,6 +348,7 @@ const NOTE = 'Every four years, a few days decide the next four. Here we provide
       shown.forEach((b, i) => { b.style.transitionDelay = (open ? i * 60 : (shown.length - 1 - i) * 35) + 'ms'; });
       nav.style.setProperty('--hn-out', (shown.length * 35 + 170) + 'ms');
       nav.classList.toggle('is-open', open);
+      document.documentElement.classList.toggle('ms-open', open);
       menu.classList.toggle('is-current', open);
       menu.setAttribute('aria-expanded', open ? 'true' : 'false');
       hatches.get(menu)?.play(open ? 'in' : 'out');
