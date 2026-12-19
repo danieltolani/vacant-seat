@@ -9,6 +9,7 @@ import { dropSeatCache, participantTicket, personToken } from '../../../lib/peop
 import { FROM, teamAlert } from '../../../lib/alerts';
 import { lagosNow, logRow } from '../../../lib/sheets';
 import { youreInEmail } from '../../../lib/email/messages';
+import { linkSignup, readCookie } from '../../../lib/visits';
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request }) => {
@@ -50,6 +51,7 @@ export const POST: APIRoute = async ({ request }) => {
   await Promise.all([
     teamAlert(`New RSVP: ${name}, ${seat.label} (${number}/${cap})`, [`Nickname: ${name}`, `Email: ${email}`, `Seat: ${seat.label} (${number}/${cap})`, `Ticket: ${ticket}`, 'Consent: yes', `Time (Lagos): ${lagosNow()}`], email),
     logRow('RSVPs', [lagosNow(), name, email, seat.label, number, ticket, 'yes']),
+    linkSignup(readCookie(request.headers.get('cookie')), email, seat.label),   // ties their earlier visits to this email (Analytics)
   ]);
 
   // 3. confirmation to the person: the "You're in" email

@@ -1,6 +1,7 @@
 ---
 // Shell for the small pages the emails link to (cancel, allergy form, unsubscribe).
 import '../styles/action.css';
+import VisitTracker from '../components/VisitTracker.astro';
 interface Props { title: string }
 const { title } = Astro.props;
 ---
@@ -22,5 +23,6 @@ const { title } = Astro.props;
       <slot />
       <p class="foot">onevacantseat.com</p>
     </main>
+    <VisitTracker />
   </body>
 </html>
