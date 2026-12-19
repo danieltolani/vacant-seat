@@ -56,5 +56,5 @@ That leaves only the button that deploys.
 ## If we outgrow this
 
 Vercel Pro is $20/month for Daniel plus $20/month for a second deploying seat.
-It gives Hadley working previews and her own dashboard access. Not needed to
+It gives Hadley working previews and dashboard access. Not needed to
 launch.
