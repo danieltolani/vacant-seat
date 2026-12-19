@@ -804,6 +804,12 @@ import PageCurtain from '../components/PageCurtain.astro';
   .exb .how-list b { display: block; font: 600 16px/22px 'Inter', var(--font-body); }
   .exb .how-list p { margin: 4px 0 0; font: 400 14px/1.5 'Inter', var(--font-body); color: #3a3a3a; }
   .exb #how-p-hours p { color: #8a8a8a; font-style: italic; }
+  /* hours: "Hour 1" already numbers them, so no 01–04 column; the challenge names set tight in the display face */
+  .exb #how-p-hours li { grid-template-columns: 1fr; padding: 14px 0; }
+  .exb #how-p-hours .how-n { display: none; }
+  .exb #how-p-hours b { font: 800 22px/.9 'PP Nikkei Journal', var(--font-display), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; color: #212121; }
+  .exb #how-p-hours .how-h { margin-bottom: 6px; font: 500 12px/1 'Inter', var(--font-body); letter-spacing: .06em; color: #6a6a6a; }
+  .exb #how-p-hours p { margin-top: 6px; font-size: 13px; }
   .exb .how-h { display: block; font: 500 12px/1.4 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: #6a6a6a; }
   .exb .how-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 12px 20px 16px; border-top: 1px solid #0d0d0d; }
   .exb .how-foot button { height: 40px; border-radius: 0; border: 1px solid #0d0d0d; background: transparent; font: 500 16px/1 'Inter', var(--font-body); color: #0d0d0d; cursor: pointer; }
