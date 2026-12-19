@@ -34,7 +34,7 @@ if (!existsSync(join(pages, 'index.astro'))) throw new Error('[home-only] index.
 // grass-chair model, the PVC card atlas, sand paint, spare fonts and icons…) is parked too, so it can't be
 // fetched by URL. When a published page starts using a new file, add it here or it will 404 on the live site.
 const KEEP_PUBLIC = [
-  'favicon.svg', 'favicon.ico', 'vacant-seat-logo.svg',
+  'favicon.ico', 'favicon-192.png', 'apple-touch-icon.png', 'vacant-seat-logo.svg',   // favicon: VACANT-SEAT 2936:4003
   'email/',                                                   // images in the RSVP and reminder emails
   'fonts/CCWildWords', 'fonts/PPNikkeiJournal-Ultrabold',
   'img/arrow-up-right.svg', 'img/rsvp/lock.svg', 'img/rsvp/mailbox.webp',
