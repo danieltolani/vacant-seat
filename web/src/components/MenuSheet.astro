@@ -1,9 +1,10 @@
 ---
-// Full-screen phone menu (after the "Industrial" reference): the page fades to paper, a small "Menu" label and a
-// numbered list sit at the bottom, big display-type rows split by full-width hairlines; the current page is in
-// the scribble orange. The page's own MENU button (kept on top) opens/closes it by toggling `ms-open` on <html>.
-// Rows rise in one by one and their hairlines draw left to right (trim path); closing plays back, quicker.
-interface Item { label: string; href: string; current?: boolean; external?: boolean; arrow?: boolean; soon?: boolean }   // soon: page not ready — greyed and struck through, not a link
+// Full-screen phone menu in the site's own language: the page fades to paper and the links sit at the bottom as a
+// stack of full-width outlined buttons — hand-drawn frame, bold uppercase label on a chip, hatched for the page
+// you're on (like PRESIDENTIAL), double struck through and inert for pages that aren't ready (like the seats).
+// The page's own MENU button (kept on top) opens/closes it by toggling `ms-open` on <html>; the buttons come in
+// one by one (fast start, long settle) and leave in reverse, quicker.
+interface Item { label: string; href: string; current?: boolean; external?: boolean; arrow?: boolean; soon?: boolean }
 interface Props { items: Item[]; id?: string }
 const { items, id = 'menu-sheet' } = Astro.props;
 ---
@@ -14,19 +15,19 @@ const { items, id = 'menu-sheet' } = Astro.props;
       {items.map((it, i) => (
         <li style={`--i:${i}`}>
           {it.soon ? (
-            <span class="ms-row is-soon" aria-disabled="true">
+            <span class="ms-btn is-soon" aria-disabled="true">
               <span class="ms-n">{String(i).padStart(2, '0')}</span>
-              <span class="ms-t"><span class="ms-word">{it.label}<svg class="ms-strike" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
-                <line x1="0.5" y1="6.8" x2="100.5" y2="3.6" stroke-width="2.4" />
-                <line x1="1.5" y1="8.6" x2="99" y2="5.8" stroke-width="1.7" opacity=".85" />
-              </svg></span>{(it.external || it.arrow) && <span class="ms-ext" aria-hidden="true">↗</span>}</span>
+              <span class="ms-chip"><span class="ms-word">{it.label}<svg class="ms-strike" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+                <line x1="0" y1="4.6" x2="100" y2="1.6" stroke-width="1.8" /><line x1="1.5" y1="9.6" x2="98.5" y2="6.8" stroke-width="1.4" opacity=".85" />
+              </svg></span></span>
               <span class="ms-soon">Soon</span>
             </span>
           ) : (
-            <a class:list={['ms-row', { 'is-current': it.current }]} href={it.href} aria-current={it.current ? 'page' : undefined}
+            <a class:list={['ms-btn', { 'is-current': it.current }]} href={it.href} aria-current={it.current ? 'page' : undefined}
                target={it.external ? '_blank' : undefined} rel={it.external ? 'noopener' : undefined}>
               <span class="ms-n">{String(i).padStart(2, '0')}</span>
-              <span class="ms-t">{it.label}{(it.external || it.arrow) && <span class="ms-ext" aria-hidden="true">↗</span>}</span>
+              <span class="ms-chip">{it.label}</span>
+              {(it.external || it.arrow) && <span class="ms-ext" aria-hidden="true">↗</span>}
             </a>
           )}
         </li>
@@ -35,38 +36,48 @@ const { items, id = 'menu-sheet' } = Astro.props;
   </div>
 </div>
 
+<script>
+  import { hatch } from '../lib/hatch';
+  import { handFrame, injectHandFrameCSS } from '../lib/handframe';
+  injectHandFrameCSS();
+  document.querySelectorAll<HTMLElement>('.ms-btn').forEach((b, i) => {
+    handFrame(b, 40 + i);
+    if (b.classList.contains('is-soon')) return;
+    const h = hatch(b, 2000 + i * 53);
+    if (b.classList.contains('is-current')) { h.full(); return; }
+    b.addEventListener('pointerenter', () => h.play('in'));
+    b.addEventListener('pointerleave', () => h.play('out'));
+  });
+</script>
+
 <style is:global>
   .ms { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; justify-content: flex-end; background: #f2f2f0;
     visibility: hidden; opacity: 0; transition: opacity 180ms linear 120ms, visibility 0s 320ms; }
   html.ms-open .ms { visibility: visible; opacity: 1; transition: opacity 200ms linear; }
   html.ms-open { overflow: hidden; }
-  .ms-in { padding: 0 0 calc(28px + env(safe-area-inset-bottom)); }
-  .ms-label { margin: 0 0 12px; padding: 0 20px; font: 700 12px/1 'Inter', system-ui, sans-serif; letter-spacing: .72px; text-transform: uppercase; color: #FF450C; }
-  .ms-list { margin: 0; padding: 0; list-style: none; }
-  .ms-list li { position: relative; }
-  /* hairlines: full width, drawn left → right */
-  .ms-list li::before, .ms-list li:last-child::after { content: ''; position: absolute; left: 0; right: 0; height: 1px; background: rgba(13, 13, 13, .35);
-    transform: scaleX(0); transform-origin: 0 50%; transition: transform 160ms cubic-bezier(.7, 0, 1, 1); }
-  .ms-list li::before { top: 0; }
-  .ms-list li:last-child::after { bottom: 0; }
-  html.ms-open .ms-list li::before, html.ms-open .ms-list li:last-child::after { transform: none; transition: transform 520ms cubic-bezier(0, 0, 0, 1) calc(80ms + var(--i) * 70ms); }
-  .ms-row { display: flex; align-items: flex-start; gap: 14px; padding: 14px 20px 12px; color: #0d0d0d; text-decoration: none;
-    opacity: 0; transform: translateY(14px); transition: opacity 110ms linear, transform 160ms cubic-bezier(.7, 0, 1, 1); }
-  html.ms-open .ms-row { opacity: 1; transform: none; transition: opacity 200ms linear calc(120ms + var(--i) * 70ms), transform 460ms cubic-bezier(0, 0, 0, 1) calc(120ms + var(--i) * 70ms); }
-  .ms-n { flex: none; width: 18px; margin-top: 4px; font: 500 11px/1 ui-monospace, 'SF Mono', Menlo, monospace; color: #6a6a6a; }
-  .ms-t { font: 800 min(36px, 8.4vw)/.9 'PP Nikkei Journal', var(--font-display, sans-serif), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; white-space: nowrap; }
-  .ms-ext { display: inline-block; margin-left: 6px; font: 500 18px/1 'Inter', system-ui, sans-serif; vertical-align: top; }
-  /* not ready yet: greyed, two long hand-drawn strokes across the words (slightly off-level, drawn in after the row) */
-  .ms-row.is-soon { color: #9a9a9a; cursor: default; }
+  .ms-in { padding: 0 20px calc(28px + env(safe-area-inset-bottom)); }
+  .ms-label { margin: 0 0 12px; font: 700 12px/1 'Inter', system-ui, sans-serif; letter-spacing: .72px; text-transform: uppercase; color: #0d0d0d; }
+  .ms-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  /* each link: the site's outlined button, full width */
+  .ms-btn { position: relative; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 14px; box-sizing: border-box;
+    border: 1px solid #0d0d0d; background: transparent; color: #0d0d0d; text-decoration: none; overflow: hidden;   /* on the paper, like MENU */
+    opacity: 0; transform: translateY(10px); transition: opacity 110ms linear, transform 160ms cubic-bezier(.7, 0, 1, 1); }
+  html.ms-open .ms-btn { opacity: 1; transform: none;
+    transition: opacity 180ms linear calc(100ms + var(--i) * 60ms), transform 380ms cubic-bezier(0, 0, 0, 1) calc(100ms + var(--i) * 60ms); }
+  .ms-btn .hn-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; clip-path: inset(1px); }   /* hatching stays inside the frame */
+  .ms-btn .hn-lines line { stroke: #0d0d0d; stroke-linecap: butt; }
+  .ms-n { position: relative; z-index: 1; flex: none; font: 500 11px/1 ui-monospace, 'SF Mono', Menlo, monospace; color: #6a6a6a; background: #f2f2f0; padding: 2px; }
+  .ms-chip { position: relative; z-index: 1; background: #f2f2f0; padding: 0 3px; box-shadow: 0 0 0 1px #f2f2f0;
+    font: 700 15px/1 'Inter', system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #00221b; }
+  .ms-ext { position: relative; z-index: 1; margin-left: auto; font: 500 16px/1 'Inter', system-ui, sans-serif; background: #f2f2f0; padding: 2px; }
+  .ms-btn.is-current .ms-n { color: #0d0d0d; }
+  a.ms-btn:active { opacity: .8; }
+  /* not ready: greyed, two hand-drawn strokes across the word (a little apart), "Soon" on the right, inert */
+  .ms-btn.is-soon { cursor: default; }
+  .ms-btn.is-soon .ms-chip { color: #9a9a9a; }
   .ms-word { position: relative; display: inline-block; }
-  .ms-strike { position: absolute; left: 0; top: 18%; width: 100%; height: 60%; overflow: visible; pointer-events: none; }
-  .ms-strike line { stroke: #0d0d0d; stroke-linecap: butt; vector-effect: non-scaling-stroke;
-    transform-box: fill-box; transform-origin: 0 50%; transform: scaleX(0); transition: transform 120ms cubic-bezier(.7, 0, 1, 1); }
-  html.ms-open .ms-strike line { transform: none; transition: transform 420ms cubic-bezier(0, 0, 0, 1) calc(420ms + var(--i) * 70ms); }
-  html.ms-open .ms-strike line + line { transition-delay: calc(520ms + var(--i) * 70ms); }
-  .ms-soon { margin-left: auto; align-self: center; font: 700 11px/1 'Inter', system-ui, sans-serif; letter-spacing: .72px; text-transform: uppercase; color: #6a6a6a; }
-  .ms-row.is-current, .ms-row.is-current .ms-n { color: #FF450C; }
-  a.ms-row:active { opacity: .7; }
-  @media (hover: hover) { a.ms-row:hover .ms-t { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; } }
-  @media (prefers-reduced-motion: reduce) { .ms, .ms-row, .ms-list li::before, .ms-list li:last-child::after, .ms-strike line { transition: none !important; } }
+  .ms-strike { position: absolute; left: 0; top: 14%; width: 100%; height: 72%; overflow: visible; pointer-events: none; }
+  .ms-strike line { stroke: #0d0d0d; stroke-linecap: butt; vector-effect: non-scaling-stroke; }
+  .ms-soon { position: relative; z-index: 1; margin-left: auto; font: 700 11px/1 'Inter', system-ui, sans-serif; letter-spacing: .72px; text-transform: uppercase; color: #6a6a6a; }
+  @media (prefers-reduced-motion: reduce) { .ms, .ms-btn { transition: none !important; } }
 </style>

@@ -52,6 +52,7 @@ export const HAND_FRAME_CSS = `
 .hf { border-color: transparent !important; overflow: visible !important; min-width: 0; }   /* min-width 0: still shrinks in a flex row like it did with overflow hidden */
 .hf-frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
 .hf-frame line { stroke: var(--hf-ink, #0d0d0d); stroke-linecap: butt; }
+.hf > .hn-lines { clip-path: inset(1px); }   /* hatching stays inside the drawn frame */
 `;
 export function injectHandFrameCSS() {
   if (document.getElementById('hf-css')) return;
