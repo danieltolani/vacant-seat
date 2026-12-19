@@ -198,7 +198,10 @@ import RsvpCard from '../components/RsvpCard.astro';
         }
         function on() { if (!raf) raf = requestAnimationFrame(frame); }
         function layout() { setAppH(); fitStack(); }
-        layout(); scrollTo(0, rsvpY()); frame();
+        // opens (and re-opens on refresh) at the top, on the event info — not the card. /exb#rsvp still goes to the card.
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+        var toCard = location.hash === '#rsvp';
+        layout(); scrollTo(0, toCard ? rsvpY() : 0); frame();
         addEventListener('scroll', on, { passive: true });
         addEventListener('resize', function () { var atR = Math.abs(scrollY - rsvpY()) < 3; requestAnimationFrame(function () { layout(); if (atR) scrollTo(0, rsvpY()); on(); }); });
         document.fonts && document.fonts.ready.then(function () { var atR = Math.abs(scrollY - rsvpY()) < 3; fitStack(); if (atR) scrollTo(0, rsvpY()); on(); });
