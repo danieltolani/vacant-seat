@@ -153,6 +153,22 @@ import VisitTracker from '../components/VisitTracker.astro';
         <footer class="how-foot how-foot-one"><button type="button" class="how-next">Got it</button></footer>
       </div>
     </div>
+    <!-- after a sign-up (seat or guest): a nudge to follow along, same look as the other pop-ups -->
+    <div class="how" id="follow" hidden>
+      <div class="how-card" role="dialog" aria-modal="true" aria-labelledby="follow-title" tabindex="-1">
+        <header class="how-top">
+          <h2 class="how-title" id="follow-title">You’re in</h2>
+          <button type="button" class="how-x" aria-label="Close">✕</button>
+        </header>
+        <div class="how-body follow-body">
+          <p>Follow One Vacant Seat so you don’t miss anything. We’ll share news about the day there first, right up until Saturday 9 January.</p>
+        </div>
+        <footer class="how-foot">
+          <a class="follow-ig" href="https://www.instagram.com/onevacantseat/" target="_blank" rel="noopener">Instagram <span aria-hidden="true">↗</span></a>
+          <a class="follow-x" href="https://x.com/onevacantseat" target="_blank" rel="noopener">X (Twitter) <span aria-hidden="true">↗</span></a>
+        </footer>
+      </div>
+    </div>
     <div class="how" id="how" hidden>
       <div class="how-card" role="dialog" aria-modal="true" aria-labelledby="how-title" tabindex="-1">
         <header class="how-top">
@@ -344,6 +360,17 @@ import VisitTracker from '../components/VisitTracker.astro';
           if (t) { e.preventDefault(); e.stopPropagation(); openMw(t); }
         }, true);
         mw.addEventListener('click', function (e) { if (e.target === mw || e.target.closest('.how-x') || e.target.closest('.how-next')) closeMw(); });
+        // follow-us pop-up: opens a moment after a sign-up succeeds, so the "See you there" line is seen first
+        var fw = document.getElementById('follow'), fwT = 0;
+        function openFw(mode) {
+          fw.querySelector('#follow-title').textContent = mode === 'guest' ? 'You’re on the list' : 'Your seat is saved';
+          clearTimeout(fwT); fw.hidden = false; void fw.offsetWidth; fw.classList.add('on');
+          document.documentElement.classList.add('no-scroll'); fw.querySelector('.how-card').focus({ preventScroll: true });
+        }
+        function closeFw() { if (fw.hidden) return; fw.classList.remove('on'); document.documentElement.classList.remove('no-scroll'); fwT = setTimeout(function () { fw.hidden = true; }, 220); }
+        addEventListener('rsvp:done', function (e) { var m = e.detail && e.detail.mode; setTimeout(function () { openFw(m); }, 900); });
+        fw.addEventListener('click', function (e) { if (e.target === fw || e.target.closest('.how-x')) closeFw(); });
+        addEventListener('keydown', function (e) { if (e.key === 'Escape') closeFw(); });
         addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMw(); });
         function openHow(from) { howFrom = from; clearTimeout(howT); show(0, false); how.hidden = false; void how.offsetWidth; how.classList.add('on'); document.documentElement.classList.add('no-scroll'); howCard.focus({ preventScroll: true }); }
         function closeHow() { if (how.hidden) return; how.classList.remove('on'); document.documentElement.classList.remove('no-scroll'); howT = setTimeout(function () { how.hidden = true; }, 220); if (howFrom) howFrom.focus({ preventScroll: true }); }
@@ -408,7 +435,7 @@ import VisitTracker from '../components/VisitTracker.astro';
         sp.classList.add('seat-word');
         sp.insertAdjacentHTML('beforeend', '<svg class="seat-strike" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="4.4" x2="100" y2="1.6" stroke-width="1.5" /><line x1="2" y1="9.4" x2="98" y2="6.8" stroke-width="1.2" opacity=".85" /></svg>');
       });
-      handFrames('.mob-btn:not(.mob-dark), .how-card, .how-x, .how-prev, .mode-track, .form.has-mode .field, .form.has-mode .submit, .card .seats .seat.open');
+      handFrames('.mob-btn:not(.mob-dark), .how-card, .how-x, .how-prev, .follow-x, .mode-track, .form.has-mode .field, .form.has-mode .submit, .card .seats .seat.open');
       // the card rewrites the button's label when the mode changes (that wipes the frame): draw it again
       {
         const sb = document.querySelector<HTMLElement>('.form.has-mode .submit');
@@ -869,6 +896,11 @@ import VisitTracker from '../components/VisitTracker.astro';
   .exb .how-foot button { height: 40px; border-radius: 0; border: 1px solid #0d0d0d; background: transparent; font: 500 16px/1 'Inter', var(--font-body); color: #0d0d0d; cursor: pointer; }
   .exb .how-foot .how-next { background: #0d0d0d; color: #fff; }
   .exb .how-foot-one { grid-template-columns: 1fr; }
+  .exb .follow-body p { margin: 0; padding: 4px 0 16px; font: 400 16px/1.5 'Inter', var(--font-body); color: #3a3a3a; }
+  .exb .how-foot a { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; box-sizing: border-box; border: 1px solid #0d0d0d; font: 500 16px/1 'Inter', var(--font-body); color: #0d0d0d; text-decoration: none; }
+  .exb .how-foot .follow-ig { background: #0d0d0d; color: #fff; }
+  .exb .how-foot .follow-x { background: transparent; }
+  .exb .how-foot a:focus-visible { outline: 2px solid #00eaff; outline-offset: 2px; }
   .exb .how-foot button:disabled { opacity: .35; cursor: default; }
   .exb .how-tab:focus-visible, .exb .how-x:focus-visible, .exb .how-foot button:focus-visible { outline: 2px solid #00eaff; outline-offset: 2px; }
   @media (min-width: 641px) { .exb .how { align-items: center; } }

@@ -318,6 +318,7 @@ const seats = [
         const j = await post('/api/rsvp/guest', { email });
         submit.textContent = "You're on the list ✓"; say(j.already ? "You're already on the guest list. See you there." : "You're on the guest list. See you there.");
         form.querySelectorAll('input, button').forEach((el) => ((el as HTMLInputElement).disabled = true));
+        dispatchEvent(new CustomEvent('rsvp:done', { detail: { mode: 'guest' } }));   // /exb listens (follow-us pop-up); nothing else changes
       } catch (e) { say((e as Error).message, true); submit.textContent = 'Join the guest list'; submit.disabled = false; }
       return;
     }
@@ -336,6 +337,7 @@ const seats = [
       const b = board.find((x) => x.id === seatId);
       if (b && !b.names.includes(name)) { b.names.push(name); b.left = Math.max(0, b.left - 1); }
       renderBoard();
+      dispatchEvent(new CustomEvent('rsvp:done', { detail: { mode: 'seat', name } }));   // /exb listens (follow-us pop-up); nothing else changes
     } catch (e) { const m = (e as Error).message; say(m, true); if (/code/i.test(m)) flagCode(); submit.textContent = document.querySelector('.form.has-mode') ? 'Reserve a seat' : 'Reserve seat'; syncSubmit(); }
   });
 
