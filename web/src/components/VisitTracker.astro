@@ -1,13 +1,13 @@
 ---
 // Asks once whether we may count visits (a small card at the bottom), and only counts them after "Accept".
 // The choice is kept in this browser (localStorage vs-consent = yes | no); /privacy has buttons to change it.
-// Counting is first-party and keeps no IP address: see lib/visits.ts and /privacy.
+// Our own counting keeps no IP address (lib/visits.ts); Google Analytics also loads only after Accept. See /privacy.
 ---
 <aside class="vc" role="dialog" aria-labelledby="vc-t" aria-describedby="vc-b" hidden>
-  <p class="vc-t" id="vc-t">Can we count your visit?</p>
-  <p class="vc-b" id="vc-b">We use one small cookie to count visits and see who comes back. No ads, no trackers, and we never keep your IP address. <a href="/privacy">How we use it</a></p>
+  <p class="vc-t" id="vc-t">Cookies</p>
+  <p class="vc-b" id="vc-b">This site uses cookies. <a href="/privacy">Learn more</a></p>
   <div class="vc-btns">
-    <button type="button" class="vc-no" data-vc="no">No thanks</button>
+    <button type="button" class="vc-no" data-vc="no">Decline</button>
     <button type="button" class="vc-yes" data-vc="yes">Accept</button>
   </div>
 </aside>
@@ -19,18 +19,32 @@
   const send = (body: Record<string, unknown>) =>
     fetch('/api/rsvp/visit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true, credentials: 'same-origin' }).catch(() => {});
   const count = () => send({ path: location.pathname, search: location.search, ref: document.referrer });
+
+  // Google Analytics: loaded only after Accept. The ID is public; PUBLIC_GA_MEASUREMENT_ID can override it in Vercel.
+  const GA = import.meta.env.PUBLIC_GA_MEASUREMENT_ID || 'G-5G86P9JNY1';
+  const w = window as any;
+  const loadGA = () => {
+    w[`ga-disable-${GA}`] = false;
+    if (w.gtag) return;
+    w.dataLayer = w.dataLayer || [];
+    w.gtag = function () { w.dataLayer.push(arguments); };
+    w.gtag('js', new Date());
+    w.gtag('config', GA, { anonymize_ip: true });
+    const sc = document.createElement('script'); sc.async = true; sc.src = `https://www.googletagmanager.com/gtag/js?id=${GA}`;
+    document.head.appendChild(sc);
+  };
   const box = document.querySelector<HTMLElement>('.vc');
 
   /** also used by /privacy's buttons */
   (window as any).vsConsent = (v: 'yes' | 'no') => {
     try { localStorage.setItem(KEY, v); } catch {}
-    if (v === 'yes') count(); else send({ optout: true });   // "no" also clears any visitor cookie set before
+    if (v === 'yes') { count(); loadGA(); } else { send({ optout: true }); w[`ga-disable-${GA}`] = true; }   // "no" also clears any visitor cookie set before
     if (box && !box.hidden) { box.classList.remove('on'); setTimeout(() => (box.hidden = true), 160); }
     document.dispatchEvent(new CustomEvent('vs-consent', { detail: v }));
   };
 
   const choice = get();
-  if (choice === 'yes') count();
+  if (choice === 'yes') { count(); loadGA(); }
   else if (!choice && box && !location.pathname.startsWith('/privacy')) {
     box.hidden = false;
     injectHandFrameCSS();
@@ -41,18 +55,19 @@
 </script>
 
 <style is:global>
-  .vc { position: fixed; z-index: 40; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); box-sizing: border-box; width: auto; max-width: 380px;
-    padding: 18px 18px 16px; background: #fff; color: #0d0d0d; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.18), 0 1px 2px rgba(0,0,0,.08);
-    font: 500 13.5px/1.35 'Inter', system-ui, sans-serif; text-align: left;
-    opacity: 0; transform: translateY(16px); transition: opacity 120ms linear, transform 160ms cubic-bezier(.55, 0, 1, .45); }
+  .vc { position: fixed; z-index: 40; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); box-sizing: border-box; width: max-content; max-width: min(420px, calc(100vw - 24px));
+    display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 14px; row-gap: 2px;
+    padding: 10px 10px 10px 14px; background: #fff; color: #0d0d0d; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.14);
+    font: 500 12px/1.35 'Inter', system-ui, sans-serif; text-align: left;
+    opacity: 0; transform: translateY(10px); transition: opacity 120ms linear, transform 160ms cubic-bezier(.55, 0, 1, .45); }
   .vc[hidden] { display: none; }
-  .vc.on { opacity: 1; transform: none; transition: opacity 200ms linear, transform 500ms cubic-bezier(0, 0, 0, 1); }
-  .vc-t { margin: 0 0 8px; font: 800 22px/.9 'PP Nikkei Journal', 'Impact', 'Arial Black', system-ui, sans-serif; letter-spacing: -.01em; text-transform: uppercase; color: #212121; }
-  .vc-b { margin: 0; color: #2b2f2d; }
-  .vc-b a { color: #ED6E0F; text-decoration: underline; text-underline-offset: 2px; }
-  .vc-btns { display: flex; gap: 10px; margin-top: 14px; }
-  .vc-btns button { flex: 1; height: 40px; border: 1px solid #0d0d0d; border-radius: 2px; cursor: pointer; font: 700 13px/1 'Inter', system-ui, sans-serif; letter-spacing: .2px; transition: background-color .2s; }
-  .vc-no { background: #f2f2f0; color: #0d0d0d; } .vc-no:hover { background: #e6e7e3; }
+  .vc.on { opacity: 1; transform: none; transition: opacity 200ms linear, transform 450ms cubic-bezier(0, 0, 0, 1); }
+  .vc-t { grid-column: 1; margin: 0; font: 700 10px/1 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #8a8f8d; }
+  .vc-b { grid-column: 1; margin: 0; color: #2b2f2d; }
+  .vc-b a { color: #0d0d0d; text-decoration: underline; text-underline-offset: 2px; }
+  .vc-btns { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 6px; }
+  .vc-btns button { height: 30px; padding: 0 12px; border: 1px solid #0d0d0d; border-radius: 2px; cursor: pointer; font: 600 12px/1 'Inter', system-ui, sans-serif; transition: background-color .2s; }
+  .vc-no { background: #fff; color: #0d0d0d; } .vc-no:hover { background: #f2f2f0; }
   .vc-yes { background: #00221b; color: #fff; border-color: #00221b !important; } .vc-yes:hover { background: #003a2e; }
   .vc-btns button:focus-visible { outline: 2px solid #00eaff; outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .vc { transition: none !important; transform: none; } }
