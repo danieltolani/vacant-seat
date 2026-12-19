@@ -53,7 +53,8 @@ export const prerender = false; // countdown target comes from the live INEC cal
   }
   body { background: #f2f2f0; }
   html.art-cut, html.art-cut body { background: transparent !important; } /* ?art&cut (chairs only) / ?art&clear (chairs + grass): transparent page for PNG cut-outs */
-  html.ms-open .logo { z-index: 31; }   /* the logo stays on top of the full-screen menu */
+  html.ms-open .logo { z-index: 31; }
+  @media (max-width: 640px) { html.seats-stack .headline { top: 22.5vh; } }   /* stacked seats (?seats=stack): headline up a little to make room for the lifted chair */   /* the logo stays on top of the full-screen menu */
   html.art-only .logo, html.art-only .headline, html.art-only .hn, html.art-only astro-dev-toolbar { display: none !important; }
   .headline {
     position: fixed; z-index: 10; margin: 0; pointer-events: none;

@@ -340,6 +340,8 @@ import MenuSheet from './MenuSheet.astro';
   // every outlined button gets the hand-drawn outline (MENU already has its own)
   if (new URLSearchParams(location.search).get('seats') === 'stack') {
     document.documentElement.classList.add('seats-stack');
+    (window as any).__seatLift = -0.14;   // chair and grass move up to make room for the stack
+    (window as any).__seatResize?.();
     document.querySelectorAll<HTMLElement>('.hn-row [data-full]').forEach((b) => {
       const l = b.querySelector('.hn-label'), t = l && [...l.childNodes].find((n) => n.nodeType === 3 && n.textContent!.trim());
       if (t) t.textContent = b.dataset.full!;

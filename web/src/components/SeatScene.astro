@@ -972,7 +972,10 @@ const config = sceneConfig(preset, overrides);
         const pm = ringOn && cfg.chair.ring?.view ? cfg.chair.ring.view // ring art view: its own zoom + shift on every screen
           : cfg.fit.mobile && matchMedia('(max-width: 640px)').matches ? cfg.fit.mobile : null; // phone framing
         persp.zoom = pm?.zoom ?? 1;
-        if (pm?.shift) persp.setViewOffset(w, h, 0, -pm.shift * h, w, h); else persp.clearViewOffset();
+        // window.__seatLift (phones, fraction of the screen height): a page can lift the scene, e.g. the home page when the
+        // seat buttons are stacked (?seats=stack) and need room under the chair
+        const sh = (pm?.shift ?? 0) + (matchMedia('(max-width: 640px)').matches ? ((window as any).__seatLift ?? 0) : 0);
+        if (sh) persp.setViewOffset(w, h, 0, -sh * h, w, h); else persp.clearViewOffset();
         persp.updateProjectionMatrix();
         // fit.anchor: frame the camera so the front of the seat lands on a page element (e.g. the RSVP sticky note),
         // at any screen size. Overrides the phone zoom/shift above.
@@ -980,7 +983,7 @@ const config = sceneConfig(preset, overrides);
       } else {
         const mob = cfg.fit.mobile && matchMedia('(max-width: 640px)').matches ? cfg.fit.mobile : null; // phone framing
         const viewH = mob?.height ?? cfg.fit.height ?? Math.max(cfg.fit.minHeight, needW / (w / h)); // fit.height: frame by height
-        const lift = mob?.lift ?? cfg.fit.lift;
+        const lift = (mob?.lift ?? cfg.fit.lift) - (mob ? ((window as any).__seatLift ?? 0) * viewH : 0);
         const viewW = viewH * (w / h);
         ortho.left = -viewW / 2; ortho.right = viewW / 2;
         ortho.top = viewH / 2 + lift; ortho.bottom = -viewH / 2 + lift;
@@ -990,6 +993,7 @@ const config = sceneConfig(preset, overrides);
     };
     resize();
     new ResizeObserver(() => { if (!recording) resize(); }).observe(host);
+    (window as any).__seatResize = resize;   // lets a page reframe after changing __seatLift
     // Live camera (a page drives it, e.g. /exb scrolling into the RSVP): window.__seatCam({ position: Blender [x, y, z],
     // rotX, zoom, shift }) moves the perspective camera and reframes; any field left out keeps its value.
     (window as any).__seatCam = (o: { position?: [number, number, number]; rotX?: number; zoom?: number; shift?: number }) => {
