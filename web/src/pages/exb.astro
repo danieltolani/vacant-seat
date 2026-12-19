@@ -216,12 +216,27 @@ import RsvpCard from '../components/RsvpCard.astro';
         addEventListener('scroll', on, { passive: true });
         addEventListener('resize', function () { var atR = Math.abs(scrollY - rsvpY()) < 3; requestAnimationFrame(function () { layout(); if (atR) scrollTo(0, rsvpY()); on(); }); });
         document.fonts && document.fonts.ready.then(function () { var atR = Math.abs(scrollY - rsvpY()) < 3; fitStack(); if (atR) scrollTo(0, rsvpY()); on(); });
+        // our own glide down to the card (the browser's smooth scroll gets cancelled while the 3D scene is busy on the
+        // first go): in-out ease, aims at the live target each frame, stops if the person scrolls or touches meanwhile
+        var glideId = 0;
+        function glideTo(target) {
+          var id = ++glideId, y0 = scrollY, t0 = performance.now(), dur = 1100;
+          var stop = function () { glideId++; off(); };
+          var off = function () { removeEventListener('wheel', stop); removeEventListener('touchstart', stop); };
+          addEventListener('wheel', stop, { passive: true }); addEventListener('touchstart', stop, { passive: true });
+          (function step(now) {
+            if (id !== glideId) return;
+            var u = Math.min(1, (now - t0) / dur), e = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+            scrollTo(0, y0 + (target() - y0) * e);
+            if (u < 1) requestAnimationFrame(step); else off();
+          })(t0);
+        }
         document.querySelectorAll('a[href="#rsvp"]').forEach(function (a) { a.addEventListener('click', function (e) {
           e.preventDefault();
           var m = a.getAttribute('data-mode'), r = m && document.querySelector('.form input[name="mode"][value="' + m + '"]');
           if (r && !r.checked) r.click();
           closeMenu();
-          scrollTo({ top: rsvpY(), behavior: 'smooth' });
+          glideTo(rsvpY);
         }); });
         // phone MENU: a small panel under the button
         var menu = document.querySelector('.mob-menu'), panel = document.getElementById('mob-panel');

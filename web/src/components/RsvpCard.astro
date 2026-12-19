@@ -57,7 +57,7 @@ const seats = [
           </div>
         </fieldset>
 
-        <button class="submit" type="submit" disabled>Reserve seat</button>
+        <button class="submit" type="submit" disabled>{guest ? 'Reserve a seat' : 'Reserve seat'}</button>
         <p class="msg" role="status" aria-live="polite"></p>
       </form>
 
@@ -227,7 +227,7 @@ const seats = [
   const setMode = (m: string) => {
     if (form) form.dataset.mode = m;
     card?.classList.toggle('guest-mode', m === 'guest');
-    if (submit) { submit.textContent = m === 'guest' ? 'Count me in' : 'Reserve seat'; }
+    if (submit) { submit.textContent = m === 'guest' ? 'Count me in' : 'Reserve a seat'; }
     if (m === 'guest') { if (submit) submit.disabled = !looksLikeEmail(emailIn?.value ?? ''); } else syncSubmit();
     say('');
     renderRoll();
@@ -308,7 +308,7 @@ const seats = [
       const b = board.find((x) => x.id === seatId);
       if (b && !b.names.includes(name)) { b.names.push(name); b.left = Math.max(0, b.left - 1); }
       renderBoard();
-    } catch (e) { const m = (e as Error).message; say(m, true); if (/code/i.test(m)) flagCode(); submit.textContent = 'Reserve seat'; syncSubmit(); }
+    } catch (e) { const m = (e as Error).message; say(m, true); if (/code/i.test(m)) flagCode(); submit.textContent = document.querySelector('.form.has-mode') ? 'Reserve a seat' : 'Reserve seat'; syncSubmit(); }
   });
 
   input?.addEventListener('input', writeMine);
