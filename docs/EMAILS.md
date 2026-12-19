@@ -38,6 +38,8 @@ The allergy alert only says someone sent the form and links to the Sheet, so the
 | `RESEND_API_KEY` | Already set | Resend key, Full access |
 | `RESEND_FROM` | Optional | Sender, default `Vacant Seat <seat@onevacantseat.com>` |
 | `TEAM_ALERT_EMAIL` | **New** | Where team alerts go. Comma-separate for several. Falls back to `RSVP_NOTIFY_TO`, then onevacantseat@gmail.com |
+| `TEAM_ALERT_TEST_EMAIL` | **New** | Where alerts go while testing (comma-separated). Used on Vercel previews, or anywhere `ALERTS_TEST_MODE=1`. Subjects start with [TEST] |
+| `ALERTS_TEST_MODE` | Optional | Set to `1` on the live site to send alerts to the test list while you try things out. Remove it before launch |
 | `WHATSAPP_GROUP_URL` | **New** | The participants' WhatsApp group invite link (used in email 02) |
 | `CRON_SECRET` | **New** | Any long random string. Vercel sends it to the scheduled sends, so nobody else can trigger them |
 | `TOKEN_SECRET` | Optional | Signs the per-person links. Defaults to the Resend key. If you set it, set it before email 02 goes out and never change it |
