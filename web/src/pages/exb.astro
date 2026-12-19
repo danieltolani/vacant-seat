@@ -328,7 +328,12 @@ import PageCurtain from '../components/PageCurtain.astro';
       import { handFrames, injectHandFrameCSS } from '../lib/handframe';
       // hand-drawn outlines on everything outlined (the site's line language — like MENU and its ≡)
       injectHandFrameCSS();
-      handFrames('.mob-btn:not(.mob-dark), .how-card, .how-x, .how-prev, .where-map, .mode-track, .form.has-mode .field');
+      // locked seats: double strike through the name (like the unready seats on the home page)
+      document.querySelectorAll<HTMLElement>('.card .seat:not(.open) > span:first-child').forEach((sp) => {
+        sp.classList.add('seat-word');
+        sp.insertAdjacentHTML('beforeend', '<svg class="seat-strike" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="4.4" x2="100" y2="1.6" stroke-width="1.5" /><line x1="2" y1="9.4" x2="98" y2="6.8" stroke-width="1.2" opacity=".85" /></svg>');
+      });
+      handFrames('.mob-btn:not(.mob-dark), .how-card, .how-x, .how-prev, .where-map, .mode-track, .form.has-mode .field, .form.has-mode .submit, .card .seats .seat');
       // MENU and HOME get the home page's hand-drawn hatching: draws in on hover, MENU stays hatched while open
       {
         const m = document.querySelector<HTMLElement>('.mob-menu'), home = null as HTMLElement | null;
@@ -542,6 +547,24 @@ import PageCurtain from '../components/PageCurtain.astro';
   body.exb { margin: 0; background: #f2f2f0; }
   /* card fields on /exb: square, hand-drawn outline; focus = heavier strokes (instead of the ruled cyan outline), error = red strokes */
   body.exb .form.has-mode .field { border-radius: 0; }
+  /* the rest of the card in the site's style (exb only): square, bold uppercase, hand-drawn frames, hatching, strikes */
+  body.exb .form.has-mode .submit { border-radius: 0; height: 44px; font: 700 13px/1 'Inter', var(--font-body); letter-spacing: .72px; text-transform: uppercase; }
+  body.exb .form.has-mode .submit:disabled { background: transparent; color: #8a8f8d; }
+  body.exb .form.has-mode .submit.hf .hf-frame line { stroke: var(--deep, #00221b); }
+  body.exb .form.has-mode .submit.hf:disabled .hf-frame line { stroke: #a3a8a6; }
+  body.exb .card .seats { gap: 8px; }
+  body.exb .card .seat { border-radius: 0; padding: 7px 9px; font: 700 12px/1 'Inter', var(--font-body); letter-spacing: .6px; }
+  body.exb .card .seat.open { padding: 4px 4px 4px 9px; gap: 8px; }
+  body.exb .card .seat .left { border-radius: 0; padding: 4px 6px; font: 700 11px/1 'Inter', var(--font-body); letter-spacing: .4px; }
+  body.exb .card .seat img { display: none !important; }
+  body.exb .card .seat:not(.open) { color: #9a9a9a; cursor: default; }
+  body.exb .card .seat .seat-word { position: relative; display: inline-block; }
+  body.exb .card .seat .seat-strike { position: absolute; left: -1px; top: 12%; width: calc(100% + 2px); height: 76%; overflow: visible; pointer-events: none; }
+  body.exb .card .seat .seat-strike line { stroke: #0d0d0d; stroke-linecap: butt; vector-effect: non-scaling-stroke; }
+  /* Yes / No: square boxes, hatched when chosen */
+  body.exb .form.has-mode .choice .dot { border-radius: 0; width: 15px; height: 15px; border-width: 1.4px; transform: rotate(-2deg); }
+  body.exb .form.has-mode .choice input:checked + .dot::after { inset: 2px; border-radius: 0;
+    background: repeating-linear-gradient(110deg, #0d0d0d 0 1.3px, transparent 1.3px 3.2px); }
   body.exb .form.has-mode .field.hf:focus-within, body.exb .form.has-mode .field.hf.bad { outline: none; }
   body.exb .form.has-mode .field.hf:focus-within .hf-frame line { stroke-width: 2.3; }
   body.exb .form.has-mode .field.hf.bad .hf-frame line { stroke: #c62828; }
