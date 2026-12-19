@@ -64,10 +64,13 @@ import RsvpCard from '../components/RsvpCard.astro';
 
       <!-- phones (VACANT-SEAT 2746:50500): all the event info up in the empty sky, like the top of the home page -->
       <div class="mob">
-        <button type="button" class="mob-menu" aria-expanded="false" aria-controls="mob-panel">Menu</button>
-        <nav class="mob-panel" id="mob-panel" hidden>
-          <a href="/">Home</a>
-          <a href="#rsvp" class="mob-panel-dark">Reserve a seat</a>
+        <div class="mob-scrim" aria-hidden="true"></div>
+        <button type="button" class="mob-menu" aria-expanded="false" aria-controls="mob-panel"><span class="hn-label">Menu<svg class="mi" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">
+          <line class="mi-l" pathLength="1" x1="0" y1="1.5" x2="20" y2="1.5" /><line class="mi-l" pathLength="1" x1="0" y1="7" x2="20" y2="7" /><line class="mi-l" pathLength="1" x1="0" y1="12.5" x2="20" y2="12.5" />
+          <line class="mi-x" pathLength="1" x1="3" y1="0" x2="17" y2="14" /><line class="mi-x" pathLength="1" x1="17" y1="0" x2="3" y2="14" /></svg></span></button>
+        <nav class="mob-panel" id="mob-panel">
+          <a href="/" class="mob-pb"><span class="hn-label">Home</span></a>
+          <a href="#rsvp" class="mob-pb mob-panel-dark"><span>Reserve a seat</span><span aria-hidden="true">↓</span></a>
         </nav>
         <!-- butterflies: a quiet reading guide that ends on the buttons (script below) -->
         <div class="bf-land" aria-hidden="true"></div>
@@ -240,8 +243,21 @@ import RsvpCard from '../components/RsvpCard.astro';
         }); });
         // phone MENU: a small panel under the button
         var menu = document.querySelector('.mob-menu'), panel = document.getElementById('mob-panel');
-        function closeMenu() { if (!menu) return; menu.setAttribute('aria-expanded', 'false'); panel.hidden = true; }
-        if (menu) menu.addEventListener('click', function () { var o = menu.getAttribute('aria-expanded') !== 'true'; menu.setAttribute('aria-expanded', String(o)); panel.hidden = !o; });
+        // opening: the page behind dims and blurs, MENU hatches in and its ≡ trims into ✕, the buttons come in one by
+        // one; closing plays it back, quicker. Tap outside / Escape closes.
+        var mobEl = document.querySelector('.mob'), pbs = [].slice.call(panel.querySelectorAll('.mob-pb'));
+        function setMenu(o) {
+          if (!menu || (menu.getAttribute('aria-expanded') === 'true') === o) return;
+          pbs.forEach(function (b, i) { b.style.transitionDelay = (o ? i * 60 : (pbs.length - 1 - i) * 35) + 'ms'; });
+          mobEl.style.setProperty('--mob-out', (pbs.length * 35 + 170) + 'ms');
+          menu.setAttribute('aria-expanded', String(o)); mobEl.classList.toggle('menu-open', o);
+        }
+        function closeMenu() { setMenu(false); }
+        if (menu) {
+          menu.addEventListener('click', function () { setMenu(menu.getAttribute('aria-expanded') !== 'true'); });
+          document.addEventListener('click', function (e) { if (!menu.contains(e.target) && !panel.contains(e.target)) closeMenu(); });
+          addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+        }
         // "How it works" sheet: opens from Read more and from the card's "No, read about it."; closes on the button,
         // a tap outside, or Escape. Entry: linear fade + fast-start/long-settle rise; exit shorter.
         var how = document.getElementById('how'), howCard = how.querySelector('.how-card'), howFrom = null, howT = 0;
@@ -310,6 +326,19 @@ import RsvpCard from '../components/RsvpCard.astro';
       // settle, hops = in-out, out = slow start/fast exit (shorter than the entries).
       import * as THREE from 'three';
       import { Butterflies } from '../lib/butterflies';
+      import { hatch } from '../lib/hatch';
+      // MENU and HOME get the home page's hand-drawn hatching: draws in on hover, MENU stays hatched while open
+      {
+        const m = document.querySelector<HTMLElement>('.mob-menu'), home = document.querySelector<HTMLElement>('.mob-pb:first-child');
+        const hm = m && hatch(m, 1234), hh = home && hatch(home, 1331);
+        const open = () => m?.getAttribute('aria-expanded') === 'true';
+        if (m && hm) {
+          new MutationObserver(() => hm.play(open() ? 'in' : 'out')).observe(m, { attributes: true, attributeFilter: ['aria-expanded'] });
+          m.addEventListener('pointerenter', () => { if (!open()) hm.play('in'); });
+          m.addEventListener('pointerleave', () => { if (!open()) hm.play('out'); });
+        }
+        if (home && hh) { home.addEventListener('pointerenter', () => hh.play('in')); home.addEventListener('pointerleave', () => hh.play('out')); }
+      }
       const host = document.querySelector<HTMLElement>('.bf-land');
       const mob = host?.parentElement as HTMLElement | null;
       const q = (s: string) => mob?.querySelector<HTMLElement>(s) ?? null;
@@ -555,17 +584,37 @@ import RsvpCard from '../components/RsvpCard.astro';
   /* ---------- phones: VACANT-SEAT 2746:50500 (440 × 956) — the info in the sky above the scene ---------- */
   .exb .mob { display: none; }
   .exb .mob p { margin: 0; }
-  .exb .mob-menu { position: absolute; top: 8.26vh; right: 20px; z-index: 3; height: 40px; padding: 0 20px; background: transparent; border: 1px solid #000; border-radius: 2px;
-    font: 700 16px/1 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: #000; cursor: pointer; }
-  /* the menu opens as a stack of separate buttons, like the home page's (HatchNav): right-aligned, 40 px, 2 px corners,
-     bold uppercase 12 px; the main action dark green */
-  .exb .mob-panel { position: absolute; top: calc(8.26vh + 48px); right: 20px; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-  .exb .mob-panel a { display: inline-flex; align-items: center; height: 40px; padding: 0 14px; box-sizing: border-box; border: 1px solid #0d0d0d; border-radius: 2px;
-    background: #fff; color: #0d0d0d; font: 700 12px/1 'Inter', var(--font-body); letter-spacing: .72px; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
-  .exb .mob-panel[hidden] { display: none; }
-  .exb .mob-panel a.mob-panel-dark { background: #00221b; border-color: #00221b; color: #fff; }
-  .exb .mob-panel a:hover { background: #0d0d0d; color: #fff; }
-  .exb .mob-panel a.mob-panel-dark:hover { background: #003a2e; }
+  /* MENU + its drop-down: the home page's buttons (HatchNav) — hand-hatched on hover / while open, label on a white chip */
+  .exb .mob-menu, .exb .mob-pb { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 40px; box-sizing: border-box;
+    border: 1px solid #0d0d0d; border-radius: 2px; overflow: hidden; background: #fff; color: #0d0d0d; text-decoration: none; white-space: nowrap; cursor: pointer; }
+  .exb .mob-menu { top: 8.26vh; right: 20px; padding: 0 11px; font: 800 15.68px/1 'Inter', var(--font-body); letter-spacing: -0.02em; text-transform: uppercase; }
+  .exb .hn-label { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 10px; background: #fff; padding: 0 3px; box-shadow: 0 0 0 1px #fff; }
+  .exb .hn-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .exb .hn-lines line { stroke: #0d0d0d; stroke-linecap: butt; }
+  /* ≡ → ✕ as trim paths */
+  .exb .mi { display: block; overflow: visible; }
+  .exb .mi line { stroke: #0d0d0d; stroke-width: 2; stroke-linecap: butt; stroke-dasharray: 1 1; }
+  .exb .mi .mi-l { stroke-dashoffset: 0; transition: stroke-dashoffset 240ms cubic-bezier(0, 0, 0, 1); }
+  .exb .mi .mi-l:nth-child(2) { transition-delay: 50ms; } .exb .mi .mi-l:nth-child(3) { transition-delay: 100ms; }
+  .exb .mi .mi-x { stroke-dashoffset: 1; transition: stroke-dashoffset 140ms cubic-bezier(.7, 0, 1, 1); }
+  .exb .menu-open .mi .mi-l { stroke-dashoffset: -1; transition: stroke-dashoffset 160ms cubic-bezier(.7, 0, 1, 1); }
+  .exb .menu-open .mi .mi-l:nth-child(2) { transition-delay: 30ms; } .exb .menu-open .mi .mi-l:nth-child(3) { transition-delay: 60ms; }
+  .exb .menu-open .mi .mi-x { stroke-dashoffset: 0; transition: stroke-dashoffset 280ms cubic-bezier(0, 0, 0, 1) 160ms; }
+  .exb .menu-open .mi .mi-x:last-child { transition-delay: 240ms; }
+  /* the drop-down: right-aligned stack, buttons in one by one (delays from the script), out in reverse and quicker */
+  .exb .mob-panel { position: absolute; top: calc(8.26vh + 48px); right: 20px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    visibility: hidden; transition: visibility 0s var(--mob-out, 300ms); }
+  .exb .menu-open .mob-panel { visibility: visible; transition: none; }
+  .exb .mob-pb { padding: 0 14px; font: 700 12px/1 'Inter', var(--font-body); letter-spacing: .72px; text-transform: uppercase;
+    opacity: 0; transform: translateY(-8px); transition: opacity 110ms linear, transform 160ms cubic-bezier(.7, 0, 1, 1); }
+  .exb .menu-open .mob-pb { opacity: 1; transform: none; transition: opacity 180ms linear, transform 360ms cubic-bezier(0, 0, 0, 1); }
+  .exb .mob-pb:first-child { width: 123px; }
+  .exb .mob-pb.mob-panel-dark { gap: 10px; padding: 0 16px; background: #00221b; border-color: #00221b; color: #fff; }
+  .exb .mob-pb.mob-panel-dark:hover { background: #003a2e; }
+  /* focus: the page dims and blurs behind the open menu */
+  .exb .mob-scrim { position: fixed; inset: 0; z-index: 5; background: rgba(242, 242, 240, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    opacity: 0; visibility: hidden; transition: opacity 160ms linear, visibility 0s 160ms; }
+  .exb .menu-open .mob-scrim { opacity: 1; visibility: visible; transition: opacity 220ms linear; }
   .exb .mob-in { display: flex; flex-direction: column; gap: 35px; max-width: 400px; }
   .exb .mob-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .exb .mob-title { white-space: nowrap; font: 800 26px/.831 'PP Nikkei Journal', var(--font-display), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; color: #212121; }
