@@ -5,12 +5,12 @@ import { renderEmail, type Btn, type Note } from './template';
 
 export type Mail = { subject: string; html: string; text: string; headers?: Record<string, string> };
 
+// No List-Unsubscribe headers: they mark a message as bulk/marketing, which is what pushes these into
+// Gmail's Promotions tab. These are one-to-one event emails (we're far below Gmail's bulk-sender line),
+// and every one still has an Unsubscribe link in its footer.
 const unsubscribe = (token: string) => ({
   page: `${SITE()}/unsubscribe?t=${encodeURIComponent(token)}`,
-  headers: {
-    'List-Unsubscribe': `<${SITE()}/api/rsvp/unsubscribe?t=${encodeURIComponent(token)}>`,
-    'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-  },
+  headers: undefined as Record<string, string> | undefined,
 });
 
 const textFooter = (unsub: string) =>
