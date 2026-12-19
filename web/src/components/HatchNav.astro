@@ -7,8 +7,8 @@
 // rsvp: show the EXHIBITION 2027 button (links to /rsvp) — on the home page
 // exb page: rsvpLabel/rsvpHref re-point the EXHIBITION button (RESERVE A SEAT, down to the form on the same page);
 // bar + chips replace the SEATS block with the event's details (plain labels, not links).
-interface Props { current?: string; seat?: string; seatMode?: 'link' | 'filter'; rsvp?: boolean; rsvpLabel?: string; rsvpHref?: string; bar?: string; chips?: string[] }
-const { current = 'home', seat = 'presidential', seatMode = 'link', rsvp = false, rsvpLabel = 'ONE■VACANT■SEAT EXB 2027', rsvpHref = '/rsvp', bar, chips } = Astro.props;
+interface Props { current?: string; seat?: string; seatMode?: 'link' | 'filter'; rsvp?: boolean; rsvpLabel?: string; rsvpHref?: string; bar?: string; chips?: string[]; seatsRow?: boolean }
+const { current = 'home', seat = 'presidential', seatMode = 'link', rsvp = false, rsvpLabel = 'ONE■VACANT■SEAT EXB 2027', rsvpHref = '/rsvp', bar, chips, seatsRow = true } = Astro.props;
 const linkSeats = [
   { id: 'presidential', label: 'PRESIDENTIAL', full: 'PRESIDENTIAL', href: '/' },   // for now: the home page (the presidential seat) until /seats/presidential is ready
   { id: 'senate', label: 'SENATE', full: 'SENATE', href: '/seats/senate' },
@@ -62,7 +62,7 @@ import MenuSheet from './MenuSheet.astro';
   <div class="hn-tr" id="hn-tr">
     <div class="hn-trow">
       {rsvp && (
-        <a class="hn-btn hn-hatch hn-strong hn-rsvp-desk" href={rsvpHref} aria-label={rsvpLabel.replace(/■/g, ' ')}>
+        <a class:list={['hn-btn hn-hatch hn-strong hn-rsvp-desk', { 'is-current': current === 'exb' }]} href={rsvpHref} aria-current={current === 'exb' ? 'page' : undefined} aria-label={rsvpLabel.replace(/■/g, ' ')}>
           <span class="hn-label">{rsvpLabel.split('■').map((part, i) => <>{i > 0 && <svg class="hn-dot" viewBox="0 0 6 6" aria-hidden="true"><line x1="0.6" y1="5.4" x2="2.4" y2="0.4" stroke-width="1.1" /><line x1="2.2" y1="5.8" x2="4.1" y2="0.6" stroke-width="1" /><line x1="3.9" y1="5.3" x2="5.6" y2="0.9" stroke-width="1.15" /><line x1="0.3" y1="3.4" x2="5.5" y2="2.6" stroke-width=".7" opacity=".8" /></svg>}{part}</>)}</span>
         </a>
       )}
@@ -74,7 +74,7 @@ import MenuSheet from './MenuSheet.astro';
     <p class="hn-note" id="hn-note" data-write>{NOTE}</p>
   </div>
 
-  <div class:list={['hn-br', { 'hn-br-filter': seatMode === 'filter' }]}>
+  {seatsRow && <div class:list={['hn-br', { 'hn-br-filter': seatMode === 'filter' }]}>
     <div class="hn-bar">{bar ?? 'SEATS'}</div>
     <div class="hn-row" role={seatMode === 'filter' ? 'group' : undefined} aria-label={seatMode === 'filter' ? 'Filter seats' : undefined}>
       {chips ? chips.map((c, i) => (
@@ -95,7 +95,7 @@ import MenuSheet from './MenuSheet.astro';
         </a>
       ))}
     </div>
-  </div>
+  </div>}
 </nav>
 
 <style is:global>
