@@ -75,7 +75,12 @@ import '../styles/global.css';
       let seats: Seat[] = [], guests: { email: string; at: string }[] = [], cap = 10;
       let view: 'all' | 'seats' | 'guests' = 'all', seatFilter = '';
       const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-      const when = (s: string) => { const d = new Date(String(s).replace(' ', 'T')); return isNaN(+d) ? '—' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
+      // Resend sends times like "2026-12-19 09:10:14.48+00" (a +00 offset browsers won't parse), so read the parts out; times are UTC
+      const toDate = (s: string) => {
+        const m = String(s).match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+        return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] ?? 0))) : new Date(s);
+      };
+      const when = (s: string) => { const d = toDate(s); return isNaN(+d) ? '—' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'Africa/Lagos' }) + ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' }) + ' WAT'; };
       const initials = (s: string) => (s.replace(/@.*/, '').match(/[A-Za-z0-9]/g) ?? ['?']).slice(0, 2).join('').toUpperCase();
       // a colour per seat, like the chair stickers; guests in ink
       const tint: Record<string, string> = { a: '#ED6E0F', b: '#3d5bff', c: '#2f9e5b', d: '#c2338a' };
