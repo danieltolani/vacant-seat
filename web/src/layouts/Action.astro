@@ -1,0 +1,26 @@
+---
+// Shell for the small pages the emails link to (cancel, allergy form, unsubscribe).
+import '../styles/action.css';
+interface Props { title: string }
+const { title } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>{title} · Vacant Seat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@900&family=Inter:wght@400;500;700&family=Geist+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <main class="page">
+      <a href="/"><img class="logo" src="/email/logo-ink.png" alt="Vacant Seat" width="72" height="37" /></a>
+      <slot />
+      <p class="foot">onevacantseat.com</p>
+    </main>
+  </body>
+</html>

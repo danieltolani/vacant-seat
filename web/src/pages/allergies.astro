@@ -1,0 +1,55 @@
+---
+// /allergies?t=… : opened from "Let us know" in the participants' "Tomorrow" email. Figma: Allergy form · 1 Form / 2 Thanks.
+import Action from '../layouts/Action.astro';
+export const prerender = false;
+const CHOICES = ['Nuts', 'Shellfish', 'Fish', 'Eggs', 'Dairy', 'Gluten', 'Something else'];
+---
+<Action title="Food allergies">
+  <form class="card" id="form" novalidate>
+    <div class="tag"><span>Food</span></div>
+    <h1>Any food allergies?</h1>
+    <p>Let us know so we can plan the food.</p>
+    <div class="field"><span class="label">You</span><div class="readonly" id="who">…</div></div>
+    <div class="field">
+      <span class="label">Tap any that apply</span>
+      <div class="chips">{CHOICES.map((c) => <button type="button" class="chip" aria-pressed="false" data-v={c}>{c}</button>)}</div>
+    </div>
+    <label class="field"><span class="label">Tell us more (optional)</span>
+      <textarea id="note" maxlength="1000" placeholder="e.g. I react badly to groundnuts and I carry an EpiPen."></textarea></label>
+    <p class="err" id="err" hidden></p>
+    <div class="btns"><button class="btn" id="send" type="submit">Send ↗</button></div>
+    <p class="small">Nothing to tell us? You don't need to fill this.</p>
+  </form>
+
+  <section class="card" id="thanks" hidden>
+    <div class="tag"><span>Sent</span></div>
+    <h1>Thanks, <span id="tname"></span>.</h1>
+    <p>We've got it. If anything changes, just open the link in your email again.</p>
+    <div class="btns"><a class="btn" href="/">Back to the site ↗</a></div>
+  </section>
+</Action>
+
+<script>
+  const t = new URLSearchParams(location.search).get('t') ?? '';
+  const $ = (id: string) => document.getElementById(id)!;
+  const nice = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
+  let name = '';
+  (async () => {
+    try {
+      const r = await fetch(`/api/rsvp/allergies?t=${encodeURIComponent(t)}`); const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      name = nice(j.name); $('who').textContent = `${name}  ·  ${j.seat}`;
+    } catch (e) { $('who').textContent = '—'; $('err').textContent = (e as Error).message || "We couldn't find your spot. Open the link in your email again."; $('err').hidden = false; }
+  })();
+  document.querySelectorAll<HTMLButtonElement>('.chip').forEach((c) => c.addEventListener('click', () => c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true'))));
+  $('form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const b = $('send') as HTMLButtonElement; b.disabled = true; $('err').hidden = true;
+    const picks = [...document.querySelectorAll<HTMLButtonElement>('.chip[aria-pressed="true"]')].map((c) => c.dataset.v);
+    try {
+      const r = await fetch('/api/rsvp/allergies', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t, picks, note: ($('note') as HTMLTextAreaElement).value }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error);
+      $('tname').textContent = name || nice(j.name); $('form').hidden = true; $('thanks').hidden = false;
+    } catch (e) { $('err').textContent = (e as Error).message || "Couldn't send. Try again."; $('err').hidden = false; b.disabled = false; }
+  });
+</script>
