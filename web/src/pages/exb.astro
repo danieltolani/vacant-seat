@@ -197,7 +197,7 @@ import RsvpCard from '../components/RsvpCard.astro';
   .exb .wide .ov-home { position: absolute; top: calc(12.08vh + 20px); left: 52.41vw; transform: translate(-50%, -50%); z-index: 2;
     width: clamp(77px, 6.96vw, 128px); line-height: 0; }
   .exb .wide .ov-home img { width: 100%; height: auto; display: block; }
-  @media (max-width: 640px) { .exb .wide .ov-home { top: 11.03vh; left: 13.87vw; transform: none; width: 77px; } }
+  @media (max-width: 640px) { .exb .wide .ov-home { top: 8.16vh; left: 20px; transform: none; width: 84px; } }   /* 2746:50533: level with MENU */
   /* desktop: one left-aligned column, headline exactly as home's (left 10.45vw, 4vw PP Nikkei, white), the column's
      bottom on home's headline baseline (24.9vh - 88px) */
   .exb .wide .ov-stack { position: absolute; left: 10.45vw; bottom: calc(24.9vh - 88px); text-align: left; color: #fff;
@@ -238,7 +238,7 @@ import RsvpCard from '../components/RsvpCard.astro';
     .exb .mob-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
     .exb .mob-title { white-space: nowrap; font: 800 26px/.831 'PP Nikkei Journal', var(--font-display), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; color: #212121; }
     .exb .mob-venue { margin-top: 6px !important; font: 500 12px/1.2 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; }
-    .exb .mob-free { flex: none; background: #000; color: #fff; padding: 10px 15px; font: 700 15px/19px 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+    .exb .mob-free { flex: none; background: rgba(0, 0, 0, .1); color: #000; padding: 11px 10px; font: 700 14px/17px 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }   /* 2746:50511 */
     .exb .mob-when { display: grid; grid-template-columns: 127px 1fr; font: 500 16px/25px 'Inter', var(--font-body); }
     .exb .mob-when b { font-weight: 700; }
     .exb .mob-about { display: flex; flex-direction: column; gap: 5px; font: 400 16px/1.5 'Inter', var(--font-body); letter-spacing: -0.01em; margin-top: -20px; }
@@ -252,13 +252,13 @@ import RsvpCard from '../components/RsvpCard.astro';
     @keyframes mob-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
     .exb .mob-cta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; }
     .exb .mob-btn { height: 41px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; font: 500 16px/1 'Inter', var(--font-body);
-      letter-spacing: .06em; color: #000; text-decoration: none; white-space: nowrap; }
+      letter-spacing: 0; color: #000; text-decoration: none; white-space: nowrap; }
     .exb .mob-dark { background: #000; color: #fff; }
     .exb .mob-btn:active { opacity: .8; }
     /* narrow phones: title stays on one line; the FREE ENTRY tag gets a little smaller */
     @media (max-width: 400px) {
       .exb .mob-title { font-size: 23px; }
-      .exb .mob-free { padding: 9px 11px; font-size: 13px; line-height: 17px; }
+      .exb .mob-free { padding: 10px 9px; font-size: 13px; line-height: 16px; }
       .exb .mob-venue { font-size: 11px; }
     }
   }
