@@ -72,7 +72,12 @@ const seats = [
         ))}
       </ul>
 
-      <p class="where">This event is happening in Abuja.<br />Please, register if you will be there.</p>
+      {guest ? (
+        <p class="where where-exb">See you on Saturday 9 January at Bali Recreational Centre, City Park, Abuja.
+          <a class="where-map" href="https://www.google.com/maps/search/?api=1&query=Bali+Recreational+Centre%2C+City+Park%2C+Abuja" target="_blank" rel="noopener">Open in Google Maps ↗</a></p>
+      ) : (
+        <p class="where">This event is happening in Abuja.<br />Please, register if you will be there.</p>
+      )}
     </main>
 )}
 {/* "Why we need your email" (VACANT-SEAT 2273:142): dark overlay, white card low on the screen, the mailbox sitting over its top edge */}
@@ -503,7 +508,12 @@ const seats = [
   .form[data-mode="seat"] .mode-note[data-for="guest"], .form[data-mode="guest"] .mode-note[data-for="seat"] { display: none; }
   .form[data-mode="guest"] .seat-only, .card.guest-mode .seat-only-card { display: none; }
   .card.guest-mode .submit { margin-top: 6px; }
-  .card.guest-mode .where { margin-top: auto; }   /* pinned to the bottom of the (same-height) card */
+  .card.guest-mode .where { margin-top: auto; }
+  /* /exb: date + place, and a way to get there */
+  .where-exb { width: 280px; line-height: 1.35; text-box: none; }
+  .where-map { display: inline-flex; margin-top: 10px; height: 32px; align-items: center; padding: 0 12px; border: 1px solid #0d0d0d; border-radius: 2px;
+    font: 700 12px/1 var(--ui); letter-spacing: .72px; text-transform: uppercase; color: #0d0d0d; text-decoration: none; }
+  .where-map:hover { background: #0d0d0d; color: #fff; }   /* pinned to the bottom of the (same-height) card */
 
   /* /exb: the seat code shown in front of the nickname as they type ("A1 - TOLU") */
   /* seat code in front of the nickname (/exb only): reads as fixed / not editable — same grey as the disabled "Get code" */
