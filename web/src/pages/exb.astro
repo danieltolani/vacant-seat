@@ -779,7 +779,7 @@ import PageCurtain from '../components/PageCurtain.astro';
   @media (max-width: 640px) {
     .exb .wide { height: auto; min-height: 0; text-transform: none; text-align: left; color: #0d0d0d; }
     .exb .wide .ov-stack { display: none; }
-    .exb .mob { display: block; position: relative; box-sizing: border-box; padding: 23.3vh 20px 14vh; }   /* no full-screen height: the rock and chairs peek in under the buttons, so the scroll down is short */
+    .exb .mob { display: block; position: relative; box-sizing: border-box; padding: calc(4.6vh + 128px) 20px 14vh; }   /* title a fixed gap under the logo (Figma 2909:61023), not a share of the screen height, so tall phones don't open a hole */   /* no full-screen height: the rock and chairs peek in under the buttons, so the scroll down is short */
   }
   .exb .exb-desk-nav { display: contents; }
   @media (max-width: 640px) { .exb .exb-desk-nav { display: none; } }
