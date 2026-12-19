@@ -85,16 +85,8 @@ import RsvpCard from '../components/RsvpCard.astro';
           <div class="mob-about">
             <!-- 1: the quick summary; 2: what taking part means (from the partner outreach email, Dec 2026) -->
             <p><b>About this event:</b> One Vacant Seat is a free, interactive exhibition built around one question: what do four years really mean after an election? Through games, art and a live four-hour challenge, this non-partisan project asks you to look past election day at what your choice, or your silence, could mean for the next four years.</p>
-            <p><b>Taking part:</b> 4 people are picked at random from everyone who signs up to sit. Each one holds a seat for four hours, with a new challenge every hour, themed around everyday anomalies in Nigerian politics. Stand up before the fourth hour and you lose the seat; someone else takes over from where you stopped. Whoever is in the seat at the four-hour mark wins <b>N100,000</b>, however late they took over. That's <b>N400,000</b> in total across the 4 seats. Sitters get a short safety form before the day. Everyone else comes as a guest and watches for free.</p>
-            <details class="mob-road">
-              <summary>Read full roadmap</summary>
-              <ol>
-                <li><b>Hour 1 · The final feast.</b> Food, music and gifts. This only happens once every four years.</li>
-                <li><b>Hour 2 · The godfather.</b> A leader is voted for. They call the shots for everyone now.</li>
-                <li><b>Hour 3 · We are nepo or nothing.</b> Two seats suffer so one can sit pretty. The leader decides who.</li>
-                <li><b>Hour 4 · The leaders of today.</b> It only gets easier when they work together.</li>
-              </ol>
-            </details>
+            <p class="mob-clamp"><b>Taking part:</b> 4 people are picked at random from everyone who signs up to sit. Each one holds a seat for four hours, with a new challenge every hour, themed around everyday anomalies in Nigerian politics. Stand up before the fourth hour and you lose the seat; someone else takes over from where you stopped. Whoever is in the seat at the four-hour mark wins <b>N100,000</b>, however late they took over. That's <b>N400,000</b> in total across the 4 seats. Sitters get a short safety form before the day. Everyone else comes as a guest and watches for free.</p>
+            <button type="button" class="mob-more" data-open="how">Read more</button>
           </div>
           <div class="mob-cta">
             <a href="#rsvp" data-mode="seat" class="mob-btn">Sit 4 hours</a>
@@ -112,6 +104,29 @@ import RsvpCard from '../components/RsvpCard.astro';
       </div>
     </section>
     <RsvpCard part="why" />
+    <!-- "How it works": everything a sitter needs (Read more on phones, and "No, read about it." on the RSVP card) -->
+    <div class="how" id="how" hidden>
+      <div class="how-card" role="dialog" aria-modal="true" aria-labelledby="how-title" tabindex="-1">
+        <h2 class="how-title" id="how-title">How it works</h2>
+        <div class="how-body">
+          <section><h3>Taking part</h3><p>4 people are picked at random from everyone who signs up to sit. Each one holds a seat for four hours, with a new challenge every hour, themed around everyday anomalies in Nigerian politics. Stand up before the fourth hour and you lose the seat; someone else takes over from where you stopped. Whoever is in the seat at the four-hour mark wins <b>N100,000</b>, however late they took over. That's <b>N400,000</b> in total across the 4 seats. Sitters get a short safety form before the day. Everyone else comes as a guest and watches for free.</p></section>
+          <section><h3>The four hours</h3><ol class="how-hours">
+            <li><span>Hour 1</span><b>The final feast</b><p>Food, music and gifts. This only happens once every four years.</p></li>
+            <li><span>Hour 2</span><b>The godfather</b><p>A leader is voted for. They call the shots for everyone now.</p></li>
+            <li><span>Hour 3</span><b>We are nepo or nothing</b><p>Two seats suffer so one can sit pretty. The leader decides who.</p></li>
+            <li><span>Hour 4</span><b>The leaders of today</b><p>It only gets easier when they work together.</p></li>
+          </ol></section>
+          <section><h3>The rules</h3><ol class="how-rules">
+            <li>Standing up from the seat before the fourth hour is a disqualification.</li>
+            <li>Some tasks let a sitter win a point, and a few allow them to stand for a few minutes.</li>
+            <li>The tasks have to be completed.</li>
+            <li>If a sitter gives up, someone else takes over and wins the full cash prize, whatever time they took over.</li>
+            <li>Before the day, sitters get a form with safety questions to prepare them for the challenges.</li>
+          </ol></section>
+        </div>
+        <button type="button" class="how-ok">Okay, got it</button>
+      </div>
+    </div>
 
     <script is:inline>
       (function () {
@@ -140,7 +155,7 @@ import RsvpCard from '../components/RsvpCard.astro';
         function frame() {
           raf = 0;
           var max = bottomY(); window.__seatAnchorRef = max;
-          var H = sec.offsetHeight || innerHeight, p = Math.min(1, Math.max(0, (max - scrollY) / H)), t = p * p * (3 - 2 * p);
+          var H = Math.min(sec.offsetHeight || innerHeight, max || 1), p = Math.min(1, Math.max(0, (max - scrollY) / H)), t = p * p * (3 - 2 * p);
           root.style.setProperty('--p', p.toFixed(4));
           var b = B(); window.__seatBlend = { t: t, position: b.position, rotX: b.rotX, zoom: b.zoom, shift: b.shift };
           if (window.__seatReveal) window.__seatReveal(Math.min(1, Math.max(0, (p - 0.15) / 0.75)));
@@ -163,6 +178,17 @@ import RsvpCard from '../components/RsvpCard.astro';
         var menu = document.querySelector('.mob-menu'), panel = document.getElementById('mob-panel');
         function closeMenu() { if (!menu) return; menu.setAttribute('aria-expanded', 'false'); panel.hidden = true; }
         if (menu) menu.addEventListener('click', function () { var o = menu.getAttribute('aria-expanded') !== 'true'; menu.setAttribute('aria-expanded', String(o)); panel.hidden = !o; });
+        // "How it works" sheet: opens from Read more and from the card's "No, read about it."; closes on the button,
+        // a tap outside, or Escape. Entry: linear fade + fast-start/long-settle rise; exit shorter.
+        var how = document.getElementById('how'), howCard = how.querySelector('.how-card'), howFrom = null, howT = 0;
+        function openHow(from) { howFrom = from; clearTimeout(howT); how.hidden = false; void how.offsetWidth; how.classList.add('on'); howCard.scrollTop = 0; howCard.focus({ preventScroll: true }); }
+        function closeHow() { if (how.hidden) return; how.classList.remove('on'); howT = setTimeout(function () { how.hidden = true; }, 220); if (howFrom) howFrom.focus({ preventScroll: true }); }
+        document.addEventListener('click', function (e) {
+          var t = e.target.closest && e.target.closest('[data-open="how"], [data-hint="about"]');
+          if (t) { e.preventDefault(); openHow(t); }
+        });
+        how.addEventListener('click', function (e) { if (e.target === how || e.target.closest('.how-ok')) closeHow(); });
+        addEventListener('keydown', function (e) { if (!how.hidden && e.key === 'Escape') closeHow(); });
         // the scene starts a moment after the page: frame again once its hooks are there
         var tries = 0; (function wait() { if (window.__seatReframe && window.__seatReveal) frame(); else if (tries++ < 200) setTimeout(wait, 100); })();
       })();
@@ -244,13 +270,8 @@ import RsvpCard from '../components/RsvpCard.astro';
     .exb .mob-when b { font-weight: 700; }
     .exb .mob-about { display: flex; flex-direction: column; gap: 5px; font: 400 16px/1.5 'Inter', var(--font-body); letter-spacing: -0.01em; margin-top: -20px; }
     .exb .mob-about b { font-weight: 700; }
-    .exb .mob-road { margin-top: 1px; }
-    .exb .mob-road summary { list-style: none; cursor: pointer; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
-    .exb .mob-road summary::-webkit-details-marker { display: none; }
-    .exb .mob-road ol { margin: 10px 0 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
-    /* opening the roadmap: the list comes in (fast start, long settle; linear fade) */
-    .exb .mob-road[open] ol { animation: mob-in 520ms cubic-bezier(0, 0, 0, 1) both; }
-    @keyframes mob-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .exb .mob-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+    .exb .mob-more { align-self: flex-start; margin-top: 1px; padding: 0; border: 0; background: none; cursor: pointer; font: 500 16px/1.5 'Inter', var(--font-body); letter-spacing: -0.01em; color: #0d0d0d; text-decoration: underline; text-underline-offset: 3px; }
     .exb .mob-cta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; }
     .exb .mob-btn { height: 41px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; font: 500 16px/1 'Inter', var(--font-body);
       letter-spacing: 0; color: #000; text-decoration: none; white-space: nowrap; }
@@ -263,4 +284,27 @@ import RsvpCard from '../components/RsvpCard.astro';
       .exb .mob-venue { font-size: 11px; }
     }
   }
+
+  /* "How it works" sheet (same family as the card's "Why we need your email" note) */
+  .exb .how { position: fixed; inset: 0; z-index: 30; display: flex; justify-content: center; align-items: flex-end; padding: 60px 14px 14px; box-sizing: border-box;
+    background: rgba(17, 17, 17, .73); opacity: 0; transition: opacity 180ms linear; }
+  .exb .how[hidden] { display: none; }
+  .exb .how.on { opacity: 1; transition: opacity 300ms linear; }
+  .exb .how-card { width: min(440px, 100%); max-height: 86dvh; overflow-y: auto; box-sizing: border-box; padding: 30px 22px 20px; background: #fff; border-radius: 12px; outline: none;
+    color: #0d0d0d; text-align: left; text-transform: none; transform: translateY(24px); transition: transform 200ms cubic-bezier(1, 0, 1, .001); }
+  .exb .how.on .how-card { transform: none; transition: transform 520ms cubic-bezier(0, 0, 0, 1); }
+  .exb .how-title { margin: 0 0 18px; font: 800 30px/.831 'PP Nikkei Journal', var(--font-display), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; color: #212121; }
+  .exb .how-body { display: flex; flex-direction: column; gap: 20px; font: 400 15px/1.5 'Inter', var(--font-body); letter-spacing: -0.01em; }
+  .exb .how-body h3 { margin: 0 0 6px; font: 700 12px/1.2 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; }
+  .exb .how-body p { margin: 0; }
+  .exb .how-hours, .exb .how-rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .exb .how-hours li { display: grid; grid-template-columns: 62px 1fr; column-gap: 10px; }
+  .exb .how-hours span { grid-row: span 2; font-weight: 700; }
+  .exb .how-hours b { font-weight: 700; }
+  .exb .how-rules { counter-reset: r; }
+  .exb .how-rules li { counter-increment: r; display: grid; grid-template-columns: 26px 1fr; }
+  .exb .how-rules li::before { content: counter(r, decimal-leading-zero); font-weight: 700; font-size: 12px; padding-top: 2px; }
+  .exb .how-ok { display: block; width: 100%; margin-top: 24px; height: 41px; border: 0; background: #000; color: #fff; font: 500 16px/1 'Inter', var(--font-body); cursor: pointer; }
+  @media (min-width: 641px) { .exb .how { align-items: center; } }
+  @media (prefers-reduced-motion: reduce) { .exb .how, .exb .how-card { transition: none !important; transform: none; } }
 </style>
