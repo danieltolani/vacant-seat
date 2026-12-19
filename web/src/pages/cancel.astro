@@ -1,0 +1,65 @@
+---
+// /cancel?t=… : opened from "Cancel my spot" in the "You're in" email. Figma: Cancel page · 1 Confirm / 2 Done / 3 Link already used.
+// Nothing happens until they tap "Yes, cancel my spot" (link checkers open links on their own).
+import Action from '../layouts/Action.astro';
+export const prerender = false;
+---
+<Action title="Cancel your spot">
+  <section class="card" id="loading"><p>One moment…</p></section>
+
+  <section class="card" id="confirm" hidden>
+    <div class="tag red"><span>Can't make it?</span></div>
+    <h1>Cancel your spot on <span data-seat>your seat</span>?</h1>
+    <p>Sorry you can't make it, <span data-name></span>. Tap below to cancel.</p>
+    <p class="err" id="err" hidden></p>
+    <div class="btns">
+      <button class="btn red" id="yes" type="button">Yes, cancel my spot ↗</button>
+      <a class="btn outline" href="/">Keep my spot</a>
+    </div>
+  </section>
+
+  <section class="card" id="done" hidden>
+    <div class="tag paper"><span>Cancelled</span></div>
+    <h1>Your spot is open.</h1>
+    <p>Thanks for letting us know. You can still come and watch. Entry is free.</p>
+    <div class="row" id="row" aria-hidden="true"></div>
+    <div class="btns"><a class="btn" href="/rsvp">Join the guest list ↗</a></div>
+  </section>
+
+  <section class="card" id="already" hidden>
+    <div class="tag red"><span>Already cancelled</span></div>
+    <h1>This spot is already cancelled.</h1>
+    <p>Want to sign up again? There may still be space.</p>
+    <div class="btns"><a class="btn" href="/rsvp">Go to RSVP ↗</a></div>
+  </section>
+</Action>
+
+<script>
+  const t = new URLSearchParams(location.search).get('t') ?? '';
+  const $ = (id: string) => document.getElementById(id)!;
+  const show = (id: string) => { for (const s of ['loading', 'confirm', 'done', 'already']) $(s).hidden = s !== id; };
+  const fill = (sel: string, v: string) => document.querySelectorAll(sel).forEach((n) => (n.textContent = v));
+
+  (async () => {
+    try {
+      const r = await fetch(`/api/rsvp/cancel?t=${encodeURIComponent(t)}`);
+      const j = await r.json();
+      if (j.already) return show('already');
+      if (!r.ok) throw new Error(j.error);
+      fill('[data-seat]', j.seat); fill('[data-name]', j.name.charAt(0) + j.name.slice(1).toLowerCase());
+      show('confirm');
+    } catch { $('loading').innerHTML = '<p>Something went wrong. Open the link in your email again.</p>'; }
+  })();
+
+  $('yes').addEventListener('click', async () => {
+    const b = $('yes') as HTMLButtonElement; b.disabled = true; $('err').hidden = true;
+    try {
+      const r = await fetch('/api/rsvp/cancel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t }) });
+      const j = await r.json();
+      if (j.already) return show('already');
+      if (!r.ok) throw new Error(j.error);
+      $('row').innerHTML = Array.from({ length: j.capacity }, (_, i) => `<i class="${i < j.taken ? 'taken' : 'open'}"></i>`).join('');
+      show('done');
+    } catch (e) { $('err').textContent = (e as Error).message || "Couldn't cancel. Try again."; $('err').hidden = false; b.disabled = false; }
+  });
+</script>

@@ -1,0 +1,35 @@
+---
+// /unsubscribe?t=… : the "Unsubscribe" link in every email footer.
+import Action from '../layouts/Action.astro';
+export const prerender = false;
+---
+<Action title="Unsubscribe">
+  <section class="card" id="ask">
+    <div class="tag paper"><span>Unsubscribe</span></div>
+    <h1>Stop these emails?</h1>
+    <p>You won't get any more emails from us. If you have a spot on a seat, this gives it up too.</p>
+    <p class="err" id="err" hidden></p>
+    <div class="btns">
+      <button class="btn" id="yes" type="button">Yes, unsubscribe</button>
+      <a class="btn outline" href="/">Keep getting them</a>
+    </div>
+  </section>
+  <section class="card" id="done" hidden>
+    <div class="tag paper"><span>Done</span></div>
+    <h1>You're unsubscribed.</h1>
+    <p>You won't get any more emails from us.</p>
+    <div class="btns"><a class="btn outline" href="/">Back to the site</a></div>
+  </section>
+</Action>
+<script>
+  const t = new URLSearchParams(location.search).get('t') ?? '';
+  const $ = (id: string) => document.getElementById(id)!;
+  $('yes').addEventListener('click', async () => {
+    const b = $('yes') as HTMLButtonElement; b.disabled = true;
+    try {
+      const r = await fetch('/api/rsvp/unsubscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error);
+      $('ask').hidden = true; $('done').hidden = false;
+    } catch (e) { $('err').textContent = (e as Error).message || "Couldn't unsubscribe. Try again."; $('err').hidden = false; b.disabled = false; }
+  });
+</script>

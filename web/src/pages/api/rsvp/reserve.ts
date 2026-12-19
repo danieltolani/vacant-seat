@@ -1,13 +1,15 @@
 // POST { name, email, code, token, consent } → checks the emailed code, then records the reservation:
 //  1. adds them as a Resend contact in the seat's segment ("Seat A" …) — this is the list; needs a "Full access" key
-//  2. emails the team (RSVP_NOTIFY_TO, default onevacantseat@gmail.com)
-//  3. emails the person a confirmation
+//  2. tells the team (instant email to TEAM_ALERT_EMAIL) and adds a row to the Google Sheet
+//  3. emails the person the "You're in" email (ticket, live seat row, WhatsApp, cancel link)
 import type { APIRoute } from 'astro';
 import { EMAIL_RE, checkCode, env, json, mailboxKey, normEmail, resend } from '../../../lib/rsvp-otp';
 import { capacity, seatState } from '../../../lib/rsvp-seats';
+import { dropSeatCache, participantTicket, personToken } from '../../../lib/people';
+import { FROM, teamAlert } from '../../../lib/alerts';
+import { lagosNow, logRow } from '../../../lib/sheets';
+import { youreInEmail } from '../../../lib/email/messages';
 export const prerender = false;
-
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
 export const POST: APIRoute = async ({ request }) => {
   const key = env('RESEND_API_KEY');
@@ -39,24 +41,20 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ error: "We couldn't save your seat. Try again." }, 502);
   }
 
-  const from = env('RESEND_FROM') || 'Vacant Seat <seat@onevacantseat.com>';
-  const when = new Date().toLocaleString('en-GB', { timeZone: 'Africa/Lagos' });
+  dropSeatCache();
+  const number = seat.people.length + 1;
+  const ticket = participantTicket(seat, number, name);
+  const token = await personToken(email);
 
-  // 2. one email per reservation to the team inbox
-  const team = await resend('/emails', key, {
-    from, to: [env('RSVP_NOTIFY_TO') || 'onevacantseat@gmail.com'], reply_to: email,
-    subject: `New RSVP: ${name} (${seat.label})`,
-    text: `Nickname: ${name}\nEmail: ${email}\nSeat: ${seat.label} (${seat.people.length + 1}/${cap})\nConsent: yes\nTime (Lagos): ${when}`,
-  });
-  if (!team.ok) console.error('[rsvp/reserve] team email', team.status, await team.text().catch(() => ''));
+  // 2. the team: instant alert + a row in the Google Sheet (neither can undo the reservation)
+  await Promise.all([
+    teamAlert(`New RSVP: ${name}, ${seat.label} (${number}/${cap})`, [`Nickname: ${name}`, `Email: ${email}`, `Seat: ${seat.label} (${number}/${cap})`, `Ticket: ${ticket}`, 'Consent: yes', `Time (Lagos): ${lagosNow()}`], email),
+    logRow('RSVPs', [lagosNow(), name, email, seat.label, number, ticket, 'yes']),
+  ]);
 
-  // 3. confirmation to the person (a failure here doesn't undo the reservation)
-  const conf = await resend('/emails', key, {
-    from, to: [email],
-    subject: 'Your seat is reserved',
-    text: `Hi ${name},\n\nYour place on ${seat.label} at Vacant Seat EXB is reserved. We'll email you the details before the event.\n\nVacant Seat\nhttps://onevacantseat.com`,
-    html: `<div style="font-family:Arial,Helvetica,sans-serif;color:#0d0d0d;line-height:1.5"><p>Hi ${esc(name)},</p><p>Your place on ${seat.label} at Vacant Seat EXB is reserved. We'll email you the details before the event.</p><p><a href="https://onevacantseat.com" style="color:#0d0d0d">onevacantseat.com</a></p></div>`,
-  });
+  // 3. confirmation to the person: the "You're in" email
+  const mail = youreInEmail({ name, seatLabel: seat.label, number, capacity: cap, ticket, token });
+  const conf = await resend('/emails', key, { from: FROM(), to: [email], subject: mail.subject, html: mail.html, text: mail.text, headers: mail.headers });
   if (!conf.ok) console.error('[rsvp/reserve] confirmation', conf.status, await conf.text().catch(() => ''));
 
   return json({ ok: true, name, seat: seat.id });

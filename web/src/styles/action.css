@@ -1,0 +1,39 @@
+/* Small pages that the emails link to: cancel, allergy form, unsubscribe. Brand: Figma "Cancel page" / "Allergy form" frames. */
+:root { --ink: #071817; --navy: #0e102f; --paper: #f2f2f0; --paper2: #f4f3ef; --cyan: #00eaff; --mint: #8af0a1; --orange: #ed6e0f; --red: #af0d18; --cream: #ebe694; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: Inter, 'Helvetica Neue', Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+.page { max-width: 440px; margin: 0 auto; padding: 28px 24px 40px; min-height: 100dvh; }
+.logo { display: block; width: 72px; height: 37px; margin: 0 16px 24px; }
+.card { background: #fff; border: 1.5px solid var(--ink); border-radius: 3px; box-shadow: 4px 4px 0 var(--ink); padding: 24px 20px; display: flex; flex-direction: column; gap: 16px; }
+.tag { align-self: flex-start; font: 600 11px/14px 'Geist Mono', ui-monospace, monospace; letter-spacing: .04em; text-transform: uppercase; color: var(--navy);
+  padding: 6px 10px; border: 1px solid var(--navy); border-radius: 2px; background: var(--cyan) repeating-linear-gradient(135deg, transparent 0 5px, rgba(7,24,23,.28) 5px 6px); }
+.tag span { background: inherit; background-color: var(--cyan); padding: 0 2px; }
+.tag.paper { background: var(--paper2); } .tag.paper span { background-color: var(--paper2); }
+.tag.red { background: var(--red) repeating-linear-gradient(135deg, transparent 0 5px, rgba(0,0,0,.25) 5px 6px); color: var(--cream); border-color: var(--ink); }
+.tag.red span { background-color: var(--red); }
+h1 { margin: 0; font: 900 34px/0.95 'Hanken Grotesk', 'Arial Black', sans-serif; letter-spacing: -.02em; text-transform: uppercase; }
+p { margin: 0; font-weight: 500; font-size: 15px; line-height: 1.55; }
+.small { font-size: 13px; color: #6b7472; font-weight: 400; }
+.btns { display: flex; flex-direction: column; gap: 12px; }
+.btn { appearance: none; display: block; width: 100%; text-align: center; text-decoration: none; cursor: pointer; padding: 14px 20px; border-radius: 2px; border: 1px solid var(--ink);
+  font: 700 14px/17px Inter, Arial, sans-serif; letter-spacing: .06em; text-transform: uppercase; background: var(--ink); color: var(--paper2); }
+.btn.outline { background: var(--paper); color: var(--ink); }
+.btn.red { background: var(--red); border-color: var(--red); color: var(--cream); }
+.btn[disabled] { opacity: .6; cursor: wait; }
+.row { display: flex; gap: 4.4px; }
+.row i { width: 25px; height: 25px; display: block; }
+.row i.taken { background: var(--mint) url(/email/chair-ink.png) center/100% no-repeat; }
+.row i.me { background: var(--orange) url(/email/chair-ink.png) center/100% no-repeat; }
+.row i.open { border: 1.1px dashed rgba(7,24,23,.45); }
+.label { font: 500 11px/14px 'Geist Mono', ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.readonly { padding: 12px 14px; border: 1.5px solid rgba(7,24,23,.35); border-radius: 3px; background: #e6e7e3; font-size: 15px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { appearance: none; cursor: pointer; padding: 8px 12px; border: 1.2px solid var(--ink); border-radius: 3px; background: var(--paper); font: 500 14px/17px Inter, Arial, sans-serif; color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--mint); }
+.chip[aria-pressed="true"]::before { content: '✓  '; white-space: pre; }
+textarea { width: 100%; min-height: 120px; padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: 3px; background: var(--paper); font: 400 16px/1.45 Inter, Arial, sans-serif; color: var(--ink); resize: vertical; }
+textarea::placeholder { color: #6b7472; }
+.err { color: var(--red); font-size: 14px; font-weight: 600; min-height: 0; }
+.foot { margin: 24px 0 0; font: 500 11px/14px 'Geist Mono', ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); opacity: .8; }
+[hidden] { display: none !important; }
