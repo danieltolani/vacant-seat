@@ -10,7 +10,7 @@
 interface Props { current?: string; seat?: string; seatMode?: 'link' | 'filter'; rsvp?: boolean; rsvpLabel?: string; rsvpHref?: string; bar?: string; chips?: string[] }
 const { current = 'home', seat = 'presidential', seatMode = 'link', rsvp = false, rsvpLabel = 'EXHIBITION 2027', rsvpHref = '/rsvp', bar, chips } = Astro.props;
 const linkSeats = [
-  { id: 'presidential', label: 'PRESIDENTIAL', href: '/seats/presidential' },
+  { id: 'presidential', label: 'PRESIDENTIAL', href: '/' },   // for now: the home page (the presidential seat) until /seats/presidential is ready
   { id: 'senate', label: 'SENATE', href: '/seats/senate' },
   { id: 'reps', label: 'REPS', href: '/seats/reps' },
   { id: 'gov', label: 'GOV.', href: '/seats/gov' },

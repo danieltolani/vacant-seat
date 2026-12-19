@@ -14,6 +14,9 @@ export function handFrame(el: HTMLElement, seed = 1) {
   el.style.setProperty('--hf-ink', ink);
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('class', 'hf-frame');
+  // sit on the outer (border-box) edge, not inside the border, so the fill never shows past the strokes
+  const bw = parseFloat(cs.borderTopWidth) || 0;
+  if (bw) { svg.style.inset = `-${bw}px`; svg.style.width = svg.style.height = `calc(100% + ${2 * bw}px)`; }
   svg.setAttribute('aria-hidden', 'true');
   el.appendChild(svg);
   const draw = () => {
@@ -24,9 +27,9 @@ export function handFrame(el: HTMLElement, seed = 1) {
     const wt = () => (1.2 + r() * 0.7).toFixed(2);
     const lines = [
       [-over(), 0.5 + j(1), w + over(), 0.5 + j(1.2)],                     // top
-      [w - 0.5 + j(1), -over(), w - 0.5 + j(1), h + over()],               // right
+      [w - 0.5 + r() * 0.6, -over(), w - 0.5 + r() * 0.6, h + over()],   // right (only ever wobbles outward)
       [-over(), h - 0.5 + j(1.2), w + over(), h - 0.5 + j(1)],             // bottom
-      [0.5 + j(1), h + over(), 0.5 + j(1), -over()],                       // left
+      [0.5 - r() * 0.6, h + over(), 0.5 - r() * 0.6, -over()],           // left (only ever wobbles outward)
     ];
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
     svg.replaceChildren(...lines.map(([x1, y1, x2, y2], i) => {
