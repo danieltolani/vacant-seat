@@ -588,7 +588,8 @@ import RsvpCard from '../components/RsvpCard.astro';
   .exb .mob-menu, .exb .mob-pb { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 40px; box-sizing: border-box;
     border: 1px solid #0d0d0d; border-radius: 2px; overflow: hidden; background: #fff; color: #0d0d0d; text-decoration: none; white-space: nowrap; cursor: pointer; }
   .exb .mob-menu { background: transparent; border-radius: 0; }   /* on the page itself: no fill, square 1 px ink line */
-  .exb .mob-menu .hn-label { background: #f2f2f0; box-shadow: 0 0 0 1px #f2f2f0; }
+  .exb .mob-menu .hn-label { background: transparent; box-shadow: none; }   /* the chip only shows while hatched (open), so no box sits on the sky */
+  .exb .menu-open .mob-menu .hn-label { background: #f0f1ed; box-shadow: 0 0 0 1px #f0f1ed; }
   .exb .mob-menu { top: 8.26vh; right: 20px; padding: 0 11px; font: 700 15px/1 'Inter', var(--font-body); letter-spacing: .04em; text-transform: uppercase; }   /* real Inter Bold (no 800 is loaded, so 800 was a faked bold) */
   .exb .hn-label { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 10px; background: #fff; padding: 0 3px; box-shadow: 0 0 0 1px #fff; }
   .exb .hn-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -617,16 +618,17 @@ import RsvpCard from '../components/RsvpCard.astro';
   .exb .mob-scrim { position: fixed; inset: 0; z-index: 5; background: rgba(242, 242, 240, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
     opacity: 0; visibility: hidden; transition: opacity 160ms linear, visibility 0s 160ms; }
   .exb .menu-open .mob-scrim { opacity: 1; visibility: visible; transition: opacity 220ms linear; }
-  .exb .mob-in { display: flex; flex-direction: column; gap: 35px; max-width: 400px; }
+  /* one spacing scale (8 / 16 / 28 / 32), hairlines between groups — like the reference rows: clear, quiet */
+  .exb .mob-in { display: flex; flex-direction: column; gap: 28px; max-width: 400px; }
   .exb .mob-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .exb .mob-title { white-space: nowrap; font: 800 26px/.831 'PP Nikkei Journal', var(--font-display), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; color: #212121; }
   .exb .mob-venue { margin-top: 6px !important; font: 500 12px/1.2 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; }
-  .exb .mob-free { flex: none; border-radius: 2px; background: rgba(0, 0, 0, .1); color: #000; padding: 11px 10px; font: 700 14px/17px 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }   /* 2746:50511 */
+  .exb .mob-free { flex: none; border-radius: 0; background: rgba(0, 0, 0, .1); color: #000; padding: 11px 10px; font: 700 14px/17px 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }   /* 2746:50511 */
   /* date + time as small labelled facts (like the portfolio's YEAR / ROLE block), set close under the title */
-  .exb .mob-when { margin: -13px 0 0; display: grid; grid-template-columns: 127px 1fr; }
+  .exb .mob-when { margin: -8px 0 0; padding: 14px 0; border-top: 1px solid rgba(13, 13, 13, .16); border-bottom: 1px solid rgba(13, 13, 13, .16); display: grid; grid-template-columns: 127px 1fr; }
   .exb .mob-when dt { font: 500 11px/1.2 'Inter', var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: #6a6a6a; }
   .exb .mob-when dd { margin: 4px 0 0; font: 600 16px/1.25 'Inter', var(--font-body); }
-  .exb .mob-about { display: flex; flex-direction: column; gap: 18px; font: 400 16px/1.62 'Inter', var(--font-body); letter-spacing: 0; margin-top: -6px; }   /* room to breathe between the two paragraphs */
+  .exb .mob-about { display: flex; flex-direction: column; gap: 16px; font: 400 16px/1.62 'Inter', var(--font-body); letter-spacing: 0; }   /* room to breathe between the two paragraphs */
   .exb .mob-about b { font-weight: 700; }
   .exb .mob-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
   /* "Read more": a clear text button in the page's own type — Inter bold, solid underline, an arrow, a bigger tap area */
@@ -635,8 +637,8 @@ import RsvpCard from '../components/RsvpCard.astro';
   .exb .mob-more span { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
   .exb .mob-more::after { content: '↓'; text-decoration: none; display: inline-block; transition: transform .2s cubic-bezier(0,0,0,1); }
   .exb .mob-more:hover::after { transform: translateY(2px); }
-  .exb .mob-cta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; }
-  .exb .mob-btn { height: 40px; border-radius: 2px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; font: 500 16px/1 'Inter', var(--font-body);
+  .exb .mob-cta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+  .exb .mob-btn { height: 40px; border-radius: 0; display: flex; align-items: center; justify-content: center; border: 1px solid #000; font: 500 16px/1 'Inter', var(--font-body);
     letter-spacing: 0; color: #000; text-decoration: none; white-space: nowrap; }
   .exb .mob-dark { background: #000; color: #fff; }
   .exb .mob-btn:active { opacity: .8; }
@@ -660,7 +662,7 @@ import RsvpCard from '../components/RsvpCard.astro';
     .exb .wide .ov-home { z-index: 2; top: 12.08vh; left: 56px; transform: none; width: 96px; }
     .exb .mob-menu { top: 12.08vh; right: 56px; }
     .exb .mob-panel { top: calc(12.08vh + 48px); right: 56px; }
-    .exb .mob-in { max-width: 448px; gap: 32px; }
+    .exb .mob-in { max-width: 448px; gap: 28px; }
     .exb .mob-title { font-size: 30px; }
   }
 
@@ -677,7 +679,7 @@ import RsvpCard from '../components/RsvpCard.astro';
   .exb .how.on .how-card { transform: none; transition: transform 520ms cubic-bezier(0, 0, 0, 1); }
   .exb .how-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 12px 14px 20px; }
   .exb .how-title { margin: 0; font: 800 26px/.831 'PP Nikkei Journal', var(--font-display), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; color: #212121; }
-  .exb .how-x { flex: none; width: 40px; height: 40px; border-radius: 2px; display: grid; place-items: center; border: 1px solid #0d0d0d; background: transparent; font: 500 16px/1 'Inter', var(--font-body); color: #0d0d0d; cursor: pointer; }
+  .exb .how-x { flex: none; width: 40px; height: 40px; border-radius: 0; display: grid; place-items: center; border: 1px solid #0d0d0d; background: transparent; font: 500 16px/1 'Inter', var(--font-body); color: #0d0d0d; cursor: pointer; }
   .exb .how-tabs { display: flex; border-top: 1px solid #0d0d0d; border-bottom: 1px solid #0d0d0d; overflow-x: auto; scrollbar-width: none; }
   .exb .how-tabs::-webkit-scrollbar { display: none; }
   .exb .how-tab { flex: 1 0 auto; padding: 12px 10px; border: 0; border-right: 1px solid #0d0d0d; background: transparent; font: 600 13px/1 'Inter', var(--font-body); color: #0d0d0d; cursor: pointer; white-space: nowrap;
@@ -694,7 +696,7 @@ import RsvpCard from '../components/RsvpCard.astro';
   .exb #how-p-hours p { color: #8a8a8a; font-style: italic; }
   .exb .how-h { display: block; font: 500 12px/1.4 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: #6a6a6a; }
   .exb .how-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 12px 20px 16px; border-top: 1px solid #0d0d0d; }
-  .exb .how-foot button { height: 40px; border-radius: 2px; border: 1px solid #0d0d0d; background: transparent; font: 500 16px/1 'Inter', var(--font-body); color: #0d0d0d; cursor: pointer; }
+  .exb .how-foot button { height: 40px; border-radius: 0; border: 1px solid #0d0d0d; background: transparent; font: 500 16px/1 'Inter', var(--font-body); color: #0d0d0d; cursor: pointer; }
   .exb .how-foot .how-next { background: #0d0d0d; color: #fff; }
   .exb .how-foot-one { grid-template-columns: 1fr; }
   .exb .how-foot button:disabled { opacity: .35; cursor: default; }
