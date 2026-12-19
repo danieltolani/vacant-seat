@@ -86,15 +86,19 @@ function paint(ctx: CanvasRenderingContext2D, i: number, name: string, font: str
   }
   ctx.closePath();
   ctx.clip();
-  if (neat) {
-    // die-cut vinyl: a white cut edge, the colour inside it, flat and clean
+  if (neat && !name) {
+    // an empty spot: the colour, a ring of white dots instead of a solid cut edge, and its number on the list of 10
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(c, c, R * 0.84, 0, Math.PI * 2); ctx.fill();
+    const n = 22, rr = R * 0.92;
+    ctx.fillStyle = '#fbfaf6';
+    for (let k = 0; k < n; k++) { const t = (k / n) * Math.PI * 2; ctx.beginPath(); ctx.arc(c + Math.cos(t) * rr, c + Math.sin(t) * rr, R * 0.065, 0, Math.PI * 2); ctx.fill(); }
+    ctx.save(); ctx.translate(c, c); ctx.rotate(-0.07);
+    ctx.font = `${Math.round(R * 0.72)}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff'; ctx.fillText(String(i + 1).padStart(2, '0'), 0, R * 0.04, R * 1.2); ctx.restore();
+  } else if (neat) {
+    // a taken spot: die-cut vinyl, a white cut edge, the colour inside it, flat and clean
     ctx.fillStyle = '#fbfaf6'; ctx.fillRect(0, 0, SIZE, SIZE);
     ctx.fillStyle = color; ctx.beginPath(); ctx.arc(c, c, R * 0.86, 0, Math.PI * 2); ctx.fill();
-    if (!name) {   // empty: the spot's number on the list of 10, in white
-      ctx.save(); ctx.translate(c, c); ctx.rotate(-0.07);
-      ctx.font = `${Math.round(R * 0.8)}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ffffff'; ctx.fillText(String(i + 1).padStart(2, '0'), 0, R * 0.04, R * 1.3); ctx.restore();
-    }
     if (r() < 0.45) bumps(ctx, r, c, R);   // only some went on slightly wrong
   } else {
   ctx.fillStyle = color;                        // matte lime by default
