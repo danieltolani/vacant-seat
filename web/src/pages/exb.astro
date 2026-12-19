@@ -61,6 +61,46 @@ import RsvpCard from '../components/RsvpCard.astro';
           <a class="ov-reserve" href="#rsvp">Reserve a seat ↓</a>
         </div>
       </div>
+
+      <!-- phones (VACANT-SEAT 2746:50500): all the event info up in the empty sky, like the top of the home page -->
+      <div class="mob">
+        <button type="button" class="mob-menu" aria-expanded="false" aria-controls="mob-panel">Menu</button>
+        <nav class="mob-panel" id="mob-panel" hidden>
+          <a href="/">Home</a>
+          <a href="#rsvp" data-mode="seat">Sit 4 hours</a>
+          <a href="#rsvp" data-mode="guest">Attend as guest</a>
+        </nav>
+        <div class="mob-in">
+          <div class="mob-head">
+            <div>
+              <p class="mob-title">One vacant seat</p>
+              <p class="mob-venue">Bali recreational centre, Abuja</p>
+            </div>
+            <span class="mob-free">Free entry</span>
+          </div>
+          <div class="mob-when">
+            <p><b>09</b><br />January</p>
+            <p><b>Saturday</b><br />11:00AM&nbsp; - 06:00PM</p>
+          </div>
+          <div class="mob-about">
+            <p><b>About this event:</b> The One Vacant Seat exhibition is an interactive exhibition that encourages people to take part in a session. 4 people will be challenged to sit.</p>
+            <p>At this event, 4 randomly selected people will be challenged to sit for four hours. Every hour brings a challenge themed around anomalies in Nigeria's political system, from the people in power to how citizens interact with them. Each participant who completes the challenge gets a cash prize of N100,000.00. If they can't, another person takes over from where they stopped, and whatever time they take over, if they stay till the 4-hour mark they win the challenge and take all of the <b>N100,000.00</b> cash prize.</p>
+            <details class="mob-road">
+              <summary>View challenge Roadmap</summary>
+              <ol>
+                <li><b>Hour 1 · The final feast.</b> Food, music and gifts. This only happens once every four years.</li>
+                <li><b>Hour 2 · The godfather.</b> A leader is voted for. They call the shots for everyone now.</li>
+                <li><b>Hour 3 · We are nepo or nothing.</b> Two seats suffer so one can sit pretty. The leader decides who.</li>
+                <li><b>Hour 4 · The leaders of today.</b> It only gets easier when they work together.</li>
+              </ol>
+            </details>
+          </div>
+          <div class="mob-cta">
+            <a href="#rsvp" data-mode="seat" class="mob-btn">Sit 4 hours</a>
+            <a href="#rsvp" data-mode="guest" class="mob-btn mob-dark">Attend as guest</a>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- below: the RSVP, laid out as /rsvp -->
@@ -76,7 +116,7 @@ import RsvpCard from '../components/RsvpCard.astro';
       (function () {
         var root = document.documentElement, sec = document.getElementById('rsvp'), stack = sec.querySelector('.stack');
         // wide view camera (Blender coordinates, like scenes.ts persp)
-        function B() { return innerWidth <= 640 ? { position: [0.058, -3.4, 1.9], rotX: 70, zoom: 1.0, shift: 0.02 } : { position: [0.058, -3.4, 1.9], rotX: 70, zoom: 0.74, shift: 0.0 }; }
+        function B() { return innerWidth <= 640 ? { position: [0.058, -3.4, 1.9], rotX: Number(new URLSearchParams(location.search).get('mrx') || 140), zoom: 1.0, shift: 0 } : { position: [0.058, -3.4, 1.9], rotX: 70, zoom: 0.74, shift: 0.0 }; }
         var appH = innerHeight, appW = innerWidth;
         function typing() { var a = document.activeElement; return !!(a && a.matches && a.matches('input:not([type="radio"]), textarea')); }
         function setAppH() { if (innerWidth !== appW || !typing()) { appH = innerHeight; appW = innerWidth; } root.style.setProperty('--app-h', appH + 'px'); }
@@ -111,7 +151,17 @@ import RsvpCard from '../components/RsvpCard.astro';
         addEventListener('scroll', on, { passive: true });
         addEventListener('resize', function () { var atBottom = scrollY >= bottomY() - 2; requestAnimationFrame(function () { layout(); if (atBottom) scrollTo(0, bottomY()); on(); }); });
         document.fonts && document.fonts.ready.then(function () { var atBottom = scrollY >= bottomY() - 2; fitStack(); if (atBottom) scrollTo(0, bottomY()); on(); });
-        document.querySelectorAll('a[href="#rsvp"]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); scrollTo({ top: bottomY(), behavior: 'smooth' }); }); });
+        document.querySelectorAll('a[href="#rsvp"]').forEach(function (a) { a.addEventListener('click', function (e) {
+          e.preventDefault();
+          var m = a.getAttribute('data-mode'), r = m && document.querySelector('.form input[name="mode"][value="' + m + '"]');
+          if (r && !r.checked) r.click();
+          closeMenu();
+          scrollTo({ top: bottomY(), behavior: 'smooth' });
+        }); });
+        // phone MENU: a small panel under the button
+        var menu = document.querySelector('.mob-menu'), panel = document.getElementById('mob-panel');
+        function closeMenu() { if (!menu) return; menu.setAttribute('aria-expanded', 'false'); panel.hidden = true; }
+        if (menu) menu.addEventListener('click', function () { var o = menu.getAttribute('aria-expanded') !== 'true'; menu.setAttribute('aria-expanded', String(o)); panel.hidden = !o; });
         // the scene starts a moment after the page: frame again once its hooks are there
         var tries = 0; (function wait() { if (window.__seatReframe && window.__seatReveal) frame(); else if (tries++ < 200) setTimeout(wait, 100); })();
       })();
@@ -170,4 +220,46 @@ import RsvpCard from '../components/RsvpCard.astro';
     .exb .wide .ov-title { position: absolute; top: 29.26vh; left: 50%; transform: translateX(-50%); font-size: 8.22vw; color: #000; text-align: center; }
   }
 
+
+  /* ---------- phones: VACANT-SEAT 2746:50500 (440 × 956) — the info in the sky above the scene ---------- */
+  .exb .mob { display: none; }
+  @media (max-width: 640px) {
+    .exb .wide { height: auto; min-height: var(--app-h, 100dvh); text-transform: none; text-align: left; color: #0d0d0d; }
+    .exb .wide .ov-stack { display: none; }
+    .exb .mob { display: block; position: relative; min-height: var(--app-h, 100dvh); box-sizing: border-box; padding: 23.3vh 20px 6vh; }
+    .exb .mob p { margin: 0; }
+    .exb .mob-menu { position: absolute; top: 8.26vh; right: 20px; height: 41px; padding: 0 20px; background: transparent; border: 1px solid #000; border-radius: 0;
+      font: 700 16px/1 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: #000; cursor: pointer; }
+    .exb .mob-panel { position: absolute; top: calc(8.26vh + 47px); right: 20px; z-index: 3; display: flex; flex-direction: column; min-width: 180px; background: #fff; border: 1px solid #000; }
+    .exb .mob-panel[hidden] { display: none; }
+    .exb .mob-panel a { padding: 13px 16px; font: 500 15px/1 'Inter', var(--font-body); color: #000; text-decoration: none; }
+    .exb .mob-panel a + a { border-top: 1px solid #e2e2e2; }
+    .exb .mob-in { display: flex; flex-direction: column; gap: 35px; max-width: 400px; }
+    .exb .mob-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .exb .mob-title { white-space: nowrap; font: 800 26px/.831 'PP Nikkei Journal', var(--font-display), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; color: #212121; }
+    .exb .mob-venue { margin-top: 6px !important; font: 500 12px/1.2 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; }
+    .exb .mob-free { flex: none; background: #000; color: #fff; padding: 10px 15px; font: 700 15px/19px 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+    .exb .mob-when { display: grid; grid-template-columns: 127px 1fr; font: 500 16px/25px 'Inter', var(--font-body); }
+    .exb .mob-when b { font-weight: 700; }
+    .exb .mob-about { display: flex; flex-direction: column; gap: 5px; font: 400 16px/1.5 'Inter', var(--font-body); letter-spacing: -0.01em; margin-top: -20px; }
+    .exb .mob-about b { font-weight: 700; }
+    .exb .mob-road { margin-top: 1px; }
+    .exb .mob-road summary { list-style: none; cursor: pointer; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+    .exb .mob-road summary::-webkit-details-marker { display: none; }
+    .exb .mob-road ol { margin: 10px 0 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+    /* opening the roadmap: the list comes in (fast start, long settle; linear fade) */
+    .exb .mob-road[open] ol { animation: mob-in 520ms cubic-bezier(0, 0, 0, 1) both; }
+    @keyframes mob-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .exb .mob-cta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; }
+    .exb .mob-btn { height: 41px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; font: 500 16px/1 'Inter', var(--font-body);
+      letter-spacing: .06em; color: #000; text-decoration: none; white-space: nowrap; }
+    .exb .mob-dark { background: #000; color: #fff; }
+    .exb .mob-btn:active { opacity: .8; }
+    /* narrow phones: title stays on one line; the FREE ENTRY tag gets a little smaller */
+    @media (max-width: 400px) {
+      .exb .mob-title { font-size: 23px; }
+      .exb .mob-free { padding: 9px 11px; font-size: 13px; line-height: 17px; }
+      .exb .mob-venue { font-size: 11px; }
+    }
+  }
 </style>
