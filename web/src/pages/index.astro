@@ -72,7 +72,12 @@ export const prerender = false; // countdown target comes from the live INEC cal
   @media (min-width: 641px) { body .hn-tl.hn-tl, body .hn-tr.hn-tr { top: 12.08vh; } } /* doubled class to outrank HatchNav's scoped rule */
   /* Phones (VACANT-SEAT 1332:1577, 393 × 852): logo top left, headline centred in black above the chair */
   @media (max-width: 640px) {
-    .logo { top: 11.03vh; left: 13.87vw; transform: none; width: 77px; }        /* 54.5, 94; 77 × 38.7 */
+    .logo { top: 8.16vh; left: 20px; transform: none; width: 84px; }           /* same corners as /exb's phone hero (20 px in, 8.16vh down) */
+    /* MENU (and its drop-down) on the same line, 20 px from the right; doubled classes outrank HatchNav's scoped rules, /stats untouched */
+    body .hn-menu.hn-menu { top: calc(8.16vh + 2px); right: 20px; }
+    body .hn-tl.hn-tl, body .hn-tr.hn-tr { right: 20px; }
+    body .hn-tl.hn-tl { top: calc(8.16vh + 48px); }
+    body .hn-tr.hn-tr { top: calc(8.16vh + 48px + 96px); }
     .headline {
       left: 50%; right: auto; bottom: auto; top: 29.26vh; transform: translateX(-50%); /* cap top at 249 of 852 */
       font-size: 8.22vw; color: #000; text-align: center;                         /* 32.3 px at 393 */
