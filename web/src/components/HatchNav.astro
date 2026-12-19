@@ -83,6 +83,12 @@ import MenuSheet from './MenuSheet.astro';
         <button type="button" class:list={['hn-btn hn-hatch', { 'is-current': seat === s.id }]} data-filter={s.id} aria-pressed={seat === s.id ? 'true' : 'false'} style={s.id === 'presidential' ? 'width:123px' : undefined}>
           <span class="hn-label">{s.label}</span>
         </button>
+      ) : s.id !== 'presidential' ? (
+        <span class="hn-btn hn-hatch is-soon" aria-disabled="true" title="Coming soon">
+          <span class="hn-label">{s.label}<svg class="hn-strike" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="0" y1="6.6" x2="100" y2="3.4" stroke-width="1.9" /><line x1="2" y1="8.4" x2="98.5" y2="5.6" stroke-width="1.4" opacity=".85" />
+          </svg></span>
+        </span>
       ) : (
         <a class:list={['hn-btn hn-hatch', { 'is-current': seat === s.id }]} href={s.href} style={s.id === 'presidential' ? 'width:123px' : undefined} aria-current={seat === s.id ? 'page' : undefined}>
           <span class="hn-label">{s.label}</span>
@@ -108,6 +114,11 @@ import MenuSheet from './MenuSheet.astro';
   .hn-tr { right: 10.65vw; top: 15.97vh; }                /* right edge 1351 */
   .hn-br { right: 10.65vw; top: 75.1vh; flex-direction: column; width: 417px; } /* 934, 649 */
   .hn-row { display: flex; gap: 8px; }
+  /* seats not ready yet: greyed label, two hand-drawn strokes across it, no hover hatching, not clickable */
+  .hn-btn.is-soon { cursor: default; }
+  .hn-btn.is-soon .hn-label { position: relative; color: #9a9a9a; }
+  .hn-strike { position: absolute; left: 1px; right: 1px; top: 22%; width: calc(100% - 2px); height: 56%; overflow: visible; pointer-events: none; }
+  .hn-strike line { stroke: #0d0d0d; stroke-linecap: butt; vector-effect: non-scaling-stroke; }
   .hn-br-filter { width: auto; }
   button.hn-btn { font-family: inherit; cursor: pointer; margin: 0; }
 
@@ -319,7 +330,7 @@ import MenuSheet from './MenuSheet.astro';
   injectHandFrameCSS();
   handFrames('.hn .hn-hatch:not(.hn-menu)');
   const hatches = new Map<HTMLElement, ReturnType<typeof hatch>>();
-  document.querySelectorAll<HTMLElement>('.hn .hn-hatch').forEach((btn, i) => {
+  document.querySelectorAll<HTMLElement>('.hn .hn-hatch:not(.is-soon)').forEach((btn, i) => {
     const h = hatch(btn, 1234 + i * 97);
     hatches.set(btn, h);
     if (btn.classList.contains('is-current')) h.full();
