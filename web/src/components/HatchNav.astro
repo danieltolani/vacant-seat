@@ -48,9 +48,10 @@ import MenuSheet from './MenuSheet.astro';
     <a class:list={['hn-btn hn-hatch hn-strong', { 'is-current': current === 'home' }]} href="/" style="width:123px" aria-current={current === 'home' ? 'page' : undefined}>
       <span class="hn-label">HOME</span>
     </a>
-    <a class="hn-btn hn-dark hn-strong" href="/voter-education">
-      <span>VOTER EDUCATION</span><img src="/img/arrow-up-right.svg" alt="" width="16" height="16" />
-    </a>
+    <!-- not live yet (the page isn't published): struck through and inert, like the seats and the phone menu -->
+    <span class="hn-btn hn-dark hn-strong is-soon" aria-disabled="true" title="Coming soon">
+      <span class="hn-label">VOTER EDUCATION<svg class="hn-strike" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="4.6" x2="100" y2="1.4" stroke-width="1.8" /><line x1="2" y1="9.8" x2="98.5" y2="6.8" stroke-width="1.4" opacity=".85" /></svg></span><img src="/img/arrow-up-right.svg" alt="" width="16" height="16" />
+    </span>
   </div>
   <!-- phones: the top row folds into MENU, so the RSVP button stays out on its own above SEATS -->
   {rsvp && (
@@ -66,9 +67,10 @@ import MenuSheet from './MenuSheet.astro';
           <span class="hn-label">{rsvpLabel.split('■').map((part, i) => <>{i > 0 && <svg class="hn-dot" viewBox="0 0 6 6" aria-hidden="true"><line x1="0.6" y1="5.4" x2="2.4" y2="0.4" stroke-width="1.1" /><line x1="2.2" y1="5.8" x2="4.1" y2="0.6" stroke-width="1" /><line x1="3.9" y1="5.3" x2="5.6" y2="0.9" stroke-width="1.15" /><line x1="0.3" y1="3.4" x2="5.5" y2="2.6" stroke-width=".7" opacity=".8" /></svg>}{part}</>)}</span>
         </a>
       )}
-      <a class:list={['hn-btn hn-hatch hn-strong', { 'is-current': current === 'about' }]} href="/about" aria-current={current === 'about' ? 'page' : undefined} aria-describedby="hn-note">
-        <span class="hn-label">WHAT IS THIS?</span>
-      </a>
+      <!-- /about isn't published yet: struck through and inert; hovering still writes in the note below -->
+      <span class="hn-btn hn-hatch hn-strong is-soon" aria-disabled="true" title="Coming soon" aria-describedby="hn-note">
+        <span class="hn-label">WHAT IS THIS?<svg class="hn-strike" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="4.6" x2="100" y2="1.4" stroke-width="1.8" /><line x1="2" y1="9.8" x2="98.5" y2="6.8" stroke-width="1.4" opacity=".85" /></svg></span>
+      </span>
     </div>
     <!-- written in by hand on hover of WHAT IS THIS? (script below) -->
     <p class="hn-note" id="hn-note" data-write>{NOTE}</p>
@@ -135,6 +137,10 @@ import MenuSheet from './MenuSheet.astro';
   .hn-hatch { background: #fff; border: 1px solid #0d0d0d; color: #0d0d0d; }
   .hn-dark { background: #00221b; color: #fff; gap: 10px; padding: 0 16px; }
   .hn-dark:hover { background: #003a2e; }
+  .hn-dark.is-soon:hover { background: #00221b; }
+  .hn-dark.is-soon .hn-label { color: rgba(255, 255, 255, .5); background: none; }
+  .hn-dark.is-soon .hn-strike line { stroke: #fff; }
+  .hn-dark.is-soon img { opacity: .4; }
   .hn-rsvp-phone { display: none; }
   .hn-trow { display: flex; gap: 8px; }
   .hn-bar {
