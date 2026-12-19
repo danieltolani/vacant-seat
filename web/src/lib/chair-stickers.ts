@@ -158,17 +158,20 @@ export function wrapStickers(chair: THREE.Object3D, cfg: StickerCfg) {
   };
   // repaint once the marker font has loaded
   document.fonts?.load(`40px ${font.split(',')[0]}`).then(() => stickers.forEach((s, i) => { paint(s.ctx, i, s.name, font); s.tex.needsUpdate = true; })).catch(() => {});
-  // show(false) fades the stickers off the chair (linear), show(true) brings them back — e.g. "Come to watch" has no seat
-  let fadeRaf = 0;
-  const show = (on: boolean, ms = 250) => {
-    cancelAnimationFrame(fadeRaf);
-    const from = (stickers[0] as any)?.mat?.opacity ?? 1, to = on ? 1 : 0, t0 = performance.now();
-    const step = (t: number) => {
-      const k = Math.min(1, (t - t0) / ms), o = from + (to - from) * k;
-      stickers.forEach((s: any) => { s.mat.opacity = o; s.mat.visible = o > 0.001; });
-      if (k < 1) fadeRaf = requestAnimationFrame(step);
-    };
-    fadeRaf = requestAnimationFrame(step);
+  // show(false) takes the stickers off the chair one by one, show(true) puts them back one by one: each is a hard cut
+  // (on or off, no fade), stepped every `gap` ms — e.g. "Come to watch" has no seat. Off runs last-to-first and speeds up; on runs first-to-last, evenly.
+  let timers: number[] = [];
+  const show = (on: boolean, gap = 70) => {
+    timers.forEach(clearTimeout); timers = [];
+    const order = stickers.map((_, i) => i);
+    if (!on) order.reverse();
+    const todo = order.filter((i) => stickers[i].mat.visible !== on), n = todo.length;
+    todo.forEach((i, k) => {
+      const m = stickers[i].mat;
+      // on: an even step; off: a build-up — the gaps shrink, so it speeds up towards the end, all in ~320 ms (exits are shorter)
+      const at = on ? gap * k : 320 * (1 - Math.pow(1 - k / Math.max(1, n), 2));
+      timers.push(window.setTimeout(() => { m.visible = on; m.opacity = 1; }, at));
+    });
   };
   return { set, show, count: stickers.length };
 }
