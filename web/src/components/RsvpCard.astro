@@ -458,20 +458,20 @@ const seats = [
 
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-  /* Be a guest / Participate switch (guest prop, /exb): a grey track with a white pill on the picked side */
-  .mode { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
-  .mode-track { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px; background: #EEEEEC; }
-  /* the white pill is one shape that slides (already on screen → in-out ease) */
-  .mode-track::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: #fff;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, .08); transition: transform 420ms cubic-bezier(.89,0,.11,1); transform: translateX(100%); }
+  /* Come see / Come sit switch (guest prop, /exb), in the site's button style: square, 1 px ink edge,
+     the picked side solid ink (primary), the other plain paper; the ink block slides between them (in-out) */
+  .mode { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-bottom: 6px; }
+  .mode-track { position: relative; display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #0d0d0d; border-radius: 2px; background: #fff; }
+  .mode-track::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 50%; background: var(--deep);
+    transition: transform 420ms cubic-bezier(.89,0,.11,1); transform: translateX(100%); }
   .mode-track:has(input[value="guest"]:checked)::before { transform: translateX(0); }
   .mode-opt { position: relative; display: flex; justify-content: center; cursor: pointer; }
   .mode-opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-  .mode-opt span { display: block; width: 100%; text-align: center; padding: 10px 8px; border-radius: 999px; font: 500 13px/1 var(--ui); color: #4a4a4a; transition: color 200ms linear; }
-  .mode-opt span { position: relative; z-index: 1; }
-  .mode-opt input:checked + span { color: var(--ink); font-weight: 700; }
-  .mode-opt input:focus-visible + span { outline: 2px solid var(--cyan); outline-offset: 1px; }
-  .mode-note { margin: 0; font: 500 12px/1.35 var(--ui); color: #555; text-align: center; }
+  .mode-opt span { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 100%; height: 42px;
+    font: 700 13px/1 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: #0d0d0d; transition: color 200ms linear; }
+  .mode-opt input:checked + span { color: #fff; }
+  .mode-opt input:focus-visible + span { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .mode-note { margin: 0; font: 500 14px/1.4 var(--ui); color: #3a3a3a; text-align: left; }
   .form[data-mode="seat"] .mode-note[data-for="guest"], .form[data-mode="guest"] .mode-note[data-for="seat"] { display: none; }
   .form[data-mode="guest"] .seat-only, .card.guest-mode .seat-only-card { display: none; }
   .card.guest-mode .submit { margin-top: 6px; }

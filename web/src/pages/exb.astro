@@ -175,17 +175,20 @@ import RsvpCard from '../components/RsvpCard.astro';
           if (f) f.dataset.mode = 'seat'; if (c) c.classList.remove('guest-mode');
           var k = Math.min(1, (appH - top - bottom) / stack.offsetHeight);
           if (f && m) f.dataset.mode = m; if (c && g) c.classList.add('guest-mode');
+          k = 1;   // /exb: never shrink the card (the type got too small); the page scrolls instead
           if (k < 1) stack.style.transform = 'scale(' + k + ')';
           var wide = k < 1 && matchMedia('(max-width: 600px)').matches;
           stack.style.width = wide ? (100 / k) + '%' : '';
           stack.style.marginLeft = wide ? (-(100 / k - 100) / 2) + '%' : '';
         }
         function bottomY() { return Math.max(0, document.documentElement.scrollHeight - innerHeight); }
+        // the RSVP screen: the card section's top at the top of the screen (the card can run on below; you scroll to finish it)
+        function rsvpY() { return Math.min(sec.offsetTop, bottomY()); }
         var raf = 0;
         function frame() {
           raf = 0;
-          var max = bottomY(); window.__seatAnchorRef = max;
-          var H = Math.min(sec.offsetHeight || innerHeight, max || 1), p = Math.min(1, Math.max(0, (max - scrollY) / H)), t = p * p * (3 - 2 * p);
+          var r = rsvpY(); window.__seatAnchorRef = r;
+          var H = Math.min(appH, r || 1), p = Math.min(1, Math.max(0, (r - scrollY) / H)), t = p * p * (3 - 2 * p);
           root.style.setProperty('--p', p.toFixed(4));
           var b = B(); window.__seatBlend = { t: t, position: b.position, rotX: b.rotX, zoom: b.zoom, shift: b.shift };
           if (window.__seatReveal) window.__seatReveal(Math.min(1, Math.max(0, (p - 0.15) / 0.75)));
@@ -193,16 +196,16 @@ import RsvpCard from '../components/RsvpCard.astro';
         }
         function on() { if (!raf) raf = requestAnimationFrame(frame); }
         function layout() { setAppH(); fitStack(); }
-        layout(); scrollTo(0, bottomY()); frame();
+        layout(); scrollTo(0, rsvpY()); frame();
         addEventListener('scroll', on, { passive: true });
-        addEventListener('resize', function () { var atBottom = scrollY >= bottomY() - 2; requestAnimationFrame(function () { layout(); if (atBottom) scrollTo(0, bottomY()); on(); }); });
-        document.fonts && document.fonts.ready.then(function () { var atBottom = scrollY >= bottomY() - 2; fitStack(); if (atBottom) scrollTo(0, bottomY()); on(); });
+        addEventListener('resize', function () { var atR = Math.abs(scrollY - rsvpY()) < 3; requestAnimationFrame(function () { layout(); if (atR) scrollTo(0, rsvpY()); on(); }); });
+        document.fonts && document.fonts.ready.then(function () { var atR = Math.abs(scrollY - rsvpY()) < 3; fitStack(); if (atR) scrollTo(0, rsvpY()); on(); });
         document.querySelectorAll('a[href="#rsvp"]').forEach(function (a) { a.addEventListener('click', function (e) {
           e.preventDefault();
           var m = a.getAttribute('data-mode'), r = m && document.querySelector('.form input[name="mode"][value="' + m + '"]');
           if (r && !r.checked) r.click();
           closeMenu();
-          scrollTo({ top: bottomY(), behavior: 'smooth' });
+          scrollTo({ top: rsvpY(), behavior: 'smooth' });
         }); });
         // phone MENU: a small panel under the button
         var menu = document.querySelector('.mob-menu'), panel = document.getElementById('mob-panel');
@@ -258,7 +261,7 @@ import RsvpCard from '../components/RsvpCard.astro';
 
   /* the RSVP: /rsvp's body layout, on this section */
   .exb .rsvp-sec {
-    position: relative; z-index: 1; height: var(--app-h, 100dvh); box-sizing: border-box; overflow: hidden;
+    position: relative; z-index: 1; min-height: var(--app-h, 100dvh); box-sizing: border-box; overflow: hidden;   /* grows with the card: full-size type, scroll to finish */
     --seat: 50px; display: flex; flex-direction: column; padding: calc(var(--seat) + 116px) 0 40px;
   }
   .exb .stack { position: relative; z-index: 1; flex: none; width: 100%; transform-origin: 50% -116px; }
