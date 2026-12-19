@@ -116,7 +116,7 @@ import RsvpCard from '../components/RsvpCard.astro';
       (function () {
         var root = document.documentElement, sec = document.getElementById('rsvp'), stack = sec.querySelector('.stack');
         // wide view camera (Blender coordinates, like scenes.ts persp)
-        function B() { return innerWidth <= 640 ? { position: [0.058, -3.4, 1.9], rotX: Number(new URLSearchParams(location.search).get('mrx') || 140), zoom: 1.0, shift: 0 } : { position: [0.058, -3.4, 1.9], rotX: 70, zoom: 0.74, shift: 0.0 }; }
+        function B() { return innerWidth <= 640 ? { position: [0.058, -3.4, 1.9], rotX: Number(new URLSearchParams(location.search).get('mrx') || 124), zoom: 1.0, shift: 0 } : { position: [0.058, -3.4, 1.9], rotX: 70, zoom: 0.74, shift: 0.0 }; }
         var appH = innerHeight, appW = innerWidth;
         function typing() { var a = document.activeElement; return !!(a && a.matches && a.matches('input:not([type="radio"]), textarea')); }
         function setAppH() { if (innerWidth !== appW || !typing()) { appH = innerHeight; appW = innerWidth; } root.style.setProperty('--app-h', appH + 'px'); }
@@ -224,9 +224,9 @@ import RsvpCard from '../components/RsvpCard.astro';
   /* ---------- phones: VACANT-SEAT 2746:50500 (440 × 956) — the info in the sky above the scene ---------- */
   .exb .mob { display: none; }
   @media (max-width: 640px) {
-    .exb .wide { height: auto; min-height: var(--app-h, 100dvh); text-transform: none; text-align: left; color: #0d0d0d; }
+    .exb .wide { height: auto; min-height: 0; text-transform: none; text-align: left; color: #0d0d0d; }
     .exb .wide .ov-stack { display: none; }
-    .exb .mob { display: block; position: relative; min-height: var(--app-h, 100dvh); box-sizing: border-box; padding: 23.3vh 20px 6vh; }
+    .exb .mob { display: block; position: relative; box-sizing: border-box; padding: 23.3vh 20px 14vh; }   /* no full-screen height: the rock and chairs peek in under the buttons, so the scroll down is short */
     .exb .mob p { margin: 0; }
     .exb .mob-menu { position: absolute; top: 8.26vh; right: 20px; height: 41px; padding: 0 20px; background: transparent; border: 1px solid #000; border-radius: 0;
       font: 700 16px/1 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: #000; cursor: pointer; }
