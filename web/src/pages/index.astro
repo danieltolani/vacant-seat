@@ -4,6 +4,7 @@ import SeatScene from '../components/SeatScene.astro';
 import HatchNav from '../components/HatchNav.astro';
 export const prerender = false; // countdown target comes from the live INEC calendar
 import PageCurtain from '../components/PageCurtain.astro';
+import VisitTracker from '../components/VisitTracker.astro';
 ---
 <!doctype html>
 <html lang="en">
@@ -45,6 +46,7 @@ import PageCurtain from '../components/PageCurtain.astro';
     <h1 class="headline">where the people<br /> stand for the right<br />one to sit.</h1>
     <!-- Art-only view for video capture: add ?art to the address to hide the logo, headline and all buttons -->
     <script is:inline>{ const q = new URLSearchParams(location.search); if (q.has('art')) document.documentElement.classList.add('art-only'); if (q.has('cut') || q.has('clear')) document.documentElement.classList.add('art-cut'); /* ?clear: whole scene, transparent sky */ }</script>
+    <VisitTracker />
   </body>
 </html>
 <style is:global>

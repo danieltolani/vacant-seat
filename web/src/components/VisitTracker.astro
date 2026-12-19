@@ -1,0 +1,11 @@
+---
+// Counts one page view for /admin → Analytics (first-party, no IP stored; see lib/visits.ts and /privacy).
+---
+<script is:inline>
+  (function () {
+    try {
+      var body = JSON.stringify({ path: location.pathname, search: location.search, ref: document.referrer });
+      fetch('/api/rsvp/visit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: body, keepalive: true, credentials: 'same-origin' }).catch(function () {});
+    } catch (e) {}
+  })();
+</script>
