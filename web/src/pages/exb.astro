@@ -303,7 +303,7 @@ import RsvpCard from '../components/RsvpCard.astro';
           f.group.visible = false;
           return { b, f, mode: 'off' as 'off' | 'fly' | 'rest' | 'roam', from: new THREE.Vector3(), to: (() => new THREE.Vector3()) as () => THREE.Vector3,
                    t0: 0, dur: 1, ease: (u: number) => u, arc: 0, then: null as null | (() => void), prev: new THREE.Vector3(), seed: Math.random() * 9,
-                   perch: null as null | { e: HTMLElement; fx: number; lively: boolean }, off: 0, wing: 1.2, yaw: -0.5, lift: 0,
+                   perch: null as null | { e: HTMLElement; fx: number; lively: boolean }, off: 0, wing: 1.2, yaw: -Math.PI / 2, lift: 0, face: 1 as 1 | -1,
                    act: null as null | { kind: string; t0: number; dur: number; from: number; to: number; yaw: number } };
         };
         const blue = make('blue'), pacer = make('orange'), watcher = make('orange'), all = [blue, pacer, watcher];
@@ -314,12 +314,13 @@ import RsvpCard from '../components/RsvpCard.astro';
         let now = 0;
         const fly = (b: Bird, to: () => THREE.Vector3, dur: number, ease: (u: number) => number, arc: number, then: null | (() => void)) => {
           if (b.mode === 'off') { b.f.group.visible = true; }
+          b.face = to().x >= b.f.group.position.x ? 1 : -1;
           b.from = b.f.group.position.clone(); Object.assign(b, { mode: 'fly', to, t0: now, dur, ease, arc, then, perch: null, act: null, off: 0, lift: 0 });
         };
         // landed on element e at fx: it lives there — stands, sits, pumps its wings, turns, and on the buttons walks
         // along the edge and hops. `lively` only once the reading's done (calm while people read).
         const rest = (b: Bird, e: HTMLElement, fx: number, dx = 0, dy = 0, lively = false) => () => Object.assign(b, {
-          mode: 'rest', to: on(e, fx, dx, dy), perch: { e, fx, lively }, off: 0, act: null });
+          mode: 'rest', to: on(e, fx, dx, dy), perch: { e, fx, lively }, off: 0, act: { kind: 'stand', t0: now, dur: 1.6, from: 0, to: 0, yaw: -b.face * Math.PI / 2 } });
         const offscreen = (side: -1 | 1, py: number) => at(side < 0 ? -90 : W + 90, py, 160);
         const enter = (b: Bird, side: -1 | 1, to: () => THREE.Vector3, then: () => void, dur = 1.6) => {
           const h = host.getBoundingClientRect(), p = to().clone().project(cam);
@@ -413,7 +414,12 @@ import RsvpCard from '../components/RsvpCard.astro';
                 const dir = Math.random() < 0.5 ? -1 : 1, step = (kind === 'hop' ? 26 : 14) + Math.random() * 16;
                 const go = Math.max(-room(-1), Math.min(room(1), b.off + dir * step));
                 const dur = kind === 'walk' ? 1.4 : kind === 'hop' ? 0.7 : kind === 'turn' ? 0.6 : kind === 'pump' ? 3.2 : 1.8 + Math.random() * 2.2;
-                const yaw = kind === 'walk' || kind === 'hop' ? (go > b.off ? -Math.PI / 2 : Math.PI / 2) * 0.8 : kind === 'turn' ? -1.1 + Math.random() * 2.2 : b.yaw;
+                // only the two poses a real perched butterfly reads as: wings shut → side-on (facing left or right, the
+                // whole wing shape showing); wings open flat → seen from behind, head up the page. Turning flips sides.
+                if (kind === 'turn') b.face = -b.face as 1 | -1;
+                if ((kind === 'walk' || kind === 'hop') && go !== b.off) b.face = go > b.off ? 1 : -1;
+                const jit = (Math.random() - 0.5) * 0.25;
+                const yaw = kind === 'bask' ? jit * 1.6 : -b.face * Math.PI / 2 + jit;
                 b.act = { kind, t0: now, dur, from: b.off, to: kind === 'walk' || kind === 'hop' ? go : b.off, yaw };
               }
               const A = b.act!, u = Math.min(1, (now - A.t0) / A.dur), dt = 1 / 60;
@@ -424,10 +430,10 @@ import RsvpCard from '../components/RsvpCard.astro';
               else if (A.kind === 'turn') wingT = 1.3;
               else if (A.kind === 'walk') { wingT = 1.35; liftT = 3 + 1.6 * Math.abs(Math.sin(u * Math.PI * 7)); b.off = A.from + (A.to - A.from) * easeMove(u); }
               else if (A.kind === 'hop') { liftT = 22 * Math.sin(u * Math.PI); b.lift = liftT; b.off = A.from + (A.to - A.from) * easeMove(u); }
-              b.yaw += (A.yaw - b.yaw) * Math.min(1, dt * 7);
+              b.yaw += (A.yaw - b.yaw) * Math.min(1, dt * 10);
               if (A.kind !== 'hop') b.lift += (liftT - b.lift) * Math.min(1, dt * 6);
               g.position.copy(b.to()).add(new THREE.Vector3(b.off, b.lift, 0));
-              g.rotation.set(A.kind === 'bask' ? 0 : 0.08, b.yaw, 0, 'YXZ');
+              g.rotation.set(0, b.yaw, 0, 'YXZ');
               if (A.kind === 'hop') { b.wing = b.f.right.rotation.z; }                                 // flapping (from update)
               else { b.wing += (wingT - b.wing) * Math.min(1, dt * (A.kind === 'pump' ? 12 : 5)); b.f.right.rotation.z = b.wing; b.f.left.rotation.z = -b.wing; }
             } else {
