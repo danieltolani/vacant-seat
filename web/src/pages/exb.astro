@@ -189,7 +189,7 @@ import PageCurtain from '../components/PageCurtain.astro';
       (function () {
         var root = document.documentElement, sec = document.getElementById('rsvp'), stack = sec.querySelector('.stack');
         // wide view camera (Blender coordinates, like scenes.ts persp)
-        function B() { return innerWidth <= 640 ? { position: [0.058, -3.4, 1.9], rotX: Number(new URLSearchParams(location.search).get('mrx') || 124), zoom: 1.0, shift: 0 } : { position: [0.058, -3.4, 1.9], rotX: 70, zoom: 0.74, shift: 0.0, shiftX: 0.22 }; }
+        function B() { return innerWidth <= 640 ? { position: [0.058, -3.4, 1.9], rotX: Number(new URLSearchParams(location.search).get('mrx') || 124), zoom: 1.0, shift: 0 } : { position: [0.058, -3.4, 1.9], rotX: Number(new URLSearchParams(location.search).get('drx') || 112), zoom: Number(new URLSearchParams(location.search).get('dz') || 0.9), shift: 0 }; }
         var appH = innerHeight, appW = innerWidth;
         function typing() { var a = document.activeElement; return !!(a && a.matches && a.matches('input:not([type="radio"]), textarea')); }
         function setAppH() { if (innerWidth !== appW || !typing()) { appH = innerHeight; appW = innerWidth; } root.style.setProperty('--app-h', appH + 'px'); }
@@ -728,17 +728,15 @@ import PageCurtain from '../components/PageCurtain.astro';
     .exb .wide .ov-stack { display: none; }
     .exb .mob { display: block; position: relative; box-sizing: border-box; padding: 23.3vh 20px 14vh; }   /* no full-screen height: the rock and chairs peek in under the buttons, so the scroll down is short */
   }
-  /* desktop: the same info as phones, on a paper panel down the left; the scene sits to the right of it */
+  /* desktop: the phone layout, centred — one column in the sky over the full-width scene (no side panel) */
   @media (min-width: 641px) {
-    .exb .wide { text-transform: none; text-align: left; color: #0d0d0d; }
+    .exb .wide { height: auto; min-height: 0; text-transform: none; text-align: left; color: #0d0d0d; }
     .exb .wide .ov-stack { display: none; }
-    .exb .mob { display: block; position: absolute; z-index: 1; top: 0; left: 0; bottom: 0; width: min(560px, 44vw); box-sizing: border-box;
-      padding: calc(12.08vh + 110px) 56px 48px; overflow-y: auto; background: #f2f2f0; border-right: 1px solid #0d0d0d; }
-    .exb .wide .ov-home { z-index: 2; top: 12.08vh; left: 56px; transform: none; width: 96px; }
-    .exb .mob-menu { top: 12.08vh; right: 56px; }
-    .exb .mob-panel { top: calc(12.08vh + 48px); right: 56px; }
-    .exb .mob-in { max-width: 448px; gap: 28px; }
-    .exb .mob-title { font-size: 30px; }
+    .exb .mob { --col: 440px; display: block; position: relative; box-sizing: border-box; padding: calc(8.26vh + 104px) 20px 14vh; }
+    .exb .mob-in { max-width: var(--col); margin: 0 auto; }
+    .exb .wide .ov-home { top: 8.26vh; left: calc(50% - var(--col, 440px) / 2); transform: none; width: 84px; }
+    .exb .mob-menu { top: 8.26vh; right: calc(50% - var(--col) / 2); }
+    .exb .mob-panel { right: calc(50% - var(--col) / 2); }
   }
 
   /* "Before you sign up" sheet: header with close, tabs, one list per tab, Back / Next */
