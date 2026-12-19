@@ -40,7 +40,7 @@ import PageCurtain from '../components/PageCurtain.astro';
     <link rel="canonical" href="https://onevacantseat.com/exb" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Nanum+Pen+Script&family=Permanent+Marker&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Kalam:wght@700&family=Nanum+Pen+Script&family=Permanent+Marker&display=swap" rel="stylesheet" />
     <script is:inline>if ('scrollRestoration' in history) history.scrollRestoration = 'manual';</script>
   </head>
   <body class="exb">
@@ -57,7 +57,7 @@ import PageCurtain from '../components/PageCurtain.astro';
       blades: { desktop: 420_000, touch: 220_000 },
       chair: { scale: 1.25, x: 0, z: -0.145, turn: -10, style: 'newsprint', landing: true, stack: 3, stackArtOnly: true,
         reveal: { count: 4, radius: 0.65, drop: 2.4, others: { paper: '#6E7370', light: '#3A403D', mid: '#232826', dark: '#121614', ink: '#000000', bounce: '#0B2A1E', exposure: 0.62 } } } as any,
-      stickers: { size: 0.085, spots: [
+      stickers: { size: 0.085, font: '"Kalam", "Permanent Marker", cursive', spots: [
         { u: 0.20, v: 0.48, from: 'front', turn: -6 }, { u: 0.32, v: 0.485, from: 'front', turn: 5 }, { u: 0.44, v: 0.48, from: 'front', turn: -3 },
         { u: 0.56, v: 0.485, from: 'front', turn: 8 }, { u: 0.68, v: 0.48, from: 'front', turn: -7 }, { u: 0.80, v: 0.485, from: 'front', turn: 4 },
         { u: 0.08, v: 0.42, from: 'front', turn: -9 }, { u: 0.93, v: 0.41, from: 'front', turn: 6 },
@@ -623,6 +623,18 @@ import PageCurtain from '../components/PageCurtain.astro';
   body.exb .form.has-mode .field.hf.bad .hf-frame line { stroke: #c62828; }
   /* the orange scribble over RSVP: sit it on the word's caps (the shared card places it from the card top, which lands above the word here) */
   body.exb .card .scribble { top: 86px; left: calc(50% - 2px); width: 72px; height: 30px; }
+  /* web only: a wider, shorter card — the fields sit in pairs so the chair stays in view above it (phones keep the single column) */
+  @media (min-width: 641px) {
+    body.exb .rsvp-sec { padding-top: calc(var(--seat) + 22vh); }
+    body.exb .card { width: 760px; max-width: calc(100vw - 48px); }
+    body.exb .card .form.has-mode { width: calc(100% - 64px); }
+    body.exb .form.has-mode { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; row-gap: 13px; align-items: start; }
+    body.exb .form.has-mode > .mode, body.exb .form.has-mode > .submit, body.exb .form.has-mode > .msg { grid-column: 1 / -1; }
+    body.exb .form.has-mode > .field, body.exb .form.has-mode > .consent { margin: 0 !important; }
+    body.exb .form.has-mode > .consent { align-self: center; }
+    body.exb .form.has-mode > .submit { margin-top: 12px !important; }
+    body.exb .form.has-mode[data-mode="guest"] > .field { grid-column: 1 / -1; }
+  }
   body.exb .seat-scene.fullscreen { bottom: auto; height: var(--app-h, 100dvh); }
 
   /* the RSVP: /rsvp's body layout, on this section */

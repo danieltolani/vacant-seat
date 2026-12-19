@@ -94,7 +94,7 @@ function paint(ctx: CanvasRenderingContext2D, i: number, name: string, font: str
     ctx.fillStyle = '#fbfaf6';
     for (let k = 0; k < n; k++) { const t = (k / n) * Math.PI * 2; ctx.beginPath(); ctx.arc(c + Math.cos(t) * rr, c + Math.sin(t) * rr, R * 0.065, 0, Math.PI * 2); ctx.fill(); }
     ctx.save(); ctx.translate(c, c); ctx.rotate(-0.07);
-    ctx.font = `${Math.round(R * 0.72)}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `700 ${Math.round(R * 0.72)}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff'; ctx.fillText(String(i + 1).padStart(2, '0'), 0, R * 0.04, R * 1.2); ctx.restore();
   } else if (neat) {
     // a taken spot: die-cut vinyl, a white cut edge, the colour inside it, flat and clean
@@ -170,7 +170,7 @@ function paint(ctx: CanvasRenderingContext2D, i: number, name: string, font: str
     // seat codes (A1 … D10, /exb) are short, so they print bigger than names
     const fs = /^[A-D]\d{1,2}$/.test(name.trim()) ? 124 : Math.max(40, Math.min(84, 330 / longest));
     ctx.translate(c, c); ctx.rotate(-0.07);
-    ctx.font = `${fs}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.font = `700 ${fs}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     ctx.fillStyle = ctx.strokeStyle = '#0d100d'; ctx.lineWidth = fs * 0.07;
     words.forEach((w, k) => {
       const y = (k - (words.length - 1) / 2) * fs * 0.9;
@@ -259,7 +259,7 @@ export function wrapStickers(chair: THREE.Object3D, cfg: StickerCfg) {
     });
   };
   // repaint once the marker font has loaded
-  document.fonts?.load(`40px ${font.split(',')[0]}`).then(() => stickers.forEach((s, i) => { paint(s.ctx, i, s.name, font, cfg.color, cfg.neat); s.tex.needsUpdate = true; })).catch(() => {});
+  document.fonts?.load(`700 40px ${font.split(',')[0]}`).then(() => stickers.forEach((s, i) => { paint(s.ctx, i, s.name, font, cfg.color, cfg.neat); s.tex.needsUpdate = true; })).catch(() => {});
   // show(false) takes the stickers off the chair one by one, show(true) puts them back one by one: each is a hard cut
   // (on or off, no fade), stepped every `gap` ms — e.g. "Come to watch" has no seat. Off runs last-to-first and speeds up; on runs first-to-last, evenly.
   let timers: number[] = [];
