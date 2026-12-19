@@ -162,7 +162,7 @@ import RsvpCard from '../components/RsvpCard.astro';
       (function () {
         var root = document.documentElement, sec = document.getElementById('rsvp'), stack = sec.querySelector('.stack');
         // wide view camera (Blender coordinates, like scenes.ts persp)
-        function B() { return innerWidth <= 640 ? { position: [0.058, -3.4, 1.9], rotX: Number(new URLSearchParams(location.search).get('mrx') || 124), zoom: 1.0, shift: 0 } : { position: [0.058, -3.4, 1.9], rotX: 70, zoom: 0.74, shift: 0.0 }; }
+        function B() { return innerWidth <= 640 ? { position: [0.058, -3.4, 1.9], rotX: Number(new URLSearchParams(location.search).get('mrx') || 124), zoom: 1.0, shift: 0 } : { position: [0.058, -3.4, 1.9], rotX: 70, zoom: 0.74, shift: 0.0, shiftX: 0.22 }; }
         var appH = innerHeight, appW = innerWidth;
         function typing() { var a = document.activeElement; return !!(a && a.matches && a.matches('input:not([type="radio"]), textarea')); }
         function setAppH() { if (innerWidth !== appW || !typing()) { appH = innerHeight; appW = innerWidth; } root.style.setProperty('--app-h', appH + 'px'); }
@@ -190,7 +190,7 @@ import RsvpCard from '../components/RsvpCard.astro';
           var r = rsvpY(); window.__seatAnchorRef = r;
           var H = Math.min(appH, r || 1), p = Math.min(1, Math.max(0, (r - scrollY) / H)), t = p * p * (3 - 2 * p);
           root.style.setProperty('--p', p.toFixed(4));
-          var b = B(); window.__seatBlend = { t: t, position: b.position, rotX: b.rotX, zoom: b.zoom, shift: b.shift };
+          var b = B(); window.__seatBlend = { t: t, position: b.position, rotX: b.rotX, zoom: b.zoom, shift: b.shift, shiftX: b.shiftX || 0 };
           if (window.__seatReveal) window.__seatReveal(Math.min(1, Math.max(0, (p - 0.15) / 0.75)));
           if (window.__seatReframe) window.__seatReframe();
         }
@@ -304,41 +304,53 @@ import RsvpCard from '../components/RsvpCard.astro';
 
   /* ---------- phones: VACANT-SEAT 2746:50500 (440 × 956) — the info in the sky above the scene ---------- */
   .exb .mob { display: none; }
+  .exb .mob p { margin: 0; }
+  .exb .mob-menu { position: absolute; top: 8.26vh; right: 20px; z-index: 3; height: 41px; padding: 0 20px; background: transparent; border: 1px solid #000; border-radius: 0;
+    font: 700 16px/1 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: #000; cursor: pointer; }
+  .exb .mob-panel { position: absolute; top: calc(8.26vh + 47px); right: 20px; z-index: 3; display: flex; flex-direction: column; min-width: 180px; background: #fff; border: 1px solid #000; }
+  .exb .mob-panel[hidden] { display: none; }
+  .exb .mob-panel a { padding: 13px 16px; font: 500 15px/1 'Inter', var(--font-body); color: #000; text-decoration: none; }
+  .exb .mob-panel a + a { border-top: 1px solid #e2e2e2; }
+  .exb .mob-in { display: flex; flex-direction: column; gap: 35px; max-width: 400px; }
+  .exb .mob-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .exb .mob-title { white-space: nowrap; font: 800 26px/.831 'PP Nikkei Journal', var(--font-display), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; color: #212121; }
+  .exb .mob-venue { margin-top: 6px !important; font: 500 12px/1.2 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; }
+  .exb .mob-free { flex: none; background: rgba(0, 0, 0, .1); color: #000; padding: 11px 10px; font: 700 14px/17px 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }   /* 2746:50511 */
+  /* date + time as small labelled facts (like the portfolio's YEAR / ROLE block), set close under the title */
+  .exb .mob-when { margin: -13px 0 0; display: grid; grid-template-columns: 127px 1fr; }
+  .exb .mob-when dt { font: 500 11px/1.2 'Inter', var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: #6a6a6a; }
+  .exb .mob-when dd { margin: 4px 0 0; font: 600 16px/1.25 'Inter', var(--font-body); }
+  .exb .mob-about { display: flex; flex-direction: column; gap: 18px; font: 400 16px/1.62 'Inter', var(--font-body); letter-spacing: 0; margin-top: -6px; }   /* room to breathe between the two paragraphs */
+  .exb .mob-about b { font-weight: 700; }
+  .exb .mob-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+  .exb .mob-more { align-self: flex-start; margin-top: -8px; padding: 0; border: 0; background: none; cursor: pointer; font: 500 13px/1.4 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: .04em; text-transform: uppercase; color: #0d0d0d; text-decoration: underline; text-underline-offset: 4px; }
+  .exb .mob-cta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; }
+  .exb .mob-btn { height: 41px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; font: 500 16px/1 'Inter', var(--font-body);
+    letter-spacing: 0; color: #000; text-decoration: none; white-space: nowrap; }
+  .exb .mob-dark { background: #000; color: #fff; }
+  .exb .mob-btn:active { opacity: .8; }
+  /* narrow phones: title stays on one line; the FREE ENTRY tag gets a little smaller */
+  @media (max-width: 400px) {
+    .exb .mob-title { font-size: 23px; }
+    .exb .mob-free { padding: 10px 9px; font-size: 13px; line-height: 16px; }
+    .exb .mob-venue { font-size: 11px; }
+  }
   @media (max-width: 640px) {
     .exb .wide { height: auto; min-height: 0; text-transform: none; text-align: left; color: #0d0d0d; }
     .exb .wide .ov-stack { display: none; }
     .exb .mob { display: block; position: relative; box-sizing: border-box; padding: 23.3vh 20px 14vh; }   /* no full-screen height: the rock and chairs peek in under the buttons, so the scroll down is short */
-    .exb .mob p { margin: 0; }
-    .exb .mob-menu { position: absolute; top: 8.26vh; right: 20px; height: 41px; padding: 0 20px; background: transparent; border: 1px solid #000; border-radius: 0;
-      font: 700 16px/1 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: #000; cursor: pointer; }
-    .exb .mob-panel { position: absolute; top: calc(8.26vh + 47px); right: 20px; z-index: 3; display: flex; flex-direction: column; min-width: 180px; background: #fff; border: 1px solid #000; }
-    .exb .mob-panel[hidden] { display: none; }
-    .exb .mob-panel a { padding: 13px 16px; font: 500 15px/1 'Inter', var(--font-body); color: #000; text-decoration: none; }
-    .exb .mob-panel a + a { border-top: 1px solid #e2e2e2; }
-    .exb .mob-in { display: flex; flex-direction: column; gap: 35px; max-width: 400px; }
-    .exb .mob-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-    .exb .mob-title { white-space: nowrap; font: 800 26px/.831 'PP Nikkei Journal', var(--font-display), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; color: #212121; }
-    .exb .mob-venue { margin-top: 6px !important; font: 500 12px/1.2 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; }
-    .exb .mob-free { flex: none; background: rgba(0, 0, 0, .1); color: #000; padding: 11px 10px; font: 700 14px/17px 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }   /* 2746:50511 */
-    /* date + time as small labelled facts (like the portfolio's YEAR / ROLE block), set close under the title */
-    .exb .mob-when { margin: -13px 0 0; display: grid; grid-template-columns: 127px 1fr; }
-    .exb .mob-when dt { font: 500 11px/1.2 'Inter', var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: #6a6a6a; }
-    .exb .mob-when dd { margin: 4px 0 0; font: 600 16px/1.25 'Inter', var(--font-body); }
-    .exb .mob-about { display: flex; flex-direction: column; gap: 18px; font: 400 16px/1.62 'Inter', var(--font-body); letter-spacing: 0; margin-top: -6px; }   /* room to breathe between the two paragraphs */
-    .exb .mob-about b { font-weight: 700; }
-    .exb .mob-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
-    .exb .mob-more { align-self: flex-start; margin-top: -8px; padding: 0; border: 0; background: none; cursor: pointer; font: 500 13px/1.4 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: .04em; text-transform: uppercase; color: #0d0d0d; text-decoration: underline; text-underline-offset: 4px; }
-    .exb .mob-cta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; }
-    .exb .mob-btn { height: 41px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; font: 500 16px/1 'Inter', var(--font-body);
-      letter-spacing: 0; color: #000; text-decoration: none; white-space: nowrap; }
-    .exb .mob-dark { background: #000; color: #fff; }
-    .exb .mob-btn:active { opacity: .8; }
-    /* narrow phones: title stays on one line; the FREE ENTRY tag gets a little smaller */
-    @media (max-width: 400px) {
-      .exb .mob-title { font-size: 23px; }
-      .exb .mob-free { padding: 10px 9px; font-size: 13px; line-height: 16px; }
-      .exb .mob-venue { font-size: 11px; }
-    }
+  }
+  /* desktop: the same info as phones, on a paper panel down the left; the scene sits to the right of it */
+  @media (min-width: 641px) {
+    .exb .wide { text-transform: none; text-align: left; color: #0d0d0d; }
+    .exb .wide .ov-stack { display: none; }
+    .exb .mob { display: block; position: absolute; z-index: 1; top: 0; left: 0; bottom: 0; width: min(560px, 44vw); box-sizing: border-box;
+      padding: calc(12.08vh + 110px) 56px 48px; overflow-y: auto; background: #f2f2f0; border-right: 1px solid #0d0d0d; }
+    .exb .wide .ov-home { z-index: 2; top: 12.08vh; left: 56px; transform: none; width: 96px; }
+    .exb .mob-menu { top: 12.08vh; right: 56px; }
+    .exb .mob-panel { top: calc(12.08vh + 47px); right: 56px; }
+    .exb .mob-in { max-width: 448px; gap: 32px; }
+    .exb .mob-title { font-size: 30px; }
   }
 
   /* "Before you sign up" sheet: header with close, tabs, one list per tab, Back / Next */

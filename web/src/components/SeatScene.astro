@@ -951,7 +951,7 @@ const config = sceneConfig(preset, overrides);
         persp.position.set(pos[0], pos[2], -pos[1]);
         persp.rotation.set(deg(L(perspBase.rotX, bl.rotX, t) - 90), deg(cfg.persp!.rotZ ?? 0), 0, 'YXZ');
         persp.zoom = L(persp.zoom, bl.zoom, t);
-        ox = L(ox, 0, t); oy = L(oy, -bl.shift * h, t);
+        ox = L(ox, -((bl as any).shiftX ?? 0) * w, t); oy = L(oy, -bl.shift * h, t);   // shiftX: slide the wide view sideways (e.g. /exb desktop, right of the info panel)
       }
       persp.setViewOffset(w, h, ox, oy, w, h);
       persp.updateProjectionMatrix();
