@@ -40,7 +40,7 @@ export function otpEmail(code: string, expiresAt: number, back = `${SITE()}/rsvp
   const subject = `Your Vacant Seat OTP: ${code}`;
   const html = renderEmail({
     title: subject,
-    preheader: `Use it before ${validTill}.`,
+    preheader: `Your code is ${code}. Use it before ${validTill}.`,
     otp: { code, validTill, href: back },
     unsubscribeUrl: `${SITE()}/rsvp`,
   });

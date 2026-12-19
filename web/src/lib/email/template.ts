@@ -107,6 +107,7 @@ function otpCard(o: Otp) {
       </tr></table>
     </td></tr>
     <tr><td align="center" style="padding:24px 16px 14px 16px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${digits}</tr></table></td></tr>
+    <tr><td align="center" style="padding:0 16px 18px 16px;font-family:${F.body};font-size:14px;line-height:20px;font-weight:500;color:#5a6463;">Copy it from here: <span style="font-family:${F.mono};font-size:16px;font-weight:600;letter-spacing:0.12em;color:${C.ink};-webkit-user-select:all;user-select:all;">${esc(o.code)}</span></td></tr>
     <tr><td align="center" style="padding:0 16px 22px 16px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td>${button({ label: 'Verify your email', href: o.href })}</td></tr></table></td></tr>
   </table>
 </td></tr></table>

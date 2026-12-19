@@ -23,8 +23,10 @@ export const POST: APIRoute = async ({ request }) => {
   const code = newCode();
   // the email's button goes back to the page they came from: /exb (and its #rsvp card) or /rsvp
   const from = request.headers.get('referer') || '';
-  const back = /\/exb(\b|\/|\?|#|$)/.test(from) ? `${SITE()}/exb#rsvp` : `${SITE()}/rsvp`;
-  const mail = otpEmail(code, Date.now() + CODE_TTL_MS, back);
+  const page = /\/exb(\b|\/|\?|#|$)/.test(from) ? `${SITE()}/exb` : `${SITE()}/rsvp`;
+  const token = await signCode(to, code, key);
+  // #verify=… fills the code in for them (the fragment never reaches a server); the page still checks it on reserve
+  const mail = otpEmail(code, Date.now() + CODE_TTL_MS, `${page}#verify=${code}.${token}`);
   const r = await resend('/emails', key, {
     from: env('RESEND_FROM') || 'Vacant Seat <seat@onevacantseat.com>',
     to: [to],
@@ -36,5 +38,5 @@ export const POST: APIRoute = async ({ request }) => {
     console.error('[rsvp/code] Resend', r.status, await r.text().catch(() => ''));
     return json({ error: "We couldn't send the code. Try again." }, 502);
   }
-  return json({ token: await signCode(to, code, key) });
+  return json({ token });
 };
