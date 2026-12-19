@@ -21,7 +21,7 @@ const rng = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) / 2147
 // in from the edge (a pale ridge with a thin shadow beside it). Clean otherwise: no blotches, no grime.
 function bumps(ctx: CanvasRenderingContext2D, r: () => number, c: number, R: number) {
   ctx.lineCap = 'round';
-  const n = 1 + Math.round(r());
+  const n = 1;
   for (let k = 0; k < n; k++) {
     const at = r() * Math.PI * 2, len = R * (0.3 + r() * 0.22), skew = (r() - 0.5) * 0.5;
     const x0 = c + Math.cos(at) * R * 0.98, y0 = c + Math.sin(at) * R * 0.98;          // starts at the edge
@@ -86,9 +86,20 @@ function paint(ctx: CanvasRenderingContext2D, i: number, name: string, font: str
   }
   ctx.closePath();
   ctx.clip();
+  if (neat) {
+    // die-cut vinyl: a white cut edge, the colour inside it, flat and clean
+    ctx.fillStyle = '#fbfaf6'; ctx.fillRect(0, 0, SIZE, SIZE);
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(c, c, R * 0.86, 0, Math.PI * 2); ctx.fill();
+    if (!name) {   // empty: the spot's number on the list of 10, in white
+      ctx.save(); ctx.translate(c, c); ctx.rotate(-0.07);
+      ctx.font = `${Math.round(R * 0.8)}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff'; ctx.fillText(String(i + 1).padStart(2, '0'), 0, R * 0.04, R * 1.3); ctx.restore();
+    }
+    if (r() < 0.45) bumps(ctx, r, c, R);   // only some went on slightly wrong
+  } else {
   ctx.fillStyle = color;                        // matte lime by default
   ctx.fillRect(0, 0, SIZE, SIZE);
-  if (neat) bumps(ctx, r, c, R);
+  }
   if (!neat) {
   // faded, uneven colour: a couple of big soft sun-bleached patches
   for (let b = 0; b < 2; b++) {
@@ -203,7 +214,7 @@ export function wrapStickers(chair: THREE.Object3D, cfg: StickerCfg) {
     const canvas = document.createElement('canvas'); canvas.width = canvas.height = SIZE;
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
     const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, color: 0xe8e8e0 });
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, color: cfg.neat ? 0xffffff : 0xe8e8e0 });
     const decal = new THREE.Mesh(geo, mat);
     decal.renderOrder = 2;
     mesh.add(decal);
