@@ -53,8 +53,8 @@ export const POST: APIRoute = async ({ request }) => {
   const conf = await resend('/emails', key, {
     from, to: [email],
     subject: "You're on the guest list",
-    text: `You're on the guest list for One Vacant Seat EXB.\n\nSat 9 Jan 2027, 11:30am to 6pm, Bali Recreational Center, City Park, Abuja. Entry is free. We'll email you the details before the day.\n\nVacant Seat\nhttps://onevacantseat.com/exb`,
-    html: `<div style="font-family:Arial,Helvetica,sans-serif;color:#0d0d0d;line-height:1.5"><p>You're on the guest list for One Vacant Seat EXB.</p><p>Sat 9 Jan 2027, 11:30am to 6pm, Bali Recreational Center, City Park, Abuja. Entry is free. We'll email you the details before the day.</p><p><a href="https://onevacantseat.com/exb" style="color:#0d0d0d">onevacantseat.com/exb</a></p></div>`,
+    text: `You're on the guest list for One Vacant Seat EXB.\n\nSat 9 Jan 2027, 11am to 6pm, Bali Recreational Centre, City Park, Abuja. Entry is free.\n\nVacant Seat\nhttps://onevacantseat.com/exb`,
+    html: `<div style="font-family:Arial,Helvetica,sans-serif;color:#0d0d0d;line-height:1.5"><p>You're on the guest list for One Vacant Seat EXB.</p><p>Sat 9 Jan 2027, 11am to 6pm, Bali Recreational Centre, City Park, Abuja. Entry is free.</p><p><a href="https://onevacantseat.com/exb" style="color:#0d0d0d">onevacantseat.com/exb</a></p></div>`,
   });
   if (!conf.ok) console.error('[rsvp/guest] confirmation', conf.status, await conf.text().catch(() => ''));
 

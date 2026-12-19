@@ -29,7 +29,7 @@ const seats = [
               <label class="mode-opt"><input type="radio" name="mode" value="guest" /><span>Come to watch</span></label>
               <label class="mode-opt"><input type="radio" name="mode" value="seat" checked /><span>Come to sit</span></label>
             </div>
-            <p class="mode-note" data-for="guest">You’re coming to watch. We only need your email so we can send you the details.</p>
+            <p class="mode-note" data-for="guest">Coming to watch? Add your email to the guest list.</p>
             <p class="mode-note" data-for="seat">Can you sit for 4 hours? Join this seat’s list of 10. One name is drawn to sit.</p>
           </div>
         )}
@@ -288,7 +288,7 @@ const seats = [
       submit.disabled = true; submit.textContent = 'Adding you…';
       try {
         const j = await post('/api/rsvp/guest', { email });
-        submit.textContent = "You're on the list ✓"; say(j.already ? "You're already on the guest list. See you there." : "We'll email you the details. See you there.");
+        submit.textContent = "You're on the list ✓"; say(j.already ? "You're already on the guest list. See you there." : "You're on the guest list. See you there.");
         form.querySelectorAll('input, button').forEach((el) => ((el as HTMLInputElement).disabled = true));
       } catch (e) { say((e as Error).message, true); submit.textContent = 'Count me in'; submit.disabled = false; }
       return;
