@@ -591,7 +591,7 @@ import MenuSheet from '../components/MenuSheet.astro';
   .exb .hand-frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
   .exb .hand-frame line { stroke: #0d0d0d; stroke-linecap: butt; vector-effect: non-scaling-stroke; }
   .exb .mob-menu .hn-label { background: transparent; box-shadow: none; }   /* the chip only shows while hatched (open), so no box sits on the sky */
-  .exb .menu-open .mob-menu .hn-label { background: #f2f2f0; box-shadow: 0 0 0 1px #f2f2f0; }
+  .exb .menu-open .mob-menu .hn-label { background: transparent; box-shadow: none; }   /* the hatching runs straight through MENU and the ✕ */
   .exb .mob-menu { top: 8.26vh; right: 20px; padding: 0 11px; font: 700 15px/1 'Inter', var(--font-body); letter-spacing: .04em; text-transform: uppercase; }   /* real Inter Bold (no 800 is loaded, so 800 was a faked bold) */
   .exb .hn-label { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 10px; background: #fff; padding: 0 3px; box-shadow: 0 0 0 1px #fff; }
   .exb .hn-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
