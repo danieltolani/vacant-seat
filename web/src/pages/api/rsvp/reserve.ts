@@ -14,7 +14,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (!key) return json({ error: "Reservations aren't switched on yet." }, 503);
   const b = await request.json().catch(() => ({}));
   const email = normEmail(b.email);
-  const name = String(b.name ?? '').trim().slice(0, 6).trim();
+  const name = String(b.name ?? '').trim().slice(0, 8).trim();   // /exb allows 8 (A1 - NICKNAME); /rsvp's field still stops at 6
   if (!name) return json({ error: 'Add a nickname.' }, 400);
   if (!EMAIL_RE.test(email)) return json({ error: 'Enter a valid email address.' }, 400);
   if (b.consent !== 'yes') return json({ error: 'Pick "Yes, I do." to reserve.' }, 400);

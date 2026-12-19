@@ -35,7 +35,8 @@ const seats = [
         )}
         <label class="field seat-only">
           <span class="sr">Name</span>
-          <input name="name" type="text" autocomplete="nickname" placeholder="A nickname or anything" maxlength="6" required />
+          {guest && <span class="code-pre" aria-hidden="true" hidden></span>}
+          <input name="name" type="text" autocomplete="nickname" placeholder="A nickname or anything" maxlength={guest ? 8 : 6} required />
         </label>
         <label class="field">
           <span class="sr">Email</span>
@@ -104,7 +105,17 @@ const seats = [
     if (!guest && !done && input && names.length < 10) names.push(input.value.trim());
     // /exb (the card with the switch): stickers carry seat codes, not nicknames. Each taken place shows its code
     // (A1, A2 …); yours lights up as A{n} the moment you start typing. The full tag is A{n}-NICKNAME.
-    if (codes) { const L = seatId.toUpperCase(); names = names.map((n, i) => (n ? `${L}${i + 1}` : '')); }
+    if (codes) {
+      const L = seatId.toUpperCase();
+      names = names.map((n, i) => (n ? `${L}${i + 1}` : ''));
+      // the field shows your code in front of what you type: "A1 - TOLU"
+      const pre = document.querySelector<HTMLElement>('.form .code-pre');
+      if (pre && input) {
+        const mine = (board.find((x) => x.id === seatId)?.names.length ?? 0) + 1;
+        pre.textContent = `${L}${mine} -`;
+        pre.hidden = !input.value.trim();
+      }
+    }
     (window as any).__seatStickers = names;                       // picked up by the scene if it isn't ready yet
     dispatchEvent(new CustomEvent('seat:stickers', { detail: names }));
     dispatchEvent(new CustomEvent('seat:stickers-show', { detail: !guest }));
@@ -484,4 +495,8 @@ const seats = [
   .form[data-mode="seat"] .mode-note[data-for="guest"], .form[data-mode="guest"] .mode-note[data-for="seat"] { display: none; }
   .form[data-mode="guest"] .seat-only, .card.guest-mode .seat-only-card { display: none; }
   .card.guest-mode .submit { margin-top: 6px; }
+
+  /* /exb: the seat code shown in front of the nickname as they type ("A1 - TOLU") */
+  .code-pre { flex: none; font: 700 16px/normal var(--ui); letter-spacing: .02em; color: #0d0d0d; }
+  @media (min-width: 601px) { .code-pre { font-size: 14px; } }
 </style>
