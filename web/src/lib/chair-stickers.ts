@@ -118,7 +118,7 @@ export function wrapStickers(chair: THREE.Object3D, cfg: StickerCfg) {
   }
   const size = box.getSize(new THREE.Vector3()), height = size.y;
   const ray = new THREE.Raycaster();
-  const stickers: { ctx: CanvasRenderingContext2D; tex: THREE.CanvasTexture; name: string }[] = [];
+  const stickers: { ctx: CanvasRenderingContext2D; tex: THREE.CanvasTexture; name: string; mat: THREE.MeshBasicMaterial }[] = [];
   const dummy = new THREE.Object3D();
 
   cfg.spots.forEach((s, i) => {
@@ -146,7 +146,7 @@ export function wrapStickers(chair: THREE.Object3D, cfg: StickerCfg) {
     decal.renderOrder = 2;
     mesh.add(decal);
     paint(ctx, i, '', font); tex.needsUpdate = true;
-    stickers.push({ ctx, tex, name: '' });
+    stickers.push({ ctx, tex, name: '', mat });
   });
 
   const set = (names: string[]) => {
@@ -158,5 +158,17 @@ export function wrapStickers(chair: THREE.Object3D, cfg: StickerCfg) {
   };
   // repaint once the marker font has loaded
   document.fonts?.load(`40px ${font.split(',')[0]}`).then(() => stickers.forEach((s, i) => { paint(s.ctx, i, s.name, font); s.tex.needsUpdate = true; })).catch(() => {});
-  return { set, count: stickers.length };
+  // show(false) fades the stickers off the chair (linear), show(true) brings them back — e.g. "Come to watch" has no seat
+  let fadeRaf = 0;
+  const show = (on: boolean, ms = 250) => {
+    cancelAnimationFrame(fadeRaf);
+    const from = (stickers[0] as any)?.mat?.opacity ?? 1, to = on ? 1 : 0, t0 = performance.now();
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms), o = from + (to - from) * k;
+      stickers.forEach((s: any) => { s.mat.opacity = o; s.mat.visible = o > 0.001; });
+      if (k < 1) fadeRaf = requestAnimationFrame(step);
+    };
+    fadeRaf = requestAnimationFrame(step);
+  };
+  return { set, show, count: stickers.length };
 }

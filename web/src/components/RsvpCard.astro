@@ -97,10 +97,13 @@ const seats = [
   const pills = [...document.querySelectorAll<HTMLElement>('.seats .seat')];
   const input = document.querySelector<HTMLInputElement>('.form input[name="name"]');
   const renderRoll = () => {
-    const names = [...(board.find((x) => x.id === seatId)?.names ?? [])].slice(0, 10);
-    if (!done && input && names.length < 10 && document.querySelector<HTMLFormElement>('.form')?.dataset.mode !== 'guest') names.push(input.value.trim());
+    // "Come to watch" (guest): no seat, so no name stickers on the chair
+    const guest = document.querySelector<HTMLFormElement>('.form')?.dataset.mode === 'guest';
+    const names = guest ? [] : [...(board.find((x) => x.id === seatId)?.names ?? [])].slice(0, 10);
+    if (!guest && !done && input && names.length < 10) names.push(input.value.trim());
     (window as any).__seatStickers = names;                       // picked up by the scene if it isn't ready yet
     dispatchEvent(new CustomEvent('seat:stickers', { detail: names }));
+    dispatchEvent(new CustomEvent('seat:stickers-show', { detail: !guest }));
   };
   const writeMine = renderRoll;
   const renderBoard = () => {
