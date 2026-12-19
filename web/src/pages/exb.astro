@@ -587,6 +587,8 @@ import RsvpCard from '../components/RsvpCard.astro';
   /* MENU + its drop-down: the home page's buttons (HatchNav) — hand-hatched on hover / while open, label on a white chip */
   .exb .mob-menu, .exb .mob-pb { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 40px; box-sizing: border-box;
     border: 1px solid #0d0d0d; border-radius: 2px; overflow: hidden; background: #fff; color: #0d0d0d; text-decoration: none; white-space: nowrap; cursor: pointer; }
+  .exb .mob-menu { background: transparent; border-radius: 0; }   /* on the page itself: no fill, square 1 px ink line */
+  .exb .mob-menu .hn-label { background: #f2f2f0; box-shadow: 0 0 0 1px #f2f2f0; }
   .exb .mob-menu { top: 8.26vh; right: 20px; padding: 0 11px; font: 700 15px/1 'Inter', var(--font-body); letter-spacing: .04em; text-transform: uppercase; }   /* real Inter Bold (no 800 is loaded, so 800 was a faked bold) */
   .exb .hn-label { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 10px; background: #fff; padding: 0 3px; box-shadow: 0 0 0 1px #fff; }
   .exb .hn-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
