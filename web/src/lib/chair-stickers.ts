@@ -90,7 +90,8 @@ function paint(ctx: CanvasRenderingContext2D, i: number, name: string, font: str
     const words = name.toUpperCase().trim().slice(0, 6).split(/\s+/).flatMap((w) => w.match(/.{1,4}/gu) ?? []).slice(0, 3);
     const longest = Math.max(...words.map((w) => w.length), 1);
     // big, near-black and doubled up with a stroke so it reads on the lime sticker even when small on screen
-    const fs = Math.max(40, Math.min(84, 330 / longest));
+    // seat codes (A1 … D10, /exb) are short, so they print bigger than names
+    const fs = /^[A-D]\d{1,2}$/.test(name.trim()) ? 124 : Math.max(40, Math.min(84, 330 / longest));
     ctx.translate(c, c); ctx.rotate(-0.07);
     ctx.font = `${fs}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     ctx.fillStyle = ctx.strokeStyle = '#0d100d'; ctx.lineWidth = fs * 0.07;
