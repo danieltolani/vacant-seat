@@ -76,6 +76,9 @@ const config = sceneConfig(preset, overrides);
     // window.__seatFlowersAt (a page sets it): a bare page keeps the home page's daisies, at these spots ([x, z, stem?] in m)
     const flowersAt = (window as any).__seatFlowersAt as ([number, number] | [number, number, number])[] | undefined;
     if (cut || bare) { if (cut || !(window as any).__seatKeepButterflies) cfg.butterflies = undefined; if (cut || !flowersAt) cfg.flowers = undefined; else if (cfg.flowers) cfg.flowers = { ...cfg.flowers, at: flowersAt }; cfg.shadowFigure = undefined; }
+    // window.__seatNoFigure (a page sets it): no unseen person and their cast shadow, so the person, their walk and
+    // their hat (4.6 MB together) are never downloaded
+    if ((window as any).__seatNoFigure) cfg.shadowFigure = undefined;
     // Ring art view: a bigger grass patch so the lawn runs off the bottom of the frame (ring.patchReach),
     // with more blades to keep the same density (capped)
     {

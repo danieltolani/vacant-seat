@@ -49,6 +49,9 @@ import PageCurtain from '../components/PageCurtain.astro';
          /four-chairs-lawn on the lawn (scaled to these bigger chairs) — it grows in after the chairs land.
          ?gx ?gz ?gh ?gt to move the gate, ?gate=0 / ?scenery=0 to take them out -->
     <script is:inline>{ const q = new URLSearchParams(location.search);
+      // phones (the QR code lands here): the chair is below the fold while the home page's passing shadow plays, so
+      // don't download the person who casts it; ?fig=1 keeps them, ?fig=0 drops them on desktop too
+      if (q.get('fig') === '0' || (q.get('fig') !== '1' && matchMedia('(pointer: coarse)').matches)) window.__seatNoFigure = true;
       if (q.get('scenery') !== '0') window.__seatScenery = true;
       if (q.get('gate') !== '0') window.__seatToyGate = { x: Number(q.get('gx') ?? 1.55), z: Number(q.get('gz') ?? 0.1), height: Number(q.get('gh') ?? 0.62), turn: Number(q.get('gt') ?? -26) }; }</script>
     <!-- the /rsvp scene, word for word, plus the exhibition's other three chairs (hidden until the pull-back) -->
