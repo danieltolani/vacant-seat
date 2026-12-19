@@ -67,8 +67,8 @@ import RsvpCard from '../components/RsvpCard.astro';
         <button type="button" class="mob-menu" aria-expanded="false" aria-controls="mob-panel">Menu</button>
         <nav class="mob-panel" id="mob-panel" hidden>
           <a href="/">Home</a>
-          <a href="#rsvp" data-mode="seat">Come sit</a>
-          <a href="#rsvp" data-mode="guest">Come see</a>
+          <a href="#rsvp" data-mode="seat">Come to sit</a>
+          <a href="#rsvp" data-mode="guest">Come to watch</a>
         </nav>
         <div class="mob-in">
           <div class="mob-head">
@@ -78,10 +78,10 @@ import RsvpCard from '../components/RsvpCard.astro';
             </div>
             <span class="mob-free">Free entry</span>
           </div>
-          <div class="mob-when">
-            <p><b>09</b><br />January</p>
-            <p><b>Saturday</b><br />11:00AM&nbsp; - 06:00PM</p>
-          </div>
+          <dl class="mob-when">
+            <div><dt>Date</dt><dd>Sat, 9 Jan</dd></div>
+            <div><dt>Time</dt><dd>11:00AM – 6:00PM</dd></div>
+          </dl>
           <div class="mob-about">
             <!-- 1: the quick summary; 2: what taking part means (from the partner outreach email, Dec 2026) -->
             <p><b>About this event:</b> A free, interactive exhibition built on one question: what do four years really mean after an election? Games, art and a live four-hour challenge.</p>
@@ -89,8 +89,8 @@ import RsvpCard from '../components/RsvpCard.astro';
             <button type="button" class="mob-more" data-open="how">Read more</button>
           </div>
           <div class="mob-cta">
-            <a href="#rsvp" data-mode="seat" class="mob-btn">Come sit</a>
-            <a href="#rsvp" data-mode="guest" class="mob-btn mob-dark">Come see</a>
+            <a href="#rsvp" data-mode="seat" class="mob-btn">Come to sit</a>
+            <a href="#rsvp" data-mode="guest" class="mob-btn mob-dark">Come to watch</a>
           </div>
         </div>
       </div>
@@ -121,7 +121,7 @@ import RsvpCard from '../components/RsvpCard.astro';
         <div class="how-body">
           <section class="how-panel" role="tabpanel" id="how-p-steps" aria-labelledby="how-t-steps">
             <ol class="how-list">
-              <li><span class="how-n">01</span><div><b>You sign up</b><p>Tap “Come sit” and register with your email. Each seat takes 10 names.</p></div></li>
+              <li><span class="how-n">01</span><div><b>You sign up</b><p>Tap “Come to sit” and register with your email. Each seat takes 10 names.</p></div></li>
               <li><span class="how-n">02</span><div><b>We pick one name per seat</b><p>4 seats, 4 sitters, picked at random. Everyone on the list gets an email with the result.</p></div></li>
               <li><span class="how-n">03</span><div><b>You sit on Sat 9 Jan</b><p>Be at Bali by 11:00AM. Not picked? Come anyway and watch.</p></div></li>
             </ol>
@@ -320,12 +320,14 @@ import RsvpCard from '../components/RsvpCard.astro';
     .exb .mob-title { white-space: nowrap; font: 800 26px/.831 'PP Nikkei Journal', var(--font-display), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; color: #212121; }
     .exb .mob-venue { margin-top: 6px !important; font: 500 12px/1.2 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; }
     .exb .mob-free { flex: none; background: rgba(0, 0, 0, .1); color: #000; padding: 11px 10px; font: 700 14px/17px 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }   /* 2746:50511 */
-    .exb .mob-when { display: grid; grid-template-columns: 127px 1fr; font: 500 16px/19px 'Inter', var(--font-body); padding: 3px 0; }   /* 2746:50515: lines set tight, no gap */
-    .exb .mob-when b { font-weight: 700; }
+    /* date + time as small labelled facts (like the portfolio's YEAR / ROLE block), set close under the title */
+    .exb .mob-when { margin: -13px 0 0; display: grid; grid-template-columns: 127px 1fr; }
+    .exb .mob-when dt { font: 500 11px/1.2 'Inter', var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: #6a6a6a; }
+    .exb .mob-when dd { margin: 4px 0 0; font: 600 16px/1.25 'Inter', var(--font-body); }
     .exb .mob-about { display: flex; flex-direction: column; gap: 18px; font: 400 16px/1.62 'Inter', var(--font-body); letter-spacing: 0; margin-top: -6px; }   /* room to breathe between the two paragraphs */
     .exb .mob-about b { font-weight: 700; }
     .exb .mob-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
-    .exb .mob-more { align-self: flex-start; margin-top: -8px; padding: 0; border: 0; background: none; cursor: pointer; font: 500 16px/1.5 'Inter', var(--font-body); letter-spacing: -0.01em; color: #0d0d0d; text-decoration: underline; text-underline-offset: 3px; }
+    .exb .mob-more { align-self: flex-start; margin-top: -8px; padding: 0; border: 0; background: none; cursor: pointer; font: 500 13px/1.4 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: .04em; text-transform: uppercase; color: #0d0d0d; text-decoration: underline; text-underline-offset: 4px; }
     .exb .mob-cta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; }
     .exb .mob-btn { height: 41px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; font: 500 16px/1 'Inter', var(--font-body);
       letter-spacing: 0; color: #000; text-decoration: none; white-space: nowrap; }
