@@ -603,6 +603,8 @@ import PageCurtain from '../components/PageCurtain.astro';
   body.exb .form.has-mode .field.hf:focus-within, body.exb .form.has-mode .field.hf.bad { outline: none; }
   body.exb .form.has-mode .field.hf:focus-within .hf-frame line { stroke-width: 2.3; }
   body.exb .form.has-mode .field.hf.bad .hf-frame line { stroke: #c62828; }
+  /* the orange scribble over RSVP: sit it on the word's caps (the shared card places it from the card top, which lands above the word here) */
+  body.exb .card .scribble { top: 86px; left: calc(50% - 2px); width: 72px; height: 30px; }
   body.exb .seat-scene.fullscreen { bottom: auto; height: var(--app-h, 100dvh); }
 
   /* the RSVP: /rsvp's body layout, on this section */
