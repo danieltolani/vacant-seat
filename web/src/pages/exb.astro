@@ -85,7 +85,7 @@ import RsvpCard from '../components/RsvpCard.astro';
           <div class="mob-about">
             <!-- 1: the quick summary; 2: what taking part means (from the partner outreach email, Dec 2026) -->
             <p><b>About this event:</b> A free, interactive exhibition built on one question: what do four years really mean after an election? Games, art and a live four-hour challenge.</p>
-            <p class="mob-clamp"><b>Taking part:</b> 4 people are picked at random from everyone who signs up to sit. Each one holds a seat for four hours, with a new challenge every hour, themed around everyday anomalies in Nigerian politics. Stand up before the fourth hour and you lose the seat; someone else takes over from where you stopped. Whoever is in the seat at the four-hour mark wins <b>N100,000</b>, however late they took over. That's <b>N400,000</b> in total across the 4 seats. Sitters get a short safety form before the day. Everyone else comes as a guest and watches for free.</p>
+            <p class="mob-clamp"><b>Taking part:</b> 4 seats. 4 people picked at random. You sit for 4 hours and do a task every hour. Stand up and someone takes your seat. The last one seated wins ₦100,000, so ₦400,000 across all 4 seats.</p>
             <button type="button" class="mob-more" data-open="how">Read more</button>
           </div>
           <div class="mob-cta">
@@ -109,10 +109,10 @@ import RsvpCard from '../components/RsvpCard.astro';
     <div class="how" id="how" hidden>
       <div class="how-card" role="dialog" aria-modal="true" aria-labelledby="how-title" tabindex="-1">
         <header class="how-top">
-          <h2 class="how-title" id="how-title">Before you sign up</h2>
+          <h2 class="how-title" id="how-title">Signing up to sit</h2>
           <button type="button" class="how-x" aria-label="Close">✕</button>
         </header>
-        <div class="how-tabs" role="tablist" aria-label="Before you sign up">
+        <div class="how-tabs" role="tablist" aria-label="Signing up to sit">
           <button type="button" role="tab" class="how-tab" id="how-t-steps" aria-controls="how-p-steps" aria-selected="true" tabindex="0">How it works</button>
           <button type="button" role="tab" class="how-tab" id="how-t-rules" aria-controls="how-p-rules" aria-selected="false" tabindex="-1">Rules</button>
           <button type="button" role="tab" class="how-tab" id="how-t-hours" aria-controls="how-p-hours" aria-selected="false" tabindex="-1">4 hours</button>
@@ -121,17 +121,17 @@ import RsvpCard from '../components/RsvpCard.astro';
         <div class="how-body">
           <section class="how-panel" role="tabpanel" id="how-p-steps" aria-labelledby="how-t-steps">
             <ol class="how-list">
-              <li><span class="how-n">01</span><div><b>Seat A fills up</b><p>Ten names, one seat. Send the link to a friend and it fills faster.</p></div></li>
-              <li><span class="how-n">02</span><div><b>We draw one name</b><p>One person per seat, picked at random. Everyone on Seat A gets an email with the result.</p></div></li>
-              <li><span class="how-n">03</span><div><b>Sat 9 Jan, Abuja</b><p>Sit for 4 hours, or watch from the front row. Either way, you are in the room.</p></div></li>
+              <li><span class="how-n">01</span><div><b>You sign up</b><p>Tap “Come sit” and register with your email. Each seat takes 10 names.</p></div></li>
+              <li><span class="how-n">02</span><div><b>We pick one name per seat</b><p>4 seats, 4 sitters, picked at random. Everyone on the list gets an email with the result.</p></div></li>
+              <li><span class="how-n">03</span><div><b>You sit on Sat 9 Jan</b><p>Be at Bali by 11:00AM. Not picked? Come anyway and watch.</p></div></li>
             </ol>
           </section>
           <section class="how-panel" role="tabpanel" id="how-p-rules" aria-labelledby="how-t-rules" hidden>
             <ol class="how-list">
-              <li><span class="how-n">01</span><div><b>Stay seated for 4 hours</b><p>Stand up before the fourth hour and you lose the seat. A few tasks let you stand for a few minutes.</p></div></li>
-              <li><span class="how-n">02</span><div><b>Complete every task</b><p>Each hour brings a task. It has to be completed.</p></div></li>
-              <li><span class="how-n">03</span><div><b>Someone takes over</b><p>If a sitter gives up, someone from the audience takes the seat from where they stopped.</p></div></li>
-              <li><span class="how-n">04</span><div><b>The prize</b><p>Whoever is in the seat at the 4-hour mark wins N100,000, however late they took over. N400,000 across the 4 seats.</p></div></li>
+              <li><span class="how-n">01</span><div><b>Don’t stand up</b><p>Stand before the 4 hours are up and you lose your seat. A few tasks let you stand for some minutes.</p></div></li>
+              <li><span class="how-n">02</span><div><b>Do every task</b><p>There’s a task every hour. You have to do it.</p></div></li>
+              <li><span class="how-n">03</span><div><b>Quit and someone takes your seat</b><p>A person from the crowd sits down where you stopped.</p></div></li>
+              <li><span class="how-n">04</span><div><b>Last one seated wins ₦100,000</b><p>Whoever is in the seat at the end wins it, even if they sat down late. 4 seats, ₦400,000 in total.</p></div></li>
             </ol>
           </section>
           <section class="how-panel" role="tabpanel" id="how-p-hours" aria-labelledby="how-t-hours" hidden>
@@ -144,10 +144,10 @@ import RsvpCard from '../components/RsvpCard.astro';
           </section>
           <section class="how-panel" role="tabpanel" id="how-p-details" aria-labelledby="how-t-details" hidden>
             <ol class="how-list">
-              <li><span class="how-n">01</span><div><b>Free entry</b><p>No ticket to buy. Sitters and viewers both sign up here.</p></div></li>
-              <li><span class="how-n">02</span><div><b>When and where</b><p>Sat 9 Jan, 11:00AM – 6:00PM. Bali Recreational Centre, City Park, Abuja.</p></div></li>
-              <li><span class="how-n">03</span><div><b>One email, one seat</b><p>Each email can sign up once.</p></div></li>
-              <li><span class="how-n">04</span><div><b>Safety first</b><p>Sitters get a short safety form before the day.</p></div></li>
+              <li><span class="how-n">01</span><div><b>It’s free</b><p>No ticket. Just sign up.</p></div></li>
+              <li><span class="how-n">02</span><div><b>Sat 9 Jan, 11:00AM – 6:00PM</b><p>Bali Recreational Centre, City Park, Abuja.</p></div></li>
+              <li><span class="how-n">03</span><div><b>One email, one seat</b><p>You can only sign up once.</p></div></li>
+              <li><span class="how-n">04</span><div><b>Safety form</b><p>If you’re picked, we send you a short safety form before the day.</p></div></li>
             </ol>
           </section>
         </div>
