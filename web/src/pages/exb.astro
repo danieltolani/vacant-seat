@@ -266,22 +266,26 @@ import RsvpCard from '../components/RsvpCard.astro';
         host.appendChild(renderer.domElement);
         const scene = new THREE.Scene();
         const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -4000, 4000);
-        cam.position.set(0, 820, 600); cam.lookAt(0, 0, 0);           // looking down at ~54°, like the chair view
+        cam.position.set(0, 820, 600); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();           // looking down at ~54°, like the chair view
         const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
         let W = 1, H = 1;
         const size = () => {
           W = host.offsetWidth || 1; H = host.offsetHeight || 1;
           renderer.setSize(W, H, false);
-          Object.assign(cam, { left: -W / 2, right: W / 2, top: H / 2, bottom: -H / 2 }); cam.updateProjectionMatrix();
+          Object.assign(cam, { left: -W / 2, right: W / 2, top: H / 2, bottom: -H / 2 }); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
         };
         // a point on the page (px inside the host) → the ground plane under it
         const toWorld = (px: number, py: number) => { ray.setFromCamera(new THREE.Vector2((px / W) * 2 - 1, -(py / H) * 2 + 1), cam); return ray.ray.intersectPlane(ground, hit)?.clone() ?? new THREE.Vector3(); };
         size(); addEventListener('resize', size);
         const span = innerWidth > 640 ? 50 : 46;                    // wingspan in px, ~ the ones by the chair
-        const mid = toWorld(W * 0.5, H * 0.42);
+        // spread right out: blue keeps to the top (round the title and date), orange roams low — under the
+        // buttons and well past the fold, so it pulls the eye down the page and invites the scroll
+        const mobH = (host.parentElement as HTMLElement).offsetHeight, vh = innerHeight;
+        const mid = toWorld(W * 0.5, mobH * 0.5);
+        const top = toWorld(W * 0.34, mobH * 0.3), low = toWorld(W * 0.6, mobH + vh * 0.12);
         const fliers = new Butterflies(mid, { count: 2, size: span, flap: 7, flies: [
-          { colour: 'blue', radius: W * 0.3, height: [10, 150], speed: 0.55 },
-          { colour: 'orange', radius: W * 0.22, height: [60, 220], speed: 0.75, centre: [mid.x + W * 0.05, mid.z - 60] } ] });
+          { colour: 'blue', centre: [top.x, top.z], radius: W * 0.2, height: [20, 120], speed: 0.5 },
+          { colour: 'orange', centre: [low.x, low.z], radius: Math.min(W * 0.34, 220), height: [10, 150], speed: 0.6 } ] });
         const lander = new Butterflies(mid, { count: 1, size: span, flap: 7, flies: [{ colour: 'orange' }] });
         scene.add(fliers.group, lander.group);
         const lf = (lander as any).flies[0] as { group: THREE.Group; left: THREE.Object3D; right: THREE.Object3D };
@@ -454,7 +458,8 @@ import RsvpCard from '../components/RsvpCard.astro';
   @media (prefers-reduced-motion: reduce) { .exb .how, .exb .how-card { transition: none !important; transform: none; } }
 
   /* hero butterflies */
-  .exb .bf-land { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+  .exb .bf-land { position: absolute; inset: 0 0 -45vh 0; pointer-events: none; z-index: 4; }   /* runs on below the hero so a butterfly can wander down past the fold */
+  .exb .wide { z-index: 2; }
   .exb .mob-in, .exb .mob-menu, .exb .mob-panel { position: relative; z-index: 1; }
   .exb .mob-menu, .exb .mob-panel { position: absolute; z-index: 3; }
   .exb .bf-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
