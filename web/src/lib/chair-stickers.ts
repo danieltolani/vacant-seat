@@ -52,8 +52,9 @@ function paintExtra(ctx: CanvasRenderingContext2D, i: number, e: ExtraSpot) {
   } else path.arc(c, c, R, 0, Math.PI * 2);
   path.closePath();
   ctx.clip(path);
-  ctx.fillStyle = e.color ?? '#3d6bff'; ctx.fillRect(0, 0, SIZE, SIZE);
-  bumps(ctx, r, c, R);
+  // die-cut vinyl like the name stickers: white cut edge, flat colour inside, no grime
+  ctx.fillStyle = '#fbfaf6'; ctx.fillRect(0, 0, SIZE, SIZE);
+  ctx.save(); ctx.translate(c, c); ctx.scale(0.88, 0.8); ctx.translate(-c, -c); ctx.fillStyle = e.color ?? '#3d6bff'; ctx.fill(path); ctx.restore();
   // the tag: heavy, tight, 1–3 lines, centred
   const ink = e.ink ?? '#0d0d0d';
   const words = e.tag.toUpperCase().split(/\s+/);
@@ -61,12 +62,12 @@ function paintExtra(ctx: CanvasRenderingContext2D, i: number, e: ExtraSpot) {
   for (const w of words) { if ((cur + ' ' + w).trim().length > 9 && cur) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
   if (cur) lines.push(cur);
   const longest = Math.max(...lines.map((l) => l.length), 1);
-  const box = shape === 'pill' ? R * 0.7 : shape === 'tag' ? R * 1.1 : R * 1.25;
+  const box = shape === 'pill' ? R * 0.56 : shape === 'tag' ? R * 1.1 : R * 1.25;
   const fs = Math.min(70, (R * 1.5) / (longest * 0.62), box / (lines.length * 0.95));
   ctx.translate(c, c); ctx.rotate((r() - 0.5) * 0.12);
   ctx.font = `900 ${fs}px Inter, "Arial Black", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = ink;
-  lines.forEach((l, k) => ctx.fillText(l, 0, (k - (lines.length - 1) / 2) * fs * 0.95, R * 1.6));
+  lines.forEach((l, k) => ctx.fillText(l, 0, (k - (lines.length - 1) / 2) * fs * 0.95, R * 1.4));
   ctx.restore();
   if (e.ring) { ctx.save(); ctx.lineWidth = 12; ctx.strokeStyle = '#0d0d0d'; ctx.stroke(path); ctx.restore(); }
 }
