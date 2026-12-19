@@ -266,7 +266,7 @@ import RsvpCard from '../components/RsvpCard.astro';
       const host = document.querySelector<HTMLElement>('.bf-land');
       const mob = host?.parentElement as HTMLElement | null;
       const q = (s: string) => mob?.querySelector<HTMLElement>(s) ?? null;
-      const el = { title: q('.mob-title'), when: q('.mob-when'), about: q('.mob-about p'), take: q('.mob-clamp'),
+      const el = { title: q('.mob-title'), when: q('.mob-when'), free: q('.mob-free'), aboutB: q('.mob-about p b'), takeB: q('.mob-clamp b'), about: q('.mob-about p'), take: q('.mob-clamp'),
                    sit: q('.mob-cta .mob-btn:not(.mob-dark)'), watch: q('.mob-cta .mob-dark') };
       if (host && mob && Object.values(el).every(Boolean)) {
         const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -342,10 +342,10 @@ import RsvpCard from '../components/RsvpCard.astro';
           const s = now;
           if (first && !reduce) {
             const tHead = 1.8 + read(words(el.title) + words(el.when) + 4), tAbout = tHead + read(words(el.about)), tTake = tAbout + read(Math.min(words(el.take), 30));
-            queue.push({ at: s, go: () => enter(blue, -1, on(el.title, 0.78, 0, -2), rest(blue, el.title, 0.78, 0, -2)) });
-            queue.push({ at: s + 0.35, go: () => enter(pacer, 1, on(el.when, 0.95, 0, -4), rest(pacer, el.when, 0.95, 0, -4)) });
-            queue.push({ at: s + tHead, go: () => fly(pacer, on(el.about, 0.88, 0, -6), 0.9, easeMove, 50, rest(pacer, el.about, 0.88, 0, -6)) });
-            queue.push({ at: s + tAbout, go: () => fly(pacer, on(el.take, 0.88, 0, -6), 0.9, easeMove, 50, rest(pacer, el.take, 0.88, 0, -6)) });
+            queue.push({ at: s, go: () => enter(blue, -1, on(el.title, 0.78, 0, 4), rest(blue, el.title, 0.78, 0, 4)) });
+            queue.push({ at: s + 0.35, go: () => enter(pacer, 1, on(el.free, 0.72, 0, 1), rest(pacer, el.free, 0.72, 0, 1)) });
+            queue.push({ at: s + tHead, go: () => fly(pacer, on(el.aboutB, 0.9, 0, 7), 0.9, easeMove, 50, rest(pacer, el.aboutB, 0.9, 0, 7)) });
+            queue.push({ at: s + tAbout, go: () => fly(pacer, on(el.takeB, 0.9, 0, 7), 0.9, easeMove, 50, rest(pacer, el.takeB, 0.9, 0, 7)) });
             queue.push({ at: s + tTake, go: () => fly(pacer, on(el.sit, 0.8), 1.0, easeMove, 60, rest(pacer, el.sit, 0.8, 0, 0, true)) });
             queue.push({ at: s + tTake + 0.5, go: () => enter(watcher, 1, on(el.watch, 0.8), rest(watcher, el.watch, 0.8, 0, 0, true), 1.5) });
             queue.push({ at: s + tTake + 1.4, go: roam(blue) });
