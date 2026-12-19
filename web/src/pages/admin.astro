@@ -1,5 +1,7 @@
 ---
-// Seat admin: see who has reserved each seat and open the next one. Password = ADMIN_PASSWORD (Vercel env var).
+// Admin: everyone signed up, as cards (seat holders and guests), filter by seat / guests, search, open the next seat,
+// download a CSV. Password = ADMIN_PASSWORD (Vercel env var). Layout after a dark-band "people" dashboard: header band,
+// filters, a grid of person cards that overlaps the band.
 import '../styles/global.css';
 ---
 <!doctype html>
@@ -9,83 +11,224 @@ import '../styles/global.css';
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" href="/favicon.svg" />
-    <title>Seats admin · Vacant Seat</title>
+    <title>Admin · Vacant Seat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   </head>
-  <body class="admin">
+  <body class="adm">
+    <header class="band">
+      <nav class="top">
+        <a class="brand" href="/"><img src="/vacant-seat-logo.svg" alt="Vacant Seat" width="70" height="35" /></a>
+        <div class="tabs" role="tablist">
+          <button class="tab on" data-view="all" type="button">Everyone</button>
+          <button class="tab" data-view="seats" type="button">On a seat</button>
+          <button class="tab" data-view="guests" type="button">Guests</button>
+        </div>
+        <div class="top-r">
+          <button class="icon" data-refresh type="button" aria-label="Refresh" title="Refresh">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+          </button>
+          <button class="icon" data-logout type="button" aria-label="Sign out" title="Sign out">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/></svg>
+          </button>
+        </div>
+      </nav>
+
+      <div class="head">
+        <div>
+          <h1>Sign-ups</h1>
+          <p class="sub">One Vacant Seat EXB · Sat 9 Jan · Bali Recreational Centre</p>
+        </div>
+        <button class="pill" data-csv type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          Download CSV
+        </button>
+      </div>
+
+      <div class="bar">
+        <div class="chips" data-seats></div>
+        <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" placeholder="Search name or email" data-q /></label>
+      </div>
+    </header>
+
     <main>
-      <h1>Seats admin</h1>
-      <form class="login">
+      <form class="login" hidden>
+        <h2>Admin</h2>
+        <p>Enter the admin password to see everyone who has signed up.</p>
         <input name="pass" type="password" placeholder="Admin password" autocomplete="current-password" required />
         <button type="submit">Open</button>
       </form>
       <p class="msg" role="status"></p>
-      <section class="board" hidden></section>
+      <section class="grid" aria-live="polite"></section>
     </main>
+
     <script>
-      const form = document.querySelector<HTMLFormElement>('.login')!;
-      const board = document.querySelector<HTMLElement>('.board')!;
-      const msg = document.querySelector<HTMLElement>('.msg')!;
+      type Person = { name: string; email: string; at: string };
+      type Seat = { id: string; label: string; open: boolean; people: Person[] };
+      type Card = { kind: 'seat' | 'guest'; name: string; email: string; at: string; seat?: Seat; n: number; ticket: string };
+
+      const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+      const form = $<HTMLFormElement>('.login'), grid = $('.grid'), msg = $('.msg'), chips = $('[data-seats]'), q = $<HTMLInputElement>('[data-q]');
       let pass = sessionStorage.getItem('vs-admin') ?? '';
-      const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-      type Seat = { id: string; label: string; open: boolean; people: { name: string; email: string; at: string }[] };
-      const render = (seats: Seat[], cap: number) => {
-        board.hidden = false; form.hidden = true;
-        const nextClosed = seats.find((s) => !s.open);
-        board.innerHTML = seats.map((s) => `
-          <article class="${s.open ? 'open' : 'closed'}">
-            <header><h2>${s.label}</h2><span>${s.open ? `${s.people.length}/${cap}${s.people.length >= cap ? ' · full' : ''}` : 'locked'}</span></header>
-            ${s.open ? `<ol>${s.people.map((p) => `<li><b>${esc(p.name)}</b> <a href="mailto:${esc(p.email)}">${esc(p.email)}</a> <time>${esc(new Date(p.at.replace(' ', 'T')).toLocaleString('en-GB'))}</time></li>`).join('') || '<li class="none">No one yet</li>'}</ol>`
-              : s === nextClosed ? `<button data-open="${s.id}">Open ${s.label}</button>` : ''}
-          </article>`).join('') + `<p class="csv"><button data-csv>Download everyone (CSV)</button> <button data-refresh>Refresh</button></p>`;
-        (board as any)._seats = seats;
+      let seats: Seat[] = [], guests: { email: string; at: string }[] = [], cap = 10;
+      let view: 'all' | 'seats' | 'guests' = 'all', seatFilter = '';
+      const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+      const when = (s: string) => { const d = new Date(String(s).replace(' ', 'T')); return isNaN(+d) ? '—' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
+      const initials = (s: string) => (s.replace(/@.*/, '').match(/[A-Za-z0-9]/g) ?? ['?']).slice(0, 2).join('').toUpperCase();
+      // a colour per seat, like the chair stickers; guests in ink
+      const tint: Record<string, string> = { a: '#ED6E0F', b: '#3d5bff', c: '#2f9e5b', d: '#c2338a' };
+
+      const cards = (): Card[] => {
+        const s: Card[] = seats.flatMap((st) => st.people.map((p, i) => ({ kind: 'seat' as const, name: p.name, email: p.email, at: p.at, seat: st, n: i + 1,
+          ticket: `${st.label.slice(-1)}${String(i + 1).padStart(2, '0')}-${p.name.toUpperCase()}` })));
+        const g: Card[] = guests.map((x, i) => ({ kind: 'guest' as const, name: x.email.split('@')[0], email: x.email, at: x.at, n: i + 1, ticket: `G${String(i + 1).padStart(4, '0')}` }));
+        return [...s, ...g];
       };
+
+      const renderChips = () => {
+        const nextClosed = seats.find((s) => !s.open);
+        chips.innerHTML = [`<button class="chip ${seatFilter === '' ? 'on' : ''}" data-seat="">All seats</button>`,
+          ...seats.map((s) => s.open
+            ? `<button class="chip ${seatFilter === s.id ? 'on' : ''}" data-seat="${s.id}"><i style="background:${tint[s.id] ?? '#0d0d0d'}"></i>${esc(s.label)} <em>${s.people.length}/${cap}</em></button>`
+            : `<span class="chip off">${esc(s.label)} <em>locked</em>${s === nextClosed ? ` <button class="open-seat" data-open="${s.id}">Open</button>` : ''}</span>`)].join('');
+        chips.hidden = view === 'guests';
+      };
+
+      const render = () => {
+        const term = q.value.trim().toLowerCase();
+        let list = cards();
+        if (view === 'seats') list = list.filter((c) => c.kind === 'seat');
+        if (view === 'guests') list = list.filter((c) => c.kind === 'guest');
+        if (seatFilter && view !== 'guests') list = list.filter((c) => c.kind === 'guest' ? view === 'all' && false : c.seat?.id === seatFilter);
+        if (term) list = list.filter((c) => (c.name + ' ' + c.email).toLowerCase().includes(term));
+        renderChips();
+        const total = seats.reduce((n, s) => n + s.people.length, 0);
+        msg.textContent = '';
+        document.title = `Admin (${total} on seats · ${guests.length} guests) · Vacant Seat`;
+        grid.innerHTML = list.length ? list.map((c) => `
+          <article class="card">
+            <div class="who">
+              <span class="av" style="--c:${c.kind === 'seat' ? tint[c.seat!.id] ?? '#0d0d0d' : '#0d0d0d'}">${esc(initials(c.name))}</span>
+              <h3>${esc(c.kind === 'seat' ? c.name : c.email.split('@')[0])}</h3>
+              <p class="role">${c.kind === 'seat' ? `${esc(c.seat!.label)} · #${c.n} on the list` : `Guest #${c.n}`}</p>
+              <span class="tag ${c.kind}">${c.kind === 'seat' ? 'Wants to sit' : 'Watching'}</span>
+            </div>
+            <div class="info">
+              <a href="mailto:${esc(c.email)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>${esc(c.email)}</a>
+              <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16v10H4zM9 7v10"/></svg>${esc(c.ticket)}</span>
+            </div>
+            <dl class="foot">
+              <div><dt>${c.kind === 'seat' ? 'Seat' : 'List'}</dt><dd>${c.kind === 'seat' ? esc(c.seat!.label) : 'Guest list'}</dd></div>
+              <div><dt>Signed up</dt><dd>${esc(when(c.at))}</dd></div>
+            </dl>
+          </article>`).join('')
+          : `<p class="empty">${term ? 'No one matches that search.' : 'No one here yet.'}</p>`;
+        $('.band').classList.add('in');
+      };
+
       const api = async (method: string, body?: unknown) => {
         const r = await fetch('/api/rsvp/admin', { method, headers: { 'x-admin-key': pass, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error || 'Something went wrong.');
         return j;
       };
+      const take = (j: any) => { seats = j.seats ?? []; guests = j.guests ?? guests; cap = j.capacity ?? cap; };
       const load = async () => {
         msg.textContent = 'Loading…';
-        try { const j = await api('GET'); sessionStorage.setItem('vs-admin', pass); render(j.seats, j.capacity); msg.textContent = ''; }
-        catch (e) { msg.textContent = (e as Error).message; form.hidden = false; board.hidden = true; }
+        try { take(await api('GET')); sessionStorage.setItem('vs-admin', pass); form.hidden = true; document.body.classList.add('in'); render(); }
+        catch (e) { msg.textContent = (e as Error).message; form.hidden = false; document.body.classList.remove('in'); grid.innerHTML = ''; }
       };
+
       form.addEventListener('submit', (e) => { e.preventDefault(); pass = (form.elements.namedItem('pass') as HTMLInputElement).value; load(); });
-      board.addEventListener('click', async (e) => {
-        const t = e.target as HTMLElement;
-        if (t.dataset.refresh !== undefined) return load();
-        if (t.dataset.open) {
+      q.addEventListener('input', render);
+      document.addEventListener('click', async (e) => {
+        const t = (e.target as HTMLElement).closest<HTMLElement>('button');
+        if (!t) return;
+        if (t.dataset.view) { view = t.dataset.view as any; document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b === t)); if (view === 'guests') seatFilter = ''; render(); }
+        else if (t.dataset.seat !== undefined) { seatFilter = t.dataset.seat; render(); }
+        else if (t.dataset.refresh !== undefined) load();
+        else if (t.dataset.logout !== undefined) { sessionStorage.removeItem('vs-admin'); pass = ''; location.reload(); }
+        else if (t.dataset.open) {
           if (!confirm(`Open ${t.dataset.open.toUpperCase()}? People will be able to reserve it straight away.`)) return;
           msg.textContent = 'Opening…';
-          try { const j = await api('POST', { open: t.dataset.open }); render(j.seats, j.capacity); msg.textContent = ''; } catch (err) { msg.textContent = (err as Error).message; }
+          try { take(await api('POST', { open: t.dataset.open })); render(); } catch (err) { msg.textContent = (err as Error).message; }
         }
-        if (t.dataset.csv !== undefined) {
-          const seats: Seat[] = (board as any)._seats ?? [];
-          const rows = [['seat', 'position', 'nickname', 'email', 'reserved_at'], ...seats.flatMap((s) => s.people.map((p, i) => [s.label, String(i + 1), p.name, p.email, p.at]))];
+        else if (t.dataset.csv !== undefined) {
+          const rows = [['type', 'seat', 'position', 'nickname', 'email', 'ticket', 'signed_up'],
+            ...cards().map((c) => [c.kind === 'seat' ? 'sit' : 'guest', c.seat?.label ?? '', String(c.n), c.kind === 'seat' ? c.name : '', c.email, c.ticket, c.at])];
           const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-          const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: 'vacant-seat-rsvps.csv' });
-          a.click();
+          Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: 'vacant-seat-signups.csv' }).click();
         }
       });
-      if (pass) load();
+      if (pass) load(); else form.hidden = false;
     </script>
   </body>
 </html>
-<style>
-  body.admin { margin: 0; background: #f2f2f0; color: #0d0d0d; font: 500 15px/1.4 Inter, system-ui, sans-serif; }
-  main { max-width: 720px; margin: 0 auto; padding: 40px 20px 80px; }
-  h1 { font-size: 28px; margin: 0 0 20px; }
-  .login { display: flex; gap: 8px; }
-  input, button { font: inherit; padding: 10px 14px; border: 1px solid #0d0d0d; border-radius: 2px; background: #fff; }
-  button { background: #062e26; color: #fff; border-color: #062e26; cursor: pointer; }
-  .msg { min-height: 1.4em; color: #c62828; }
-  article { background: #fff; border: 1px solid #0d0d0d; border-radius: 2px; padding: 14px 16px; margin: 0 0 12px; }
-  article.closed { opacity: .65; }
-  article header { display: flex; justify-content: space-between; align-items: baseline; }
-  h2 { font-size: 18px; margin: 0; }
-  ol { margin: 10px 0 0; padding-left: 22px; }
-  li { margin: 4px 0; } li a { color: #0d0d0d; } li time { color: #646464; font-size: 13px; }
-  li.none { list-style: none; margin-left: -22px; color: #646464; }
-  article button { margin-top: 10px; }
-  .csv button + button { background: #fff; color: #0d0d0d; border-color: #0d0d0d; }
+<style is:global>
+  body.adm { margin: 0; min-height: 100vh; background: #f2f2f0; color: #0d0d0d; font: 400 14px/1.4 Inter, system-ui, sans-serif; }
+  body.adm button { font: inherit; cursor: pointer; }
+  /* the dark band: nav, title, filters; the cards start inside it and run on down the paper */
+  .band { background: #0f1412; color: #f2f2f0; padding: 22px clamp(16px, 4vw, 48px) 120px; }
+  body:not(.in) .band .tabs, body:not(.in) .band .top-r, body:not(.in) .band .bar, body:not(.in) .band .pill { visibility: hidden; }
+  .top { display: flex; align-items: center; gap: 24px; padding-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .brand img { display: block; width: 70px; height: auto; filter: invert(1); }
+  .tabs { display: flex; gap: 4px; margin: 0 auto; }
+  .tab { padding: 10px 18px; border: 0; border-radius: 999px; background: transparent; color: #9aa19e; font-weight: 500; }
+  .tab:hover { color: #f2f2f0; }
+  .tab.on { background: #222a27; color: #fff; }
+  .top-r { display: flex; gap: 8px; }
+  .icon { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.12); border-radius: 999px; background: #161d1a; color: #f2f2f0; }
+  .icon:hover { background: #222a27; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 34px 0 22px; }
+  h1 { margin: 0; font: 800 clamp(30px, 3.4vw, 44px)/.9 'PP Nikkei Journal', Inter, sans-serif; letter-spacing: -0.02em; text-transform: uppercase; }
+  .sub { margin: 10px 0 0; color: #9aa19e; font-size: 13px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border: 0; border-radius: 999px; background: #ED6E0F; color: #fff; font-weight: 600; white-space: nowrap; }
+  .pill:hover { background: #ff7d1c; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; background: transparent; color: #f2f2f0; font-weight: 500; }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; }
+  .chip em { font-style: normal; color: #9aa19e; font-size: 12px; }
+  .chip.on { background: #f2f2f0; color: #0d0d0d; border-color: #f2f2f0; } .chip.on em { color: #555; }
+  .chip.off { color: #6c7471; border-style: dashed; }
+  .open-seat { margin-left: 4px; padding: 4px 10px; border: 0; border-radius: 999px; background: #ED6E0F; color: #fff; font-size: 12px; font-weight: 600; }
+  .search { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; height: 40px; min-width: 240px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; color: #9aa19e; }
+  .search input { flex: 1; border: 0; outline: 0; background: transparent; color: #f2f2f0; font: inherit; }
+
+  main { padding: 0 clamp(16px, 4vw, 48px) 80px; margin-top: -96px; }
+  .msg { min-height: 1.2em; margin: 0 0 12px; color: #f2f2f0; }
+  body.in .msg { color: #c62828; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 18px; }
+  .card { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05);
+    animation: up 420ms cubic-bezier(0,0,0,1) both; }
+  @keyframes up { from { opacity: 0; transform: translateY(10px); } }
+  .who { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 18px 10px 10px; }
+  .av { width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; background: var(--c); color: #fff; font: 700 20px/1 Inter, sans-serif; box-shadow: 0 0 0 4px #fff, 0 0 0 5px #e6e6e3; }
+  .who h3 { margin: 14px 0 2px; font: 600 16px/1.3 Inter, system-ui, sans-serif; letter-spacing: 0; text-transform: none; word-break: break-word; }
+  .role { margin: 0; color: #8a8f8d; font-size: 12.5px; }
+  .tag { margin-top: 10px; padding: 4px 12px; border-radius: 999px; font: 700 11px/1.4 Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+  .tag.seat { background: #e8f3ec; color: #1f6b42; }
+  .tag.guest { background: #ececea; color: #4a4f4d; }
+  .info { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: #f6f6f4; font-size: 12.5px; }
+  .info a, .info span { display: flex; align-items: center; gap: 8px; min-width: 0; color: #2b2f2d; text-decoration: none; }
+  .info a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .info a:hover { text-decoration: underline; }
+  .info svg { flex: none; color: #8a8f8d; }
+  .foot { margin: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: #fdeee2; }
+  .foot div { display: flex; justify-content: space-between; gap: 8px; }
+  .foot dt { color: #7a6a5e; font-size: 12px; } .foot dd { margin: 0; font-weight: 600; font-size: 13px; }
+  .empty { grid-column: 1 / -1; margin: 0; padding: 48px; border-radius: 20px; background: #fff; text-align: center; color: #8a8f8d; }
+
+  .login { max-width: 360px; margin: 0 auto; padding: 28px; border-radius: 20px; background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.06); display: flex; flex-direction: column; gap: 12px; }
+  .login[hidden] { display: none; }
+  .login h2 { margin: 0; font-size: 20px; } .login p { margin: 0; color: #646464; }
+  .login input { padding: 12px 14px; border: 1px solid #d6d6d3; border-radius: 12px; font: inherit; }
+  .login button { padding: 12px; border: 0; border-radius: 999px; background: #0d0d0d; color: #fff; font-weight: 600; }
+
+  @media (max-width: 720px) {
+    .top { flex-wrap: wrap; } .tabs { order: 3; width: 100%; margin: 4px 0 0; overflow-x: auto; }
+    .head { flex-direction: column; align-items: flex-start; }
+    .search { min-width: 0; width: 100%; }
+  }
 </style>

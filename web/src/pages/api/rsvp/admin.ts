@@ -1,8 +1,9 @@
-// Admin: GET → every seat with names + emails; POST { open: 'b' } → opens that seat.
+// Admin: GET → every seat with names + emails, plus the guest list; POST { open: 'b' } → opens that seat.
 // Needs the header x-admin-key to match the ADMIN_PASSWORD env var.
 import type { APIRoute } from 'astro';
 import { env, json } from '../../../lib/rsvp-otp';
 import { capacity, openSeat, seatState } from '../../../lib/rsvp-seats';
+import { guestList } from '../../../lib/people';
 export const prerender = false;
 
 function guard(request: Request) {
@@ -14,7 +15,10 @@ function guard(request: Request) {
 
 export const GET: APIRoute = async ({ request }) => {
   const g = guard(request); if (g.error) return g.error;
-  try { return json({ capacity: capacity(), seats: await seatState(g.key!) }); }
+  try {
+    const [seats, gl] = await Promise.all([seatState(g.key!), guestList(g.key!).catch(() => ({ guests: [] as { email: string; at: string }[] }))]);
+    return json({ capacity: capacity(), seats, guests: gl.guests });
+  }
   catch (e) { console.error('[rsvp/admin]', (e as Error).message); return json({ error: "Couldn't load seats." }, 502); }
 };
 
