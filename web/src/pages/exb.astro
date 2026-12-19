@@ -333,7 +333,7 @@ import PageCurtain from '../components/PageCurtain.astro';
         const bn = document.querySelector<HTMLElement>('.card .banner'), bp = bn?.querySelector('p');
         if (bn && bp) {
           const dot = '<svg class="bn-dot" viewBox="0 0 6 6" aria-hidden="true"><line x1="0.6" y1="5.4" x2="2.4" y2="0.4" stroke-width="1.6" /><line x1="2.2" y1="5.8" x2="4.1" y2="0.6" stroke-width="1.5" /><line x1="3.9" y1="5.3" x2="5.6" y2="0.9" stroke-width="1.7" /><line x1="0.3" y1="3.4" x2="5.5" y2="2.6" stroke-width="1" opacity=".8" /></svg>';
-          bp.innerHTML = 'One' + dot + 'vacant' + dot + 'seat&nbsp;exb';
+          bp.innerHTML = 'One' + dot + 'vacant' + dot + 'seat<span class="bn-gap"></span>exb';
           bp.setAttribute('aria-label', 'One Vacant Seat EXB');
           hatch(bn, 4242).full();
         }
@@ -572,6 +572,7 @@ import PageCurtain from '../components/PageCurtain.astro';
   body.exb .card .banner p { z-index: 1; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; font-size: 30px; letter-spacing: -0.02em; color: #0d0d0d;
     text-box: none; line-height: 1; text-shadow: 0px 0px 0 #f2f2f0, 2px 0px 0 #f2f2f0, -2px 0px 0 #f2f2f0, 0px 2px 0 #f2f2f0, 0px -2px 0 #f2f2f0, 1.5px 1.5px 0 #f2f2f0, -1.5px -1.5px 0 #f2f2f0, 1.5px -1.5px 0 #f2f2f0, -1.5px 1.5px 0 #f2f2f0; }
   body.exb .card .banner .bn-dot { display: inline-block; width: 11px; height: 11px; margin: 0 4px; overflow: visible; filter: drop-shadow(1.5px 0 0 #f2f2f0) drop-shadow(-1.5px 0 0 #f2f2f0) drop-shadow(0 1.5px 0 #f2f2f0) drop-shadow(0 -1.5px 0 #f2f2f0); }
+  body.exb .card .banner .bn-gap { display: inline-block; width: .38em; }   /* a proper word space before EXB (the display face's own space is tight) */
   body.exb .card .banner .bn-dot line { stroke: #0d0d0d; stroke-linecap: butt; }
   /* the rest of the card in the site's style (exb only): square, bold uppercase, hand-drawn frames, hatching, strikes */
   body.exb .form.has-mode .submit { border-radius: 0; height: 44px; font: 700 13px/1 'Inter', var(--font-body); letter-spacing: .72px; text-transform: uppercase; }
