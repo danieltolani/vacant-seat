@@ -24,6 +24,8 @@ import '../styles/global.css';
           <button class="tab on" data-view="all" type="button">Everyone</button>
           <button class="tab" data-view="seats" type="button">On a seat</button>
           <button class="tab" data-view="guests" type="button">Guests</button>
+          <span class="tdiv" aria-hidden="true"></span>
+          <button class="tab" data-view="analytics" type="button">Analytics</button>
         </div>
         <div class="top-r">
           <button class="icon" data-refresh type="button" aria-label="Refresh" title="Refresh">
@@ -37,8 +39,8 @@ import '../styles/global.css';
 
       <div class="head">
         <div>
-          <h1>Sign-ups</h1>
-          <p class="sub">One Vacant Seat EXB · Sat 9 Jan · Bali Recreational Centre</p>
+          <h1 data-h1>Sign-ups</h1>
+          <p class="sub" data-sub>One Vacant Seat EXB · Sat 9 Jan · Bali Recreational Centre</p>
         </div>
         <button class="pill" data-csv type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
@@ -48,6 +50,10 @@ import '../styles/global.css';
 
       <div class="bar">
         <div class="chips" data-seats></div>
+        <div class="chips a-only" data-asub></div>
+        <div class="range a-only" data-range>
+          <button type="button" data-r="today">Today</button><button type="button" data-r="7d" class="on">7 days</button><button type="button" data-r="30d">30 days</button><button type="button" data-r="all">All time</button>
+        </div>
         <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input type="search" placeholder="Search name or email" data-q /></label>
         <button class="ghost danger" data-clear type="button" hidden></button>
@@ -63,7 +69,10 @@ import '../styles/global.css';
       </form>
       <p class="msg" role="status"></p>
       <section class="grid" aria-live="polite"></section>
+      <section class="ana a-only" data-ana aria-live="polite"></section>
     </main>
+    <div class="scrim" data-scrim hidden></div>
+    <aside class="drawer" data-drawer hidden aria-label="Visitor"></aside>
 
     <script>
       type Person = { name: string; email: string; at: string };
@@ -74,7 +83,7 @@ import '../styles/global.css';
       const form = $<HTMLFormElement>('.login'), grid = $('.grid'), msg = $('.msg'), chips = $('[data-seats]'), q = $<HTMLInputElement>('[data-q]');
       let pass = sessionStorage.getItem('vs-admin') ?? '';
       let seats: Seat[] = [], guests: { email: string; at: string }[] = [], cap = 10;
-      let view: 'all' | 'seats' | 'guests' = 'all', seatFilter = '';
+      let view: 'all' | 'seats' | 'guests' | 'analytics' = 'all', seatFilter = '';
       const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
       // Resend sends times like "2026-12-19 09:10:14.48+00" (a +00 offset browsers won't parse), so read the parts out; times are UTC
       const toDate = (s: string) => {
@@ -103,6 +112,12 @@ import '../styles/global.css';
       };
 
       const render = () => {
+        const isA = view === 'analytics';
+        document.body.classList.toggle('ana-on', isA);
+        $('[data-h1]').textContent = isA ? 'Analytics' : 'Sign-ups';
+        $('[data-sub]').textContent = isA ? 'Everyone who visits onevacantseat.com · Times in WAT (Lagos)' : 'One Vacant Seat EXB · Sat 9 Jan · Bali Recreational Centre';
+        q.placeholder = !isA || aSub === 'signups' ? 'Search name or email' : 'Search email, city or visitor ID';
+        if (isA) { msg.textContent = ''; renderA(); $('.band').classList.add('in'); return; }
         const term = q.value.trim().toLowerCase();
         let list = cards();
         if (view === 'seats') list = list.filter((c) => c.kind === 'seat');
@@ -144,6 +159,146 @@ import '../styles/global.css';
         $('.band').classList.add('in');
       };
 
+      // ---------- Analytics (visits come from /api/rsvp/analytics; no IP addresses are stored) ----------
+      type V = { id: string; email?: string; first: number; last: number; visits: number; views: number; city?: string; country?: string; device?: string; kind?: string; src?: string; signedAt?: number; signedVisit?: number; signedAs?: string; page?: string };
+      type SU = { name: string; email: string; as: string; kind: 'seat' | 'guest'; at: string; visitor?: V };
+      let aSub: 'overview' | 'visitors' | 'signups' | 'returning' = 'overview', aRange = '7d', aLimit = 50, A: any = null;
+      const ana = $('[data-ana]'), asub = $('[data-asub]'), drawer = $('[data-drawer]'), scrim = $('[data-scrim]');
+      const ms = (n: number) => (n ? when(new Date(n).toISOString()) : '—');
+      const ago = (n: number) => { const s = (Date.now() - n) / 1000; return s < 60 ? 'now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : ms(n); };
+      const num = (n: number) => Number(n || 0).toLocaleString('en-GB');
+      const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
+      const seatId = (label?: string) => (label?.match(/^Seat ([A-D])$/)?.[1] ?? '').toLowerCase();
+      const vName = (v: V) => (v.email ? v.email.split('@')[0] : 'Anonymous');
+      const vAv = (v: V, size = 36) => { const c = v.signedAs ? (tint[seatId(v.signedAs)] ?? '#0d0d0d') : ''; return c ? `<span class="av sm" style="--c:${c};--s:${size}px">${esc(initials(vName(v)))}</span>` : `<span class="av sm anon" style="--s:${size}px">?</span>`; };
+      const vTag = (v: V) => (v.signedAs ? `<span class="tag ${v.signedAs === 'Guest list' ? 'guest' : 'seat'}">${esc(v.signedAs === 'Guest list' ? 'Guest' : v.signedAs)}</span>` : '<span class="tag visitor">Visitor</span>');
+      const where = (v: V) => esc([v.city, v.country].filter(Boolean).join(', ') || '—');
+      const since = () => (A?.days?.length ? new Date(`${A.days[0].day}T00:00:00+01:00`).getTime() : 0);
+      const signupsInRange = (): SU[] => (A?.signups ?? []).filter((s: SU) => +toDate(s.at) >= since()).sort((a: SU, b: SU) => +toDate(b.at) - +toDate(a.at));
+      const delta = (cur: number, prev: number) => {
+        if (aRange === 'all') return '';
+        if (!prev) return cur ? '<span class="tag seat">New</span>' : '';
+        const d = Math.round(((cur - prev) / prev) * 100);
+        return `<span class="tag ${d >= 0 ? 'seat' : 'guest'}">${d >= 0 ? '+' : '−'}${Math.abs(d)}%</span>`;
+      };
+      const tile = (label: string, value: string, tag: string, note: string) => `<div class="tile"><p class="tl">${label}</p><p class="tv">${value}</p><p class="tn">${tag}<span>${note}</span></p></div>`;
+      const bars = (title: string, right: string, rows: [string, number][], label = (k: string) => esc(k)) => {
+        const total = rows.reduce((n, r) => n + r[1], 0);
+        return `<div class="panel"><div class="ph"><h3>${title}</h3><span>${right}</span></div>${rows.length ? rows.map(([k, n]) => `<div class="hb"><p><span>${label(k)}</span><b>${num(n)}</b></p><i><em style="width:${Math.max(2, pct(n, total))}%"></em></i></div>`).join('') : '<p class="none">Nothing yet.</p>'}</div>`;
+      };
+      const PAGE: Record<string, string> = { '/': 'Home', '/exb': 'Exhibition', '/rsvp': 'Reserve a seat', '/cancel': 'Cancel', '/allergies': 'Food allergies', '/unsubscribe': 'Unsubscribe', '/privacy': 'Privacy' };
+      const dayLabel = (d: string, last: boolean) => (last ? 'Today' : new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
+
+      const renderA = () => {
+        const vis: V[] = A?.visitors ?? [];
+        const back = vis.filter((v) => v.visits > 1);
+        asub.innerHTML = ([['overview', 'Overview', ''], ['visitors', 'Visitors', A?.on ? num(A.totals.visitorsInRange) : ''], ['signups', 'Sign-ups', A?.on ? num(signupsInRange().length) : ''], ['returning', 'Came back', A?.on ? num(back.length) : '']] as const)
+          .map(([k, l, n]) => `<button class="chip ${aSub === k ? 'on' : ''}" data-asub="${k}">${l}${n ? ` <em>${n}</em>` : ''}</button>`).join('');
+        $('[data-range]').hidden = false;
+        if (!A) { ana.innerHTML = '<p class="empty">Loading…</p>'; return; }
+        if (A.error) { ana.innerHTML = `<p class="empty">${esc(A.error)}</p>`; return; }
+        if (!A.on) { ana.innerHTML = `<div class="panel off"><h3>Analytics isn't switched on yet</h3><p>It needs a small free database. In Vercel, open the project, go to Storage, add <b>Upstash for Redis</b> (free plan) and connect it to this project, then redeploy. Visits start counting from then.</p></div>`; return; }
+        const t = A.totals, term = q.value.trim().toLowerCase();
+        if (aSub === 'overview') {
+          const su = signupsInRange().length, max = Math.max(1, ...A.chart.map((c: any) => c.visits));
+          const best = [...A.chart].sort((a: any, b: any) => b.visits - a.visits)[0];
+          ana.innerHTML = `
+            <div class="tiles">
+              ${tile('Visits', num(t.visits), delta(t.visits, t.prevVisits), aRange === 'all' ? 'last 120 days' : 'vs the period before')}
+              ${tile('Unique visitors', num(t.unique), delta(t.unique, t.prevUnique), 'people or devices')}
+              ${tile('Came back', num(t.returning), `<span class="tag new">${pct(t.returning, t.unique)}%</span>`, 'of visitors returned')}
+              ${tile('Signed up', num(su), `<span class="tag new">${pct(su, t.unique)}%</span>`, 'of visitors signed up')}
+              ${tile('On the site now', num(t.onNow), '<span class="tag seat">Live</span>', 'in the last 5 minutes')}
+            </div>
+            <div class="row2">
+              <div class="panel chart">
+                <div class="ph"><h3>Visits and sign-ups, last 14 days</h3><span class="legend"><i class="lv"></i>Visits <i class="ls"></i>Sign-ups</span></div>
+                <div class="plot">${A.chart.map((c: any, k: number) => `<div class="col" title="${esc(dayLabel(c.day, false))}: ${c.visits} visits, ${c.signups} sign-ups"><div class="bars"><i class="bv" style="height:${(c.visits / max) * 100}%"></i><i class="bs" style="height:${(c.signups / max) * 100}%"></i></div><span class="${k === 13 ? 'today' : ''}">${dayLabel(c.day, k === 13)}</span></div>`).join('')}</div>
+                <p class="csum">${best?.visits ? `Busiest day: ${esc(dayLabel(best.day, best === A.chart[13]))}, with ${num(best.visits)} visits and ${num(best.signups)} sign-ups.` : 'No visits counted yet.'}</p>
+              </div>
+              <div class="panel now">
+                <div class="ph"><h3>Right now</h3><span class="live"><i></i>${num(t.onNow)} on the site</span></div>
+                ${A.latest.length ? A.latest.map((v: V) => `<button class="nrow" data-vid="${esc(v.id)}">${vAv(v, 34)}<span class="nw"><b>${esc(vName(v))}</b><small>${esc(v.signedAs ?? v.id)} · on ${esc(v.page ?? '/')}${v.city ? ' · ' + esc(v.city) : ''}</small></span><small class="${Date.now() - v.last < 60000 ? 'go' : ''}">${ago(v.last)}</small></button>`).join('') : '<p class="none">No one yet.</p>'}
+              </div>
+            </div>
+            <div class="row3">
+              ${bars('Where they come from', 'Visits', A.sources)}
+              ${bars('Most visited pages', 'Views', A.pages, (k) => `${esc(PAGE[k] ?? '')}&nbsp; <code>${esc(k)}</code>`)}
+              ${bars('Devices', 'Visits', A.devices)}
+            </div>`;
+          return;
+        }
+        if (aSub === 'signups') {
+          const list = signupsInRange().filter((s) => !term || (s.name + ' ' + s.email).toLowerCase().includes(term));
+          ana.innerHTML = `<div class="panel"><div class="ph"><h3>${num(list.length)} sign-ups</h3><span>Newest first</span></div>
+            <div class="tw"><div class="tbl su"><div class="th"><span>Person</span><span>Signed up as</span><span>Signed up at</span><span>First visit</span><span>Visits before</span><span>Came back since</span><span>Last seen</span></div>
+            ${list.slice(0, aLimit).map((s) => { const v = s.visitor; const backN = v ? v.visits - (v.signedVisit ?? v.visits) : 0;
+              const inner = `<span class="pp"><span class="av sm" style="--c:${s.kind === 'seat' ? tint[seatId(s.as)] ?? '#0d0d0d' : '#0d0d0d'};--s:36px">${esc(initials(s.name))}</span><span><b>${esc(s.name)}</b><small>${esc(s.email)}</small></span></span>
+                <span><span class="tag ${s.kind}">${s.kind === 'seat' ? 'Wants to sit' : 'Watching'}</span></span><span>${esc(when(s.at))}</span>
+                <span>${v ? ms(v.first) : '—'}</span><span>${v ? (v.signedVisit === 1 ? '1st visit' : `${v.signedVisit} visits`) : '—'}</span>
+                <span>${v ? `<span class="cnt ${backN ? 'hot' : ''}">${backN ? `${backN} ${backN === 1 ? 'time' : 'times'}` : 'Not yet'}</span>` : '—'}</span><span>${v ? ms(v.last) : '—'}</span>`;
+              return v ? `<button class="tr" data-vid="${esc(v.id)}">${inner}</button>` : `<div class="tr">${inner}</div>`; }).join('') || '<p class="none">No sign-ups in this period.</p>'}
+            </div></div>${list.length > aLimit ? '<div class="tf"><span></span><button class="more-btn" data-more>Show more</button></div>' : ''}
+            <p class="note">A dash means they signed up before visit counting started, or on the /rsvp page, which isn't counted yet.</p></div>`;
+          return;
+        }
+        const list = (aSub === 'returning' ? back : vis).filter((v) => !term || [v.email, v.id, v.city, v.country, v.device].join(' ').toLowerCase().includes(term));
+        ana.innerHTML = `<div class="panel"><div class="ph"><h3>${num(aSub === 'returning' ? list.length : term ? list.length : t.visitorsInRange)} ${aSub === 'returning' ? 'visitors who came back' : 'visitors'}</h3><span>Last visit, newest first</span></div>
+          <div class="tw"><div class="tbl vi"><div class="th"><span>Visitor</span><span>Where</span><span>Device</span><span>First visit</span><span>Last visit</span><span>Visits</span><span>Status</span></div>
+          ${list.slice(0, aLimit).map((v) => `<button class="tr" data-vid="${esc(v.id)}"><span class="pp">${vAv(v)}<span><b>${esc(vName(v))}</b><small class="${v.email ? '' : 'mono'}">${esc(v.email ?? v.id)}</small></span></span>
+            <span>${where(v)}</span><span>${esc(v.device ?? '—')}</span><span>${ms(v.first)}</span><span>${ms(v.last)}</span><span><span class="cnt ${v.visits > 1 ? 'hot' : ''}">${num(v.visits)}</span></span><span>${vTag(v)}</span></button>`).join('') || '<p class="none">No visitors in this period.</p>'}
+          </div></div><div class="tf"><span>Showing ${Math.min(aLimit, list.length)} of ${num(list.length)} · Visits from the same browser are grouped under one visitor ID</span>${list.length > aLimit ? '<button class="more-btn" data-more>Show more</button>' : ''}</div></div>`;
+      };
+
+      const loadA = async () => {
+        A = null; render();
+        try {
+          const r = await fetch(`/api/rsvp/analytics?range=${aRange}`, { headers: { 'x-admin-key': pass } });
+          const j = await r.json().catch(() => ({}));
+          A = r.ok ? j : { error: j.error || 'Something went wrong.' };
+        } catch { A = { error: "Couldn't load analytics." }; }
+        if (view === 'analytics') render();
+      };
+
+      const closeVisitor = () => { drawer.hidden = true; scrim.hidden = true; };
+      scrim.addEventListener('click', closeVisitor);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !drawer.hidden) closeVisitor(); });
+      const openVisitor = async (id: string) => {
+        drawer.hidden = false; scrim.hidden = false;
+        drawer.innerHTML = '<div class="dh"><span>Visitor</span><button class="x" data-close aria-label="Close">✕</button></div><p class="none">Loading…</p>';
+        try {
+          const r = await fetch(`/api/rsvp/analytics?vid=${encodeURIComponent(id)}`, { headers: { 'x-admin-key': pass } });
+          const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Something went wrong.');
+          const v: V = j.visitor, visits: { at: number; src: string; pages: string[]; signup?: string }[] = j.visits;
+          const c = v.signedAs ? (tint[seatId(v.signedAs)] ?? '#0d0d0d') : '#c9c9c5';
+          drawer.innerHTML = `<div class="dh"><span>Visitor</span><button class="x" data-close aria-label="Close">✕</button></div>
+            <article class="card">
+              <div class="who"><span class="av" style="--c:${c}">${v.email ? esc(initials(vName(v))) : '?'}</span><h3>${esc(vName(v))}</h3>
+                <p class="role">${v.signedAs ? `${esc(v.signedAs)} · signed up on visit ${v.signedVisit ?? 1}` : 'Hasn’t signed up'}</p>${vTag(v)}</div>
+              <div class="info">${v.email ? `<a href="mailto:${esc(v.email)}">${esc(v.email)}</a>` : ''}<span class="mono">Visitor ID ${esc(v.id)}</span><span>${where(v)}</span><span>${esc(v.device ?? '—')}</span></div>
+              <dl class="foot"><div><dt>First visit</dt><dd>${ms(v.first)}</dd></div>${v.signedAt ? `<div><dt>Signed up</dt><dd>${ms(v.signedAt)}</dd></div>` : ''}<div><dt>Last visit</dt><dd>${ms(v.last)}</dd></div><div><dt>Visits</dt><dd>${num(v.visits)}${v.signedVisit ? ` (${v.visits - v.signedVisit} since signing up)` : ''}</dd></div></dl>
+            </article>
+            <div class="panel vh"><div class="ph"><h3>Every visit</h3><span>${num(v.visits)} ${v.visits === 1 ? 'visit' : 'visits'}</span></div>
+              ${visits.map((e, k) => `<div class="ve"><i class="${e.signup ? 'sg' : k === 0 && Date.now() - v.last < 300000 ? 'lv' : ''}"></i><div><p><b>${ms(e.at)}</b>${k === 0 && Date.now() - v.last < 300000 ? ' <span class="tag new">On the site now</span>' : ''}${e.signup ? ' <span class="tag seat">Sign-up</span>' : ''}</p>
+                <p>${e.signup ? `Signed up for ${esc(e.signup)}` : k === visits.length - 1 && v.visits <= visits.length ? 'First visit' : 'Came back'} · ${esc(e.src === 'Typed the address' ? 'typed the address' : 'from ' + e.src)}</p><code>${e.pages.map(esc).join('  →  ')}</code></div></div>`).join('')}
+            </div>`;
+        } catch (e) { drawer.querySelector('.none')!.textContent = (e as Error).message; }
+      };
+
+      const download = (name: string, rows: (string | number)[][]) => {
+        const csv = rows.map((r) => r.map((x) => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+        Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: name }).click();
+      };
+      const iso = (n?: number) => (n ? new Date(n).toISOString() : '');
+      const csvA = () => {
+        if (!A?.on) return;
+        if (aSub === 'signups') download('vacant-seat-signups-visits.csv', [['name', 'email', 'signed_up_as', 'signed_up_at', 'first_visit', 'visit_number_at_sign_up', 'came_back_since', 'last_seen'],
+          ...signupsInRange().map((s) => [s.name, s.email, s.as, s.at, iso(s.visitor?.first), s.visitor?.signedVisit ?? '', s.visitor ? s.visitor.visits - (s.visitor.signedVisit ?? s.visitor.visits) : '', iso(s.visitor?.last)])]);
+        else if (aSub === 'overview') download('vacant-seat-visits-by-day.csv', [['day', 'visits', 'page_views', 'returning_visits', 'sign_ups'], ...A.days.map((d: any) => [d.day, d.visits, d.views, d.returning, d.signups])]);
+        else download('vacant-seat-visitors.csv', [['visitor_id', 'email', 'city', 'country', 'device', 'first_visit', 'last_visit', 'visits', 'page_views', 'signed_up_as'],
+          ...(A.visitors as V[]).filter((v) => aSub !== 'returning' || v.visits > 1).map((v) => [v.id, v.email ?? '', v.city ?? '', v.country ?? '', v.device ?? '', iso(v.first), iso(v.last), v.visits, v.views, v.signedAs ?? ''])]);
+      };
+
       const api = async (method: string, body?: unknown) => {
         const r = await fetch('/api/rsvp/admin', { method, headers: { 'x-admin-key': pass, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
         const j = await r.json().catch(() => ({}));
@@ -168,9 +323,14 @@ import '../styles/global.css';
       document.addEventListener('click', async (e) => {
         const t = (e.target as HTMLElement).closest<HTMLElement>('button');
         if (!t) return;
-        if (t.dataset.view) { view = t.dataset.view as any; document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b === t)); if (view === 'guests') seatFilter = ''; render(); }
+        if (t.dataset.view) { view = t.dataset.view as any; document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b === t)); if (view === 'guests') seatFilter = ''; render(); if (view === 'analytics' && !A) loadA(); }
+        else if (t.dataset.asub) { aSub = t.dataset.asub as any; aLimit = 50; render(); }
+        else if (t.dataset.r) { aRange = t.dataset.r; aLimit = 50; document.querySelectorAll<HTMLElement>('[data-r]').forEach((b) => b.classList.toggle('on', b === t)); loadA(); }
+        else if (t.dataset.more !== undefined) { aLimit += 50; render(); }
+        else if (t.dataset.vid) openVisitor(t.dataset.vid);
+        else if (t.dataset.close !== undefined) closeVisitor();
         else if (t.dataset.seat !== undefined) { seatFilter = t.dataset.seat; render(); }
-        else if (t.dataset.refresh !== undefined) load();
+        else if (t.dataset.refresh !== undefined) { load(); if (view === 'analytics') loadA(); }
         else if (t.dataset.remove) {
           if (!confirm(`Take ${t.dataset.label} (${t.dataset.remove}) off Seat ${t.dataset.from!.toUpperCase()}? Their spot opens up for someone else. They won't be emailed.`)) return;
           await remove({ seat: t.dataset.from, email: t.dataset.remove }, 'Removing…');
@@ -193,6 +353,7 @@ import '../styles/global.css';
           msg.textContent = 'Opening…';
           try { take(await api('POST', { open: t.dataset.open })); render(); } catch (err) { msg.textContent = (err as Error).message; }
         }
+        else if (t.dataset.csv !== undefined && view === 'analytics') csvA();
         else if (t.dataset.csv !== undefined) {
           const rows = [['type', 'seat', 'position', 'nickname', 'email', 'ticket', 'signed_up'],
             ...cards().map((c) => [c.kind === 'seat' ? 'sit' : 'guest', c.seat?.label ?? '', String(c.n), c.kind === 'seat' ? c.name : '', c.email, c.ticket, c.at])];
@@ -277,6 +438,84 @@ import '../styles/global.css';
   .login h2 { margin: 0; font-size: 20px; } .login p { margin: 0; color: #646464; }
   .login input { padding: 12px 14px; border: 1px solid #d6d6d3; border-radius: 12px; font: inherit; }
   .login button { padding: 12px; border: 0; border-radius: 999px; background: #0d0d0d; color: #fff; font-weight: 600; }
+
+
+  /* ---------- Analytics tab ---------- */
+  .tdiv { width: 1px; height: 20px; margin: 0 6px; background: rgba(255,255,255,.14); align-self: center; }
+  body:not(.ana-on) .a-only { display: none !important; }
+  body.ana-on .grid, body.ana-on [data-seats], body.ana-on [data-clear] { display: none !important; }
+  .range { display: inline-flex; gap: 2px; padding: 4px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; }
+  .range button { padding: 7px 12px; border: 0; border-radius: 999px; background: transparent; color: #9aa19e; font-weight: 500; font-size: 13px; }
+  .range button:hover { color: #f2f2f0; }
+  .range button.on { background: #f2f2f0; color: #0d0d0d; }
+  .bar > .range { margin-left: auto; } body.ana-on .bar > .search { margin-left: 0; }
+  .ana { display: flex; flex-direction: column; gap: 18px; }
+  .panel { display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05); animation: up 420ms cubic-bezier(0,0,0,1) both; min-width: 0; }
+  .panel h3 { margin: 0; font: 600 16px/1.3 Inter, system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+  .panel.off p { margin: 0; color: #4a4f4d; max-width: 640px; }
+  .ph { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .ph > span { color: #8a8f8d; font-size: 12.5px; }
+  .none { margin: 0; color: #8a8f8d; font-size: 13px; }
+  .tag.visitor { background: #fff; color: #4a4f4d; box-shadow: inset 0 0 0 1px #e6e6e3; }
+  .tag.new { background: #fdeee2; color: #b4530a; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 18px; }
+  .tile { padding: 18px 20px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05); animation: up 420ms cubic-bezier(0,0,0,1) both; }
+  .tile p { margin: 0; } .tl { color: #8a8f8d; font-size: 12.5px; font-weight: 500; }
+  .tv { margin: 6px 0 !important; font: 800 36px/1.1 Inter, system-ui, sans-serif; letter-spacing: -0.02em; }
+  .tn { display: flex; align-items: center; gap: 8px; color: #8a8f8d; font-size: 12px; } .tn .tag { margin: 0; padding: 2px 10px; }
+  .row2 { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 18px; }
+  .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .legend { display: inline-flex; align-items: center; gap: 6px; } .legend i { width: 10px; height: 10px; border-radius: 3px; margin-left: 8px; }
+  .lv, .bv { background: #ED6E0F; } .ls, .bs { background: #0f1412; }
+  .plot { display: flex; justify-content: space-between; align-items: flex-end; gap: 4px; padding-top: 12px; }
+  .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+  .bars { height: 260px; display: flex; align-items: flex-end; gap: 4px; }
+  .bars i { display: block; width: 14px; min-height: 2px; border-radius: 5px 5px 0 0; transform-origin: bottom; animation: grow 520ms cubic-bezier(0,0,0,1) both; }
+  @keyframes grow { from { transform: scaleY(0); } }
+  .col span { color: #8a8f8d; font-size: 11px; white-space: nowrap; } .col span.today { color: #0d0d0d; font-weight: 700; }
+  .csum { margin: 0; padding-top: 14px; border-top: 1px solid #efefec; color: #4a4f4d; font-size: 13px; }
+  .live { display: inline-flex; align-items: center; gap: 6px; color: #1f6b42 !important; font-weight: 600; } .live i { width: 8px; height: 8px; border-radius: 50%; background: #2f9e5b; }
+  .nrow { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 0; border: 0; border-bottom: 1px solid #efefec; background: none; color: inherit; text-align: left; }
+  .nrow:last-child { border-bottom: 0; } .nrow:hover b { text-decoration: underline; }
+  .nw { flex: 1; min-width: 0; display: flex; flex-direction: column; } .nw b { font-weight: 600; } .nw small, .nrow > small { color: #8a8f8d; font-size: 12px; }
+  .nw small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .nrow > small.go { color: #1f6b42; font-weight: 500; }
+  .av.sm { flex: none; width: var(--s); height: var(--s); font-size: calc(var(--s) * .36); box-shadow: none; }
+  .av.anon { background: #ececea; color: #8a8f8d; }
+  .hb { display: flex; flex-direction: column; gap: 6px; } .hb p { margin: 0; display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; color: #2b2f2d; }
+  .hb code, .ve code { font: 400 12px/1.4 'JetBrains Mono', ui-monospace, monospace; color: #8a8f8d; }
+  .hb i { display: block; height: 8px; border-radius: 4px; background: #f6f6f4; overflow: hidden; } .hb em { display: block; height: 100%; border-radius: 4px; background: #ED6E0F; }
+  .tw { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+  .tbl { min-width: 980px; display: flex; flex-direction: column; }
+  .tbl.vi .th, .tbl.vi .tr { grid-template-columns: 2.4fr 1.2fr 1.3fr 1.2fr 1.2fr .7fr 1fr; }
+  .tbl.su .th, .tbl.su .tr { grid-template-columns: 2.4fr 1.2fr 1.4fr 1.4fr 1fr 1.2fr 1.4fr; }
+  .th, .tr { display: grid; align-items: center; gap: 12px; padding: 12px; }
+  .th { padding: 10px 12px; border-radius: 12px; background: #f6f6f4; color: #8a8f8d; font: 700 11px/1.4 Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+  .tr { width: 100%; border: 0; border-bottom: 1px solid #efefec; background: none; color: #2b2f2d; font-size: 13.5px; text-align: left; }
+  button.tr:hover { background: #fdeee2; border-radius: 12px; }
+  .tr .tag { margin: 0; }
+  .pp { display: flex; align-items: center; gap: 12px; min-width: 0; } .pp > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+  .pp b { font-weight: 600; color: #0d0d0d; font-size: 14px; } .pp small { color: #8a8f8d; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px !important; }
+  .cnt { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #f6f6f4; color: #4a4f4d; font-weight: 700; font-size: 13px; }
+  .cnt.hot { background: #fdeee2; color: #b4530a; }
+  .tf { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #8a8f8d; font-size: 12.5px; }
+  .more-btn { padding: 9px 16px; border: 0; border-radius: 999px; background: #0d0d0d; color: #fff; font-weight: 600; }
+  .note { margin: 0; color: #8a8f8d; font-size: 12.5px; }
+  .scrim { position: fixed; inset: 0; z-index: 20; background: rgba(15,20,18,.45); animation: fade 200ms linear both; }
+  @keyframes fade { from { opacity: 0; } }
+  .scrim[hidden], .drawer[hidden] { display: none; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 21; width: min(480px, 100vw); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 24px 0 0 24px; background: #f2f2f0;
+    animation: slide 420ms cubic-bezier(0,0,0,1) both; }
+  @keyframes slide { from { transform: translateX(40px); opacity: 0; } }
+  .dh { display: flex; align-items: center; justify-content: space-between; color: #8a8f8d; font-weight: 600; }
+  .x { width: 36px; height: 36px; border: 0; border-radius: 999px; background: #fff; color: #0d0d0d; font-size: 15px; }
+  .drawer .card { animation: none; } .drawer .info span, .drawer .info a { display: block; }
+  .vh { gap: 0; } .vh .ph { padding-bottom: 10px; }
+  .ve { display: flex; gap: 12px; padding: 10px 0; } .ve > i { flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: #d6d6d3; }
+  .ve > i.lv { background: #ED6E0F; } .ve > i.sg { background: #2f9e5b; }
+  .ve p { margin: 0 0 3px; font-size: 12.5px; color: #4a4f4d; } .ve p:first-child { font-size: 13.5px; color: #0d0d0d; } .ve b { font-weight: 600; } .ve .tag { margin: 0 0 0 6px; padding: 2px 10px; }
+  @media (max-width: 1100px) { .row2, .row3 { grid-template-columns: 1fr; } }
+  @media (max-width: 720px) { .tdiv { display: none; } .range { order: 2; } .bars { height: 160px; } .bars i { width: 8px; } .col span { font-size: 9px; } .drawer { border-radius: 0; } }
 
   @media (max-width: 720px) {
     .top { flex-wrap: wrap; } .tabs { order: 3; width: 100%; margin: 4px 0 0; overflow-x: auto; }

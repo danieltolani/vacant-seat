@@ -9,6 +9,7 @@ import { guestList, guestSegment, guestTicket, personToken } from '../../../lib/
 import { FROM, teamAlert } from '../../../lib/alerts';
 import { lagosNow, logRow } from '../../../lib/sheets';
 import { guestListEmail } from '../../../lib/email/messages';
+import { linkSignup, readCookie } from '../../../lib/visits';
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request }) => {
@@ -43,6 +44,7 @@ export const POST: APIRoute = async ({ request }) => {
   await Promise.all([
     teamAlert(`New guest: ${email}`, ['Guest (attending only, no seat)', `Email: ${email}`, `Ticket: ${ticket}`, `Time (Lagos): ${lagosNow()}`], email),
     logRow('Guests', [lagosNow(), email, ticket]),
+    linkSignup(readCookie(request.headers.get('cookie')), email, 'Guest list'),   // ties their earlier visits to this email (Analytics)
   ]);
 
   const mail = guestListEmail({ ticket, token: await personToken(email) });
