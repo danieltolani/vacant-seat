@@ -325,7 +325,7 @@ import PageCurtain from '../components/PageCurtain.astro';
       import * as THREE from 'three';
       import { Butterflies } from '../lib/butterflies';
       import { hatch } from '../lib/hatch';
-      import { handFrames, injectHandFrameCSS } from '../lib/handframe';
+      import { handFrame, handFrames, injectHandFrameCSS } from '../lib/handframe';
       // hand-drawn outlines on everything outlined (the site's line language — like MENU and its ≡)
       injectHandFrameCSS();
       // locked seats: double strike through the name (like the unready seats on the home page)
@@ -334,6 +334,11 @@ import PageCurtain from '../components/PageCurtain.astro';
         sp.insertAdjacentHTML('beforeend', '<svg class="seat-strike" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="4.4" x2="100" y2="1.6" stroke-width="1.5" /><line x1="2" y1="9.4" x2="98" y2="6.8" stroke-width="1.2" opacity=".85" /></svg>');
       });
       handFrames('.mob-btn:not(.mob-dark), .how-card, .how-x, .how-prev, .where-map, .mode-track, .form.has-mode .field, .form.has-mode .submit, .card .seats .seat');
+      // the card rewrites the button's label when the mode changes (that wipes the frame): draw it again
+      {
+        const sb = document.querySelector<HTMLElement>('.form.has-mode .submit');
+        if (sb) new MutationObserver(() => { if (!sb.querySelector(':scope > .hf-frame')) handFrame(sb, 77); }).observe(sb, { childList: true });
+      }
       // MENU and HOME get the home page's hand-drawn hatching: draws in on hover, MENU stays hatched while open
       {
         const m = document.querySelector<HTMLElement>('.mob-menu'), home = null as HTMLElement | null;
@@ -549,7 +554,7 @@ import PageCurtain from '../components/PageCurtain.astro';
   body.exb .form.has-mode .field { border-radius: 0; }
   /* the rest of the card in the site's style (exb only): square, bold uppercase, hand-drawn frames, hatching, strikes */
   body.exb .form.has-mode .submit { border-radius: 0; height: 44px; font: 700 13px/1 'Inter', var(--font-body); letter-spacing: .72px; text-transform: uppercase; }
-  body.exb .form.has-mode .submit:disabled { background: transparent; color: #8a8f8d; }
+  body.exb .form.has-mode .submit:disabled { color: #7d8280; background: repeating-linear-gradient(110deg, transparent 0 6px, rgba(13, 13, 13, .09) 6px 7.2px); }   /* switched off but still clearly a button: grey frame + faint hatching */
   body.exb .form.has-mode .submit.hf .hf-frame line { stroke: var(--deep, #00221b); }
   body.exb .form.has-mode .submit.hf:disabled .hf-frame line { stroke: #a3a8a6; }
   body.exb .card .seats { gap: 8px; }

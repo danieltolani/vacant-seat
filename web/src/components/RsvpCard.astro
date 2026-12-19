@@ -232,7 +232,7 @@ const seats = [
   const setMode = (m: string) => {
     if (form) form.dataset.mode = m;
     card?.classList.toggle('guest-mode', m === 'guest');
-    if (submit) { submit.textContent = m === 'guest' ? 'Count me in' : 'Reserve a seat'; }
+    if (submit) { submit.textContent = m === 'guest' ? 'Join the guest list' : 'Reserve a seat'; }
     if (m === 'guest') { if (submit) submit.disabled = !looksLikeEmail(emailIn?.value ?? ''); } else syncSubmit();
     say('');
     renderRoll();
@@ -274,7 +274,7 @@ const seats = [
     }
   };
   modes.forEach((r) => r.addEventListener('change', () => syncMode()));
-  emailIn?.addEventListener('input', () => { if (isGuest() && submit && submit.textContent === 'Count me in') submit.disabled = !looksLikeEmail(emailIn.value); });
+  emailIn?.addEventListener('input', () => { if (isGuest() && submit && submit.textContent === 'Join the guest list') submit.disabled = !looksLikeEmail(emailIn.value); });
   if (modes.length) syncMode(false);
   // /exb: the card keeps its "Come to sit" height in both modes, so the Abuja line at the bottom never moves when
   // switching — in "Come to watch" the space just opens up above it (measured from the sit layout, kept on resize)
@@ -295,7 +295,7 @@ const seats = [
         const j = await post('/api/rsvp/guest', { email });
         submit.textContent = "You're on the list ✓"; say(j.already ? "You're already on the guest list. See you there." : "You're on the guest list. See you there.");
         form.querySelectorAll('input, button').forEach((el) => ((el as HTMLInputElement).disabled = true));
-      } catch (e) { say((e as Error).message, true); submit.textContent = 'Count me in'; submit.disabled = false; }
+      } catch (e) { say((e as Error).message, true); submit.textContent = 'Join the guest list'; submit.disabled = false; }
       return;
     }
     const name = input?.value.trim() ?? '', email = emailIn?.value.trim() ?? '', code = codeIn?.value.trim() ?? '';
