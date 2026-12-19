@@ -203,6 +203,7 @@ import MenuSheet from './MenuSheet.astro';
 </style>
 
 <script>
+  import { handFrames, injectHandFrameCSS } from '../lib/handframe';
   // Hand-made hatching: ~20° strokes leaning right, ~4 px apart, with uneven spacing, angle, weight and small
   // breaks so it reads drawn rather than ruled (the Figma version is perfectly even).
   // Strokes are animated by moving their end points (not dash offsets: Chrome re-phases dashes unreliably).
@@ -314,6 +315,9 @@ import MenuSheet from './MenuSheet.astro';
     return { play, full };
   }
 
+  // every outlined button gets the hand-drawn outline (MENU already has its own)
+  injectHandFrameCSS();
+  handFrames('.hn .hn-hatch:not(.hn-menu)');
   const hatches = new Map<HTMLElement, ReturnType<typeof hatch>>();
   document.querySelectorAll<HTMLElement>('.hn .hn-hatch').forEach((btn, i) => {
     const h = hatch(btn, 1234 + i * 97);

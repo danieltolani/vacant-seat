@@ -323,6 +323,10 @@ import MenuSheet from '../components/MenuSheet.astro';
       import * as THREE from 'three';
       import { Butterflies } from '../lib/butterflies';
       import { hatch } from '../lib/hatch';
+      import { handFrames, injectHandFrameCSS } from '../lib/handframe';
+      // hand-drawn outlines on everything outlined (the site's line language — like MENU and its ≡)
+      injectHandFrameCSS();
+      handFrames('.mob-btn:not(.mob-dark), .how-card, .how-x, .how-prev, .where-map, .mode-track');
       // MENU and HOME get the home page's hand-drawn hatching: draws in on hover, MENU stays hatched while open
       {
         const m = document.querySelector<HTMLElement>('.mob-menu'), home = null as HTMLElement | null;
