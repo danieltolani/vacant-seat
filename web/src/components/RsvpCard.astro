@@ -321,13 +321,6 @@ const seats = [
   const openWhy = (from: HTMLElement) => {
     if (!why || !whyCard) return;
     whyFrom = from; clearTimeout(whyTimer);
-    // /exb only (sit/watch switch): the reason depends on which sign-up it is. /rsvp keeps its own text.
-    const body = why.querySelector<HTMLElement>('.why-body');
-    if (body && document.querySelector('.form.has-mode')) {
-      body.innerHTML = isGuest()
-        ? '<p>It’s how we keep the guest list: one place per email.</p><p>If anything about the day changes, we’ll email you so you don’t miss it.</p>'
-        : '<p>We’re keeping the games fair by making sure no one signs up twice.</p><p>We’ll also email you when the names are drawn, so you’ll know if you’re sitting.</p>';
-    }
     why.hidden = false; void why.offsetWidth; why.classList.add('on');
     if (document.querySelector('.form.has-mode')) document.documentElement.classList.add('no-scroll');   // /exb: page stays put behind it
     whyCard.focus({ preventScroll: true });
