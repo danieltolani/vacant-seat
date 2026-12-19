@@ -306,7 +306,7 @@ import RsvpCard from '../components/RsvpCard.astro';
                    perch: null as null | { e: HTMLElement; fx: number; lively: boolean }, off: 0, wing: 1.2, yaw: -Math.PI / 2, lift: 0, face: 1 as 1 | -1,
                    act: null as null | { kind: string; t0: number; dur: number; from: number; to: number; yaw: number } };
         };
-        const blue = make('blue'), pacer = make('orange'), watcher = make('orange'), all = [blue, pacer, watcher];
+        const blue = make('blue'), pacer = make('orange'), watcher = make('blue')   // the two on the buttons differ: orange = sit, blue = watch (red pill, blue pill), all = [blue, pacer, watcher];
         type Bird = typeof blue;
         const easeIn = (u: number) => 1 - Math.pow(1 - u, 4);                               // fast start, long settle
         const easeMove = (u: number) => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; // in-out
