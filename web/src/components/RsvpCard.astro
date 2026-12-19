@@ -30,7 +30,7 @@ const seats = [
               <label class="mode-opt"><input type="radio" name="mode" value="seat" checked /><span>Come to sit</span></label>
             </div>
             <p class="mode-note" data-for="guest">You’re coming to watch. We only need your email so we can send you the details.</p>
-            <p class="mode-note" data-for="seat">You’re saying you can sit for four hours. You’ll join a list of 10 for this seat, and one name is drawn to sit.</p>
+            <p class="mode-note" data-for="seat">Can you sit for 4 hours? Join this seat’s list of 10. One name is drawn to sit.</p>
           </div>
         )}
         <label class="field seat-only">
@@ -271,6 +271,13 @@ const seats = [
   modes.forEach((r) => r.addEventListener('change', () => syncMode()));
   emailIn?.addEventListener('input', () => { if (isGuest() && submit && submit.textContent === 'Count me in') submit.disabled = !looksLikeEmail(emailIn.value); });
   if (modes.length) syncMode(false);
+  // /exb: the card keeps its "Come to sit" height in both modes, so the Abuja line at the bottom never moves when
+  // switching — in "Come to watch" the space just opens up above it (measured from the sit layout, kept on resize)
+  const lockHeight = () => {
+    if (!card || !modes.length || isGuest()) return;
+    card.style.minHeight = ''; card.style.minHeight = card.offsetHeight + 'px';
+  };
+  if (modes.length) { lockHeight(); addEventListener('resize', lockHeight); document.fonts?.ready.then(lockHeight); }
 
   form?.addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -495,6 +502,7 @@ const seats = [
   .form[data-mode="seat"] .mode-note[data-for="guest"], .form[data-mode="guest"] .mode-note[data-for="seat"] { display: none; }
   .form[data-mode="guest"] .seat-only, .card.guest-mode .seat-only-card { display: none; }
   .card.guest-mode .submit { margin-top: 6px; }
+  .card.guest-mode .where { margin-top: auto; }   /* pinned to the bottom of the (same-height) card */
 
   /* /exb: the seat code shown in front of the nickname as they type ("A1 - TOLU") */
   /* seat code in front of the nickname (/exb only): reads as fixed / not editable — same grey as the disabled "Get code" */
