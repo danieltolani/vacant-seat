@@ -348,12 +348,14 @@ import RsvpCard from '../components/RsvpCard.astro';
             queue.push({ at: s + tHead, go: () => fly(pacer, on(el.aboutB, 0.9, 0, 7), 0.9, easeMove, 50, rest(pacer, el.aboutB, 0.9, 0, 7)) });
             queue.push({ at: s + tAbout, go: () => fly(pacer, on(el.takeB, 0.9, 0, 7), 0.9, easeMove, 50, rest(pacer, el.takeB, 0.9, 0, 7)) });
             queue.push({ at: s + tTake, go: () => fly(pacer, on(el.sit, 0.8), 1.0, easeMove, 60, rest(pacer, el.sit, 0.8, 0, 0, true)) });
-            queue.push({ at: s + tTake + 0.5, go: () => enter(watcher, 1, on(el.watch, 0.8), rest(watcher, el.watch, 0.8, 0, 0, true), 1.5) });
-            queue.push({ at: s + tTake + 1.4, go: roam(blue) });
+            // one choice at a time: "Come to sit" lands first and gets a few seconds alone (the main ask); only then
+            // does blue arrive on "Come to watch" as the other option; the scroll cue comes last of all
+            queue.push({ at: s + tTake + 3.6, go: () => enter(watcher, 1, on(el.watch, 0.8), rest(watcher, el.watch, 0.8, 0, 0, true), 1.5) });
+            queue.push({ at: s + tTake + 7.0, go: roam(blue) });
           } else {
             queue.push({ at: s, go: () => enter(pacer, -1, on(el.sit, 0.8), rest(pacer, el.sit, 0.8, 0, 0, true), 1.3) });
-            queue.push({ at: s + 0.25, go: () => enter(watcher, 1, on(el.watch, 0.8), rest(watcher, el.watch, 0.8, 0, 0, true), 1.3) });
-            queue.push({ at: s + 0.5, go: () => { const p = roamAt(now + 1.3).clone().project(cam);
+            queue.push({ at: s + 1.8, go: () => enter(watcher, 1, on(el.watch, 0.8), rest(watcher, el.watch, 0.8, 0, 0, true), 1.3) });
+            queue.push({ at: s + 3.2, go: () => { const p = roamAt(now + 1.3).clone().project(cam);
               enter(blue, -1, () => roamAt(now), () => { blue.mode = 'roam'; }, 1.3); } });
           }
         };
