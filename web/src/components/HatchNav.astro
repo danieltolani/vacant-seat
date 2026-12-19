@@ -55,7 +55,7 @@ import MenuSheet from './MenuSheet.astro';
   <!-- phones: the top row folds into MENU, so the RSVP button stays out on its own above SEATS -->
   {rsvp && (
     <a class="hn-btn hn-hatch hn-strong hn-rsvp-phone" href={rsvpHref} aria-label={rsvpLabel.replace(/■/g, ' ')}>
-      <span class="hn-label">{rsvpLabel.split('■').map((part, i) => <>{i > 0 && <span class="hn-dot" aria-hidden="true"></span>}{part}</>)}</span>
+      <span class="hn-label">{rsvpLabel.split('■').map((part, i) => <>{i > 0 && <svg class="hn-dot" viewBox="0 0 6 6" aria-hidden="true"><line x1="0.6" y1="5.4" x2="2.4" y2="0.4" stroke-width="1.1" /><line x1="2.2" y1="5.8" x2="4.1" y2="0.6" stroke-width="1" /><line x1="3.9" y1="5.3" x2="5.6" y2="0.9" stroke-width="1.15" /><line x1="0.3" y1="3.4" x2="5.5" y2="2.6" stroke-width=".7" opacity=".8" /></svg>}{part}</>)}</span>
     </a>
   )}
 
@@ -63,7 +63,7 @@ import MenuSheet from './MenuSheet.astro';
     <div class="hn-trow">
       {rsvp && (
         <a class="hn-btn hn-hatch hn-strong hn-rsvp-desk" href={rsvpHref} aria-label={rsvpLabel.replace(/■/g, ' ')}>
-          <span class="hn-label">{rsvpLabel.split('■').map((part, i) => <>{i > 0 && <span class="hn-dot" aria-hidden="true"></span>}{part}</>)}</span>
+          <span class="hn-label">{rsvpLabel.split('■').map((part, i) => <>{i > 0 && <svg class="hn-dot" viewBox="0 0 6 6" aria-hidden="true"><line x1="0.6" y1="5.4" x2="2.4" y2="0.4" stroke-width="1.1" /><line x1="2.2" y1="5.8" x2="4.1" y2="0.6" stroke-width="1" /><line x1="3.9" y1="5.3" x2="5.6" y2="0.9" stroke-width="1.15" /><line x1="0.3" y1="3.4" x2="5.5" y2="2.6" stroke-width=".7" opacity=".8" /></svg>}{part}</>)}</span>
         </a>
       )}
       <a class:list={['hn-btn hn-hatch hn-strong', { 'is-current': current === 'about' }]} href="/about" aria-current={current === 'about' ? 'page' : undefined} aria-describedby="hn-note">
@@ -115,8 +115,8 @@ import MenuSheet from './MenuSheet.astro';
   .hn-br { right: 10.65vw; top: 75.1vh; flex-direction: column; width: 417px; } /* 934, 649 */
   .hn-row { display: flex; gap: 8px; }
   /* a tiny solid square joins ONE·VACANT·SEAT (■ in the label) */
-  .hn-dot { display: inline-block; width: 3.6px; height: 3px; margin: 0 1.5px; background: currentColor; vertical-align: middle; position: relative; top: -1px;
-    transform: rotate(-9deg); clip-path: polygon(0 12%, 100% 0, 90% 100%, 8% 88%); }   /* a little off-square, like a pen dab */
+  .hn-dot { display: inline-block; width: 6px; height: 6px; margin: 0 2px; vertical-align: middle; position: relative; top: -1px; overflow: visible; }   /* a tiny patch of folded pen strokes, like the hatching */
+  .hn-dot line { stroke: currentColor; stroke-linecap: butt; }
   /* seats not ready yet: greyed label, two hand-drawn strokes across it, no hover hatching, not clickable */
   .hn-btn.is-soon { cursor: default; }
   .hn-btn.is-soon .hn-label { position: relative; color: #9a9a9a; }
