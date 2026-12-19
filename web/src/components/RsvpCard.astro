@@ -108,11 +108,11 @@ const seats = [
     if (codes) {
       const L = seatId.toUpperCase();
       names = names.map((n, i) => (n ? `${L}${i + 1}` : ''));
-      // the field shows your code in front of what you type: "A1 - TOLU"
+      // the field shows your seat code in front of what you type, as a greyed-out locked tag: [A1] TOLU
       const pre = document.querySelector<HTMLElement>('.form .code-pre');
       if (pre && input) {
         const mine = (board.find((x) => x.id === seatId)?.names.length ?? 0) + 1;
-        pre.textContent = `${L}${mine} -`;
+        pre.textContent = `${L}${mine}`;
         pre.hidden = !input.value.trim();
       }
     }
@@ -497,6 +497,8 @@ const seats = [
   .card.guest-mode .submit { margin-top: 6px; }
 
   /* /exb: the seat code shown in front of the nickname as they type ("A1 - TOLU") */
-  .code-pre { flex: none; font: 700 16px/normal var(--ui); letter-spacing: .02em; color: #0d0d0d; }
-  @media (min-width: 601px) { .code-pre { font-size: 14px; } }
+  /* seat code in front of the nickname (/exb only): reads as fixed / not editable — same grey as the disabled "Get code" */
+  .code-pre { flex: none; font: 700 13px/1 var(--ui); letter-spacing: .04em; color: #8a8f8d; background: #d9dcdb;
+              padding: 5px 7px; border-radius: 2px; margin-right: 8px; user-select: none; pointer-events: none; cursor: default; }
+  @media (min-width: 601px) { .code-pre { font-size: 12px; } }
 </style>
