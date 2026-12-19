@@ -104,27 +104,57 @@ import RsvpCard from '../components/RsvpCard.astro';
       </div>
     </section>
     <RsvpCard part="why" />
-    <!-- "How it works": everything a sitter needs (Read more on phones, and "No, read about it." on the RSVP card) -->
+    <!-- "Before you sign up": what people are signing up for, in four short tabs (VACANT-SEAT 2814:58743 for "How it works").
+         Opens from "Read more" and from the card's "No, read about it." -->
     <div class="how" id="how" hidden>
       <div class="how-card" role="dialog" aria-modal="true" aria-labelledby="how-title" tabindex="-1">
-        <h2 class="how-title" id="how-title">How it works</h2>
-        <div class="how-body">
-          <section><h3>Taking part</h3><p>4 people are picked at random from everyone who signs up to sit. Each one holds a seat for four hours, with a new challenge every hour, themed around everyday anomalies in Nigerian politics. Stand up before the fourth hour and you lose the seat; someone else takes over from where you stopped. Whoever is in the seat at the four-hour mark wins <b>N100,000</b>, however late they took over. That's <b>N400,000</b> in total across the 4 seats. Sitters get a short safety form before the day. Everyone else comes as a guest and watches for free.</p></section>
-          <section><h3>The four hours</h3><ol class="how-hours">
-            <li><span>Hour 1</span><b>The final feast</b><p>Food, music and gifts. This only happens once every four years.</p></li>
-            <li><span>Hour 2</span><b>The godfather</b><p>A leader is voted for. They call the shots for everyone now.</p></li>
-            <li><span>Hour 3</span><b>We are nepo or nothing</b><p>Two seats suffer so one can sit pretty. The leader decides who.</p></li>
-            <li><span>Hour 4</span><b>The leaders of today</b><p>It only gets easier when they work together.</p></li>
-          </ol></section>
-          <section><h3>The rules</h3><ol class="how-rules">
-            <li>Standing up from the seat before the fourth hour is a disqualification.</li>
-            <li>Some tasks let a sitter win a point, and a few allow them to stand for a few minutes.</li>
-            <li>The tasks have to be completed.</li>
-            <li>If a sitter gives up, someone else takes over and wins the full cash prize, whatever time they took over.</li>
-            <li>Before the day, sitters get a form with safety questions to prepare them for the challenges.</li>
-          </ol></section>
+        <header class="how-top">
+          <h2 class="how-title" id="how-title">Before you sign up</h2>
+          <button type="button" class="how-x" aria-label="Close">✕</button>
+        </header>
+        <div class="how-tabs" role="tablist" aria-label="Before you sign up">
+          <button type="button" role="tab" class="how-tab" id="how-t-steps" aria-controls="how-p-steps" aria-selected="true" tabindex="0">How it works</button>
+          <button type="button" role="tab" class="how-tab" id="how-t-rules" aria-controls="how-p-rules" aria-selected="false" tabindex="-1">Rules</button>
+          <button type="button" role="tab" class="how-tab" id="how-t-hours" aria-controls="how-p-hours" aria-selected="false" tabindex="-1">4 hours</button>
+          <button type="button" role="tab" class="how-tab" id="how-t-details" aria-controls="how-p-details" aria-selected="false" tabindex="-1">Details</button>
         </div>
-        <button type="button" class="how-ok">Okay, got it</button>
+        <div class="how-body">
+          <section class="how-panel" role="tabpanel" id="how-p-steps" aria-labelledby="how-t-steps">
+            <ol class="how-list">
+              <li><span class="how-n">01</span><div><b>Seat A fills up</b><p>Ten names, one seat. Send the link to a friend and it fills faster.</p></div></li>
+              <li><span class="how-n">02</span><div><b>We draw one name</b><p>One person per seat, picked at random. Everyone on Seat A gets an email with the result.</p></div></li>
+              <li><span class="how-n">03</span><div><b>Sat 9 Jan, Abuja</b><p>Sit for 4 hours, or watch from the front row. Either way, you are in the room.</p></div></li>
+            </ol>
+          </section>
+          <section class="how-panel" role="tabpanel" id="how-p-rules" aria-labelledby="how-t-rules" hidden>
+            <ol class="how-list">
+              <li><span class="how-n">01</span><div><b>Stay seated for 4 hours</b><p>Stand up before the fourth hour and you lose the seat. A few tasks let you stand for a few minutes.</p></div></li>
+              <li><span class="how-n">02</span><div><b>Complete every task</b><p>Each hour brings a task. It has to be completed.</p></div></li>
+              <li><span class="how-n">03</span><div><b>Someone takes over</b><p>If a sitter gives up, someone from the audience takes the seat from where they stopped.</p></div></li>
+              <li><span class="how-n">04</span><div><b>The prize</b><p>Whoever is in the seat at the 4-hour mark wins N100,000, however late they took over. N400,000 across the 4 seats.</p></div></li>
+            </ol>
+          </section>
+          <section class="how-panel" role="tabpanel" id="how-p-hours" aria-labelledby="how-t-hours" hidden>
+            <ol class="how-list">
+              <li><span class="how-n">01</span><div><b><span class="how-h">Hour 1</span>The final feast</b><p>Coming soon.</p></div></li>
+              <li><span class="how-n">02</span><div><b><span class="how-h">Hour 2</span>The godfather</b><p>Coming soon.</p></div></li>
+              <li><span class="how-n">03</span><div><b><span class="how-h">Hour 3</span>We are nepo or nothing</b><p>Coming soon.</p></div></li>
+              <li><span class="how-n">04</span><div><b><span class="how-h">Hour 4</span>The leaders of today</b><p>Coming soon.</p></div></li>
+            </ol>
+          </section>
+          <section class="how-panel" role="tabpanel" id="how-p-details" aria-labelledby="how-t-details" hidden>
+            <ol class="how-list">
+              <li><span class="how-n">01</span><div><b>Free entry</b><p>No ticket to buy. Sitters and live-experience guests both sign up here.</p></div></li>
+              <li><span class="how-n">02</span><div><b>When and where</b><p>Sat 9 Jan, 11:00AM – 6:00PM. Bali Recreational Centre, City Park, Abuja.</p></div></li>
+              <li><span class="how-n">03</span><div><b>One email, one seat</b><p>Each email can sign up once.</p></div></li>
+              <li><span class="how-n">04</span><div><b>Safety first</b><p>Sitters get a short safety form before the day.</p></div></li>
+            </ol>
+          </section>
+        </div>
+        <footer class="how-foot">
+          <button type="button" class="how-prev">Back</button>
+          <button type="button" class="how-next">Next</button>
+        </footer>
       </div>
     </div>
 
@@ -181,13 +211,34 @@ import RsvpCard from '../components/RsvpCard.astro';
         // "How it works" sheet: opens from Read more and from the card's "No, read about it."; closes on the button,
         // a tap outside, or Escape. Entry: linear fade + fast-start/long-settle rise; exit shorter.
         var how = document.getElementById('how'), howCard = how.querySelector('.how-card'), howFrom = null, howT = 0;
-        function openHow(from) { howFrom = from; clearTimeout(howT); how.hidden = false; void how.offsetWidth; how.classList.add('on'); howCard.scrollTop = 0; howCard.focus({ preventScroll: true }); }
+        function openHow(from) { howFrom = from; clearTimeout(howT); show(0, false); how.hidden = false; void how.offsetWidth; how.classList.add('on'); howCard.focus({ preventScroll: true }); }
         function closeHow() { if (how.hidden) return; how.classList.remove('on'); howT = setTimeout(function () { how.hidden = true; }, 220); if (howFrom) howFrom.focus({ preventScroll: true }); }
         document.addEventListener('click', function (e) {
           var t = e.target.closest && e.target.closest('[data-open="how"], [data-hint="about"]');
           if (t) { e.preventDefault(); openHow(t); }
         });
-        how.addEventListener('click', function (e) { if (e.target === how || e.target.closest('.how-ok')) closeHow(); });
+        how.addEventListener('click', function (e) { if (e.target === how || e.target.closest('.how-x')) closeHow(); });
+        // tabs: tap a tab, or Back / Next to step through; on the last tab Next becomes "Got it" and closes
+        var tabsEl = [].slice.call(how.querySelectorAll('.how-tab')), cur = 0;
+        var prev = how.querySelector('.how-prev'), next = how.querySelector('.how-next');
+        function show(n, anim) {
+          if (n < 0 || n >= tabsEl.length) return;
+          var old = cur; cur = n;
+          tabsEl.forEach(function (t, k) { t.setAttribute('aria-selected', String(k === n)); t.tabIndex = k === n ? 0 : -1; });
+          tabsEl.forEach(function (t, k) { var p = document.getElementById(t.getAttribute('aria-controls')); p.hidden = k !== n; });
+          var p = document.getElementById(tabsEl[n].getAttribute('aria-controls'));
+          if (anim !== false && old !== n && p.animate) p.animate([{ opacity: 0, transform: 'translateX(' + (n > old ? 14 : -14) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(0,0,0,1)' });
+          tabsEl[n].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          prev.disabled = n === 0;
+          next.textContent = n === tabsEl.length - 1 ? 'Got it' : 'Next';
+          how.querySelector('.how-body').scrollTop = 0;
+        }
+        tabsEl.forEach(function (t, k) { t.addEventListener('click', function () { show(k); }); t.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowRight') { show(Math.min(cur + 1, tabsEl.length - 1)); tabsEl[cur].focus(); }
+          if (e.key === 'ArrowLeft') { show(Math.max(cur - 1, 0)); tabsEl[cur].focus(); } }); });
+        prev.addEventListener('click', function () { show(cur - 1); });
+        next.addEventListener('click', function () { if (cur === tabsEl.length - 1) closeHow(); else show(cur + 1); });
+        show(0, false);
         addEventListener('keydown', function (e) { if (!how.hidden && e.key === 'Escape') closeHow(); });
         // the scene starts a moment after the page: frame again once its hooks are there
         var tries = 0; (function wait() { if (window.__seatReframe && window.__seatReveal) frame(); else if (tries++ < 200) setTimeout(wait, 100); })();
@@ -285,26 +336,37 @@ import RsvpCard from '../components/RsvpCard.astro';
     }
   }
 
-  /* "How it works" sheet (same family as the card's "Why we need your email" note) */
-  .exb .how { position: fixed; inset: 0; z-index: 30; display: flex; justify-content: center; align-items: flex-end; padding: 60px 14px 14px; box-sizing: border-box;
+  /* "Before you sign up" sheet: header with close, tabs, one list per tab, Back / Next */
+  .exb .how { position: fixed; inset: 0; z-index: 30; display: flex; justify-content: center; align-items: flex-end; padding: 60px 12px 12px; box-sizing: border-box;
     background: rgba(17, 17, 17, .73); opacity: 0; transition: opacity 180ms linear; }
   .exb .how[hidden] { display: none; }
   .exb .how.on { opacity: 1; transition: opacity 300ms linear; }
-  .exb .how-card { width: min(440px, 100%); max-height: 86dvh; overflow-y: auto; box-sizing: border-box; padding: 30px 22px 20px; background: #fff; border-radius: 12px; outline: none;
+  .exb .how-card { width: min(440px, 100%); max-height: 86dvh; display: flex; flex-direction: column; box-sizing: border-box; background: #f2f2f0; border: 1px solid #0d0d0d; outline: none;
     color: #0d0d0d; text-align: left; text-transform: none; transform: translateY(24px); transition: transform 200ms cubic-bezier(1, 0, 1, .001); }
   .exb .how.on .how-card { transform: none; transition: transform 520ms cubic-bezier(0, 0, 0, 1); }
-  .exb .how-title { margin: 0 0 18px; font: 800 30px/.831 'PP Nikkei Journal', var(--font-display), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; color: #212121; }
-  .exb .how-body { display: flex; flex-direction: column; gap: 20px; font: 400 15px/1.5 'Inter', var(--font-body); letter-spacing: -0.01em; }
-  .exb .how-body h3 { margin: 0 0 6px; font: 700 12px/1.2 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; }
-  .exb .how-body p { margin: 0; }
-  .exb .how-hours, .exb .how-rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
-  .exb .how-hours li { display: grid; grid-template-columns: 62px 1fr; column-gap: 10px; }
-  .exb .how-hours span { grid-row: span 2; font-weight: 700; }
-  .exb .how-hours b { font-weight: 700; }
-  .exb .how-rules { counter-reset: r; }
-  .exb .how-rules li { counter-increment: r; display: grid; grid-template-columns: 26px 1fr; }
-  .exb .how-rules li::before { content: counter(r, decimal-leading-zero); font-weight: 700; font-size: 12px; padding-top: 2px; }
-  .exb .how-ok { display: block; width: 100%; margin-top: 24px; height: 41px; border: 0; background: #000; color: #fff; font: 500 16px/1 'Inter', var(--font-body); cursor: pointer; }
+  .exb .how-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 12px 14px 20px; }
+  .exb .how-title { margin: 0; font: 800 26px/.831 'PP Nikkei Journal', var(--font-display), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; color: #212121; }
+  .exb .how-x { flex: none; width: 41px; height: 41px; display: grid; place-items: center; border: 1px solid #0d0d0d; background: transparent; font: 500 16px/1 'Inter', var(--font-body); color: #0d0d0d; cursor: pointer; }
+  .exb .how-tabs { display: flex; border-top: 1px solid #0d0d0d; border-bottom: 1px solid #0d0d0d; overflow-x: auto; scrollbar-width: none; }
+  .exb .how-tabs::-webkit-scrollbar { display: none; }
+  .exb .how-tab { flex: 1 0 auto; padding: 12px 10px; border: 0; border-right: 1px solid #0d0d0d; background: transparent; font: 600 13px/1 'Inter', var(--font-body); color: #0d0d0d; cursor: pointer; white-space: nowrap;
+    transition: background-color 200ms linear, color 200ms linear; }
+  .exb .how-tab:last-child { border-right: 0; }
+  .exb .how-tab[aria-selected="true"] { background: #0d0d0d; color: #fff; }
+  .exb .how-body { flex: 1 1 auto; overflow-y: auto; padding: 4px 20px 8px; }
+  .exb .how-list { margin: 0; padding: 0; list-style: none; }
+  .exb .how-list li { display: grid; grid-template-columns: 30px 1fr; gap: 0 12px; padding: 16px 0; border-bottom: 1px solid rgba(13, 13, 13, .18); }
+  .exb .how-list li:last-child { border-bottom: 0; }
+  .exb .how-n { font: 500 13px/22px ui-monospace, 'SF Mono', Menlo, monospace; }
+  .exb .how-list b { display: block; font: 600 16px/22px 'Inter', var(--font-body); }
+  .exb .how-list p { margin: 4px 0 0; font: 400 14px/1.5 'Inter', var(--font-body); color: #3a3a3a; }
+  .exb #how-p-hours p { color: #8a8a8a; font-style: italic; }
+  .exb .how-h { display: block; font: 500 12px/1.4 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: #6a6a6a; }
+  .exb .how-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 12px 20px 16px; border-top: 1px solid #0d0d0d; }
+  .exb .how-foot button { height: 41px; border: 1px solid #0d0d0d; background: transparent; font: 500 16px/1 'Inter', var(--font-body); color: #0d0d0d; cursor: pointer; }
+  .exb .how-foot .how-next { background: #0d0d0d; color: #fff; }
+  .exb .how-foot button:disabled { opacity: .35; cursor: default; }
+  .exb .how-tab:focus-visible, .exb .how-x:focus-visible, .exb .how-foot button:focus-visible { outline: 2px solid #00eaff; outline-offset: 2px; }
   @media (min-width: 641px) { .exb .how { align-items: center; } }
   @media (prefers-reduced-motion: reduce) { .exb .how, .exb .how-card { transition: none !important; transform: none; } }
 </style>
