@@ -3,12 +3,18 @@
 // The choice is kept in this browser (localStorage vs-consent = yes | no); /privacy has buttons to change it.
 // Counting is first-party and keeps no IP address: see lib/visits.ts and /privacy.
 ---
+<!-- a slim bar on the bottom edge (sharp, like the rest of the site); sized to fit the clear strip under the home
+     page's headline and seat buttons, and /exb gets the same space added under its content while it shows -->
 <aside class="vc" role="dialog" aria-labelledby="vc-t" aria-describedby="vc-b" hidden>
-  <p class="vc-t" id="vc-t">Can we count your visit?</p>
-  <p class="vc-b" id="vc-b">We use one small cookie to count visits and see who comes back. No ads, no trackers, and we never keep your IP address. <a href="/privacy">How we use it</a></p>
-  <div class="vc-btns">
-    <button type="button" class="vc-no" data-vc="no">No thanks</button>
-    <button type="button" class="vc-yes" data-vc="yes">Accept</button>
+  <div class="vc-in">
+    <div class="vc-txt">
+      <p class="vc-t" id="vc-t">Can we count your visit?</p>
+      <p class="vc-b" id="vc-b"><span class="vc-long">We use one small cookie and never keep your IP address. </span><a href="/privacy">How we use it</a></p>
+    </div>
+    <div class="vc-btns">
+      <button type="button" class="vc-no" data-vc="no">No</button>
+      <button type="button" class="vc-yes" data-vc="yes">Yes</button>
+    </div>
   </div>
 </aside>
 
@@ -25,14 +31,23 @@
   (window as any).vsConsent = (v: 'yes' | 'no') => {
     try { localStorage.setItem(KEY, v); } catch {}
     if (v === 'yes') count(); else send({ optout: true });   // "no" also clears any visitor cookie set before
-    if (box && !box.hidden) { box.classList.remove('on'); setTimeout(() => (box.hidden = true), 160); }
+    if (box && !box.hidden) { box.classList.remove('on'); setTimeout(() => { box.hidden = true; document.documentElement.classList.remove('vc-shown'); }, 200); }
     document.dispatchEvent(new CustomEvent('vs-consent', { detail: v }));
   };
 
   const choice = get();
   if (choice === 'yes') count();
   else if (!choice && box && !location.pathname.startsWith('/privacy')) {
+    // /exb: its sign-up buttons sit at the bottom of the first screen, so wait until the visitor scrolls
+    if (document.body.classList.contains('exb') && scrollY < 40) addEventListener('scroll', function once() { if (scrollY < 40) return; removeEventListener('scroll', once); show(); }, { passive: true });
+    else show();
+  }
+  function show() {
+    if (!box) return;
     box.hidden = false;
+    const pad = () => document.documentElement.style.setProperty('--vc-h', box.hidden ? '0px' : box.offsetHeight + 'px');
+    pad(); addEventListener('resize', pad);
+    document.documentElement.classList.add('vc-shown');
     injectHandFrameCSS();
     box.querySelectorAll<HTMLElement>('button').forEach((b, i) => handFrame(b, 70 + i));
     requestAnimationFrame(() => box.classList.add('on'));
@@ -41,19 +56,36 @@
 </script>
 
 <style is:global>
-  .vc { position: fixed; z-index: 40; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); box-sizing: border-box; width: auto; max-width: 380px;
-    padding: 18px 18px 16px; background: #fff; color: #0d0d0d; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.18), 0 1px 2px rgba(0,0,0,.08);
-    font: 500 13.5px/1.35 'Inter', system-ui, sans-serif; text-align: left;
-    opacity: 0; transform: translateY(16px); transition: opacity 120ms linear, transform 160ms cubic-bezier(.55, 0, 1, .45); }
+  /* sharp, full-width bar on the bottom edge. In: slides up with the fast-start ease; out: slow start, quicker exit;
+     opacity linear. Height stays under ~70px on phones so the home page's text is never covered. */
+  .vc { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; box-sizing: border-box;
+    padding: 12px 10.45vw calc(12px + env(safe-area-inset-bottom)); background: #fbfaf6; color: #0d0d0d; border-top: 1.5px solid #0d0d0d;
+    font: 500 14px/1.35 'Inter', system-ui, sans-serif; text-align: left;
+    opacity: 0; transform: translateY(100%); transition: opacity 140ms linear, transform 200ms cubic-bezier(.7, 0, 1, 1); }
   .vc[hidden] { display: none; }
-  .vc.on { opacity: 1; transform: none; transition: opacity 200ms linear, transform 500ms cubic-bezier(0, 0, 0, 1); }
-  .vc-t { margin: 0 0 8px; font: 800 22px/.9 'PP Nikkei Journal', 'Impact', 'Arial Black', system-ui, sans-serif; letter-spacing: -.01em; text-transform: uppercase; color: #212121; }
-  .vc-b { margin: 0; color: #2b2f2d; }
-  .vc-b a { color: #ED6E0F; text-decoration: underline; text-underline-offset: 2px; }
-  .vc-btns { display: flex; gap: 10px; margin-top: 14px; }
-  .vc-btns button { flex: 1; height: 40px; border: 1px solid #0d0d0d; border-radius: 2px; cursor: pointer; font: 700 13px/1 'Inter', system-ui, sans-serif; letter-spacing: .2px; transition: background-color .2s; }
-  .vc-no { background: #f2f2f0; color: #0d0d0d; } .vc-no:hover { background: #e6e7e3; }
+  .vc.on { opacity: 1; transform: none; transition: opacity 200ms linear, transform 520ms cubic-bezier(0, 0, 0, 1); }
+  .vc-in { display: flex; align-items: center; gap: 24px; }
+  .vc-txt { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .vc-t { margin: 0; font: 800 18px/1 'PP Nikkei Journal', 'Impact', 'Arial Black', system-ui, sans-serif; letter-spacing: -.01em; text-transform: uppercase; color: #212121; white-space: nowrap; }
+  .vc-b { margin: 0; color: #5d625f; }
+  .vc-b a { color: #0d0d0d; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .vc-btns { display: flex; gap: 10px; flex: none; }
+  .vc-btns button { width: 92px; height: 40px; border: 1px solid #0d0d0d; border-radius: 0; cursor: pointer; font: 700 13px/1 'Inter', system-ui, sans-serif; letter-spacing: .72px; text-transform: uppercase; transition: background-color .2s linear; }
+  .vc-no { background: transparent; color: #0d0d0d; } .vc-no:hover { background: #ecebe6; }
   .vc-yes { background: #00221b; color: #fff; border-color: #00221b !important; } .vc-yes:hover { background: #003a2e; }
   .vc-btns button:focus-visible { outline: 2px solid #00eaff; outline-offset: 2px; }
+  /* /exb scrolls: add the bar's height under the page so nothing ends up behind it */
+  html.vc-shown body.exb { padding-bottom: var(--vc-h, 0px); }
+  .vc-txt { flex-wrap: nowrap; } .vc-b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 1100px) { .vc-long { display: none; } }
+  @media (max-width: 640px) {
+    .vc { padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); }
+    .vc-in { gap: 12px; }
+    .vc-txt { display: block; }
+    .vc-t { font-size: 15px; margin-bottom: 4px; }
+    .vc-b { font-size: 12.5px; }
+    .vc-btns { gap: 8px; }
+    .vc-btns button { width: 56px; height: 36px; font-size: 12px; }
+  }
   @media (prefers-reduced-motion: reduce) { .vc { transition: none !important; transform: none; } }
 </style>
