@@ -344,15 +344,22 @@ import MenuSheet from './MenuSheet.astro';
   }
 
   // every outlined button gets the hand-drawn outline (MENU already has its own)
-  // phones: seats stacked full width with full names (the default); ?seats=row brings back the single row
-  if (new URLSearchParams(location.search).get('seats') !== 'row' && matchMedia('(max-width: 640px)').matches && document.querySelector('.hn-row [data-full]')) {
-    document.documentElement.classList.add('seats-stack');
-    (window as any).__seatLift = -0.185;   // chair and grass move up to make room for the stack
-    (window as any).__seatResize?.();
-    document.querySelectorAll<HTMLElement>('.hn-row [data-full]').forEach((b) => {
-      const l = b.querySelector('.hn-label'), t = l && [...l.childNodes].find((n) => n.nodeType === 3 && n.textContent!.trim());
-      if (t) t.textContent = b.dataset.full!;
-    });
+  // phones: seats stacked full width with full names (the default); ?seats=row brings back the single row.
+  // Follows the window live — wider than a phone puts the short names back in a row.
+  {
+    const phone = matchMedia('(max-width: 640px)'), allow = new URLSearchParams(location.search).get('seats') !== 'row';
+    const btns = [...document.querySelectorAll<HTMLElement>('.hn-row [data-full]')];
+    const label = (b: HTMLElement) => { const l = b.querySelector('.hn-label'); return l && [...l.childNodes].find((n) => n.nodeType === 3 && n.textContent!.trim()); };
+    btns.forEach((b) => { const t = label(b); if (t) b.dataset.short = t.textContent!; });
+    const apply = () => {
+      const on = allow && phone.matches && btns.length > 0;
+      document.documentElement.classList.toggle('seats-stack', on);
+      (window as any).__seatLift = on ? -0.185 : 0;   // chair and grass move up to make room for the stack
+      (window as any).__seatResize?.();
+      btns.forEach((b) => { const t = label(b); if (t) t.textContent = on ? b.dataset.full! : b.dataset.short!; });
+    };
+    apply();
+    phone.addEventListener('change', apply);
   }
   injectHandFrameCSS();
   handFrames('.hn .hn-hatch:not(.hn-menu)');
