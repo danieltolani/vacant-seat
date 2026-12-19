@@ -164,7 +164,7 @@ import PageCurtain from '../components/PageCurtain.astro';
             <ol class="how-list">
               <li><span class="how-n">01</span><div><b>You sign up</b><p>Choose “Come to sit” and sign up with your email. Each seat has room for 10 people on its list.</p></div></li>
               <li><span class="how-n">02</span><div><b>You come on Saturday 9 January</b><p>Get to Bali by 11:00AM so you’re there in time for the draw.</p></div></li>
-              <li><span class="how-n">03</span><div><b>The names are drawn at the event</b><p>We draw one name at random from each seat’s list, so four people get to sit. If yours isn’t drawn, stay and watch the challenge.</p></div></li>
+              <li><span class="how-n">03</span><div><b>The names are drawn at the event</b><p>We draw one name at random from each seat’s list, so four people get to sit. If yours isn’t drawn, stay close. When someone stands up before their time is up, a person from the crowd takes the seat, and that could be you.</p></div></li>
             </ol>
           </section>
           <section class="how-panel" role="tabpanel" id="how-p-rules" aria-labelledby="how-t-rules" hidden>
@@ -625,8 +625,11 @@ import PageCurtain from '../components/PageCurtain.astro';
   body.exb .card .scribble { top: 86px; left: calc(50% - 2px); width: 72px; height: 30px; }
   /* web only: a wider, shorter card — the fields sit in pairs so the chair stays in view above it (phones keep the single column) */
   @media (min-width: 641px) {
-    body.exb .rsvp-sec { padding-top: calc(var(--seat) + 22vh); }
-    body.exb .card { width: 760px; max-width: calc(100vw - 48px); }
+    /* the card on the left (in line with the info column), the chair beside it on the right: the camera frames the
+       chair on .sticky, so .sticky moves into the free space right of the card */
+    body.exb .rsvp-sec { --cw: min(680px, 56vw); padding-top: max(24px, calc(50vh - 320px)); }
+    body.exb .card { width: var(--cw); max-width: none; margin-left: 10.45vw !important; margin-right: auto !important; min-height: 0 !important; padding-bottom: 28px; }
+    body.exb .sticky { left: calc(10.45vw + var(--cw) + (100vw - 10.45vw - var(--cw)) / 2); top: 34vh; }
     body.exb .card .form.has-mode { width: calc(100% - 64px); }
     body.exb .form.has-mode { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; row-gap: 13px; align-items: start; }
     body.exb .form.has-mode > .mode, body.exb .form.has-mode > .submit, body.exb .form.has-mode > .msg { grid-column: 1 / -1; }
