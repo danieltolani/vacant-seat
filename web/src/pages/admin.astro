@@ -50,6 +50,7 @@ import '../styles/global.css';
         <div class="chips" data-seats></div>
         <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input type="search" placeholder="Search name or email" data-q /></label>
+        <button class="ghost danger" data-clear type="button" hidden></button>
       </div>
     </header>
 
@@ -109,11 +110,21 @@ import '../styles/global.css';
         if (seatFilter && view !== 'guests') list = list.filter((c) => c.kind === 'guest' ? view === 'all' && false : c.seat?.id === seatFilter);
         if (term) list = list.filter((c) => (c.name + ' ' + c.email).toLowerCase().includes(term));
         renderChips();
+        const clr = $<HTMLButtonElement>('[data-clear]'), sel = seats.find((x) => x.id === seatFilter);
+        const filled = seats.filter((x) => x.people.length).length;
+        clr.hidden = view === 'guests' || (sel ? !sel.people.length : !filled);
+        clr.textContent = sel ? `Empty ${sel.label}` : 'Empty all seats';
         const total = seats.reduce((n, s) => n + s.people.length, 0);
         msg.textContent = '';
         document.title = `Admin (${total} on seats · ${guests.length} guests) · Vacant Seat`;
         grid.innerHTML = list.length ? list.map((c) => `
           <article class="card">
+            <details class="more"><summary aria-label="More">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></summary>
+              <div class="menu">${c.kind === 'seat'
+                ? `<button data-remove="${esc(c.email)}" data-from="${c.seat!.id}" data-label="${esc(c.name)}">Remove from ${esc(c.seat!.label)}</button>`
+                : `<button data-remove-guest="${esc(c.email)}">Remove from guest list</button>`}</div>
+            </details>
             <div class="who">
               <span class="av" style="--c:${c.kind === 'seat' ? tint[c.seat!.id] ?? '#0d0d0d' : '#0d0d0d'}">${esc(initials(c.name))}</span>
               <h3>${esc(c.kind === 'seat' ? c.name : c.email.split('@')[0])}</h3>
@@ -139,6 +150,12 @@ import '../styles/global.css';
         if (!r.ok) throw new Error(j.error || 'Something went wrong.');
         return j;
       };
+      const remove = async (body: unknown, note: string) => {
+        msg.textContent = note; document.body.classList.add('busy');
+        try { const j = await api('DELETE', body); take(j); render(); if (j.failed) msg.textContent = `${j.failed} couldn't be removed. Try again.`; }
+        catch (err) { msg.textContent = (err as Error).message; }
+        finally { document.body.classList.remove('busy'); }
+      };
       const take = (j: any) => { seats = j.seats ?? []; guests = j.guests ?? guests; cap = j.capacity ?? cap; };
       const load = async () => {
         msg.textContent = 'Loading…';
@@ -154,6 +171,22 @@ import '../styles/global.css';
         if (t.dataset.view) { view = t.dataset.view as any; document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b === t)); if (view === 'guests') seatFilter = ''; render(); }
         else if (t.dataset.seat !== undefined) { seatFilter = t.dataset.seat; render(); }
         else if (t.dataset.refresh !== undefined) load();
+        else if (t.dataset.remove) {
+          if (!confirm(`Take ${t.dataset.label} (${t.dataset.remove}) off Seat ${t.dataset.from!.toUpperCase()}? Their spot opens up for someone else. They won't be emailed.`)) return;
+          await remove({ seat: t.dataset.from, email: t.dataset.remove }, 'Removing…');
+        }
+        else if (t.dataset.removeGuest) {
+          if (!confirm(`Take ${t.dataset.removeGuest} off the guest list? They won't be emailed.`)) return;
+          await remove({ guest: t.dataset.removeGuest }, 'Removing…');
+        }
+        else if (t.dataset.clear !== undefined) {
+          const sel = seats.find((x) => x.id === seatFilter);
+          const n = sel ? sel.people.length : seats.reduce((k, x) => k + x.people.length, 0);
+          const what = sel ? sel.label : 'every seat';
+          const typed = prompt(`This takes all ${n} people off ${what}. They won't be emailed, and it can't be undone.\n\nType EMPTY to confirm.`);
+          if (typed?.trim().toUpperCase() !== 'EMPTY') return;
+          await remove(sel ? { seat: sel.id, all: true } : { all: true }, `Removing ${n}… (about ${Math.ceil(n * 0.6)}s)`);
+        }
         else if (t.dataset.logout !== undefined) { sessionStorage.removeItem('vs-admin'); pass = ''; location.reload(); }
         else if (t.dataset.open) {
           if (!confirm(`Open ${t.dataset.open.toUpperCase()}? People will be able to reserve it straight away.`)) return;
@@ -199,6 +232,7 @@ import '../styles/global.css';
   .chip.on { background: #f2f2f0; color: #0d0d0d; border-color: #f2f2f0; } .chip.on em { color: #555; }
   .chip.off { color: #6c7471; border-style: dashed; }
   .open-seat { margin-left: 4px; padding: 4px 10px; border: 0; border-radius: 999px; background: #ED6E0F; color: #fff; font-size: 12px; font-weight: 600; }
+  .bar > .search { margin-left: auto; }
   .search { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; height: 40px; min-width: 240px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; color: #9aa19e; }
   .search input { flex: 1; border: 0; outline: 0; background: transparent; color: #f2f2f0; font: inherit; }
 
@@ -223,6 +257,19 @@ import '../styles/global.css';
   .foot { margin: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: #fdeee2; }
   .foot div { display: flex; justify-content: space-between; gap: 8px; }
   .foot dt { color: #7a6a5e; font-size: 12px; } .foot dd { margin: 0; font-weight: 600; font-size: 13px; }
+  .card { position: relative; }
+  .more { position: absolute; top: 14px; right: 12px; z-index: 2; }
+  .more summary { list-style: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: #8a8f8d; cursor: pointer; }
+  .more summary::-webkit-details-marker { display: none; }
+  .more summary:hover, .more[open] summary { background: #f2f2f0; color: #0d0d0d; }
+  .menu { position: absolute; top: 34px; right: 0; min-width: 180px; padding: 6px; border-radius: 12px; background: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.14); }
+  .menu button { width: 100%; padding: 10px 12px; border: 0; border-radius: 8px; background: none; color: #c62828; font-weight: 500; text-align: left; }
+  .menu button:hover { background: #fdecec; }
+  .ghost { height: 40px; padding: 0 16px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; background: transparent; color: #f2f2f0; font-weight: 500; }
+  .ghost.danger { border-color: rgba(255,110,90,.45); color: #ff8a7a; }
+  .ghost.danger:hover { background: rgba(255,110,90,.12); }
+  .ghost[hidden] { display: none; }
+  body.busy .grid, body.busy .bar { pointer-events: none; opacity: .6; }
   .empty { grid-column: 1 / -1; margin: 0; padding: 48px; border-radius: 20px; background: #fff; text-align: center; color: #8a8f8d; }
 
   .login { max-width: 360px; margin: 0 auto; padding: 28px; border-radius: 20px; background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.06); display: flex; flex-direction: column; gap: 12px; }
