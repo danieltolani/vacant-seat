@@ -623,20 +623,12 @@ import PageCurtain from '../components/PageCurtain.astro';
   body.exb .form.has-mode .field.hf.bad .hf-frame line { stroke: #c62828; }
   /* the orange scribble over RSVP: sit it on the word's caps (the shared card places it from the card top, which lands above the word here) */
   body.exb .card .scribble { top: 86px; left: calc(50% - 2px); width: 72px; height: 30px; }
-  /* web only: a wider, shorter card — the fields sit in pairs so the chair stays in view above it (phones keep the single column) */
+  /* web only: the card on the left (in line with the info column), the chair beside it on the right — the camera frames
+     the chair on .sticky, so .sticky moves into the free space right of the card. The form keeps its single column. */
   @media (min-width: 641px) {
-    /* the card on the left (in line with the info column), the chair beside it on the right: the camera frames the
-       chair on .sticky, so .sticky moves into the free space right of the card */
-    body.exb .rsvp-sec { --cw: min(680px, 56vw); padding-top: max(24px, calc(50vh - 320px)); }
-    body.exb .card { width: var(--cw); max-width: none; margin-left: 10.45vw !important; margin-right: auto !important; min-height: 0 !important; padding-bottom: 28px; }
+    body.exb .rsvp-sec { --cw: 392px; padding-top: max(24px, calc(50vh - 400px)); }
+    body.exb .card { margin-left: 10.45vw !important; margin-right: auto !important; }
     body.exb .sticky { left: calc(10.45vw + var(--cw) + (100vw - 10.45vw - var(--cw)) / 2); top: 34vh; }
-    body.exb .card .form.has-mode { width: calc(100% - 64px); }
-    body.exb .form.has-mode { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; row-gap: 13px; align-items: start; }
-    body.exb .form.has-mode > .mode, body.exb .form.has-mode > .submit, body.exb .form.has-mode > .msg { grid-column: 1 / -1; }
-    body.exb .form.has-mode > .field, body.exb .form.has-mode > .consent { margin: 0 !important; }
-    body.exb .form.has-mode > .consent { align-self: center; }
-    body.exb .form.has-mode > .submit { margin-top: 12px !important; }
-    body.exb .form.has-mode[data-mode="guest"] > .field { grid-column: 1 / -1; }
   }
   body.exb .seat-scene.fullscreen { bottom: auto; height: var(--app-h, 100dvh); }
 
