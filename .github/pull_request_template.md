@@ -12,7 +12,7 @@
 
 ## Checks
 - [ ] Branched off the latest `main`
-- [ ] `npm run dev` checked locally (http://localhost:4321)
+- [ ] Checked on the Vercel preview and locally (http://localhost:4321)
 - [ ] `npx astro build` finished with "Complete!" and no errors
 - [ ] `/rsvp` page and RSVP form untouched
 - [ ] No secrets, `.env`, `node_modules`, `dist` or build output committed
@@ -21,4 +21,4 @@
 None
 
 ---
-"Deployment was blocked" on this PR is expected (Vercel Hobby). Daniel: merge with **Create a merge commit**, not squash or rebase, so Vercel deploys it. See `docs/COLLABORATING.md`.
+Check the Vercel preview link on this PR, then merge with **Create a merge commit**. See `docs/COLLABORATING.md`.

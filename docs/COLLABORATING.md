@@ -1,22 +1,18 @@
 # How we ship Vacant Seat
 
 Daniel owns the repo and the Vercel project (Hobby plan). Hadley is a GitHub
-collaborator and works through Claude. These are the rules for everyone who
-isn't Daniel, people and Claude alike.
+collaborator and works through Claude. These rules apply to everyone, people
+and Claude alike.
 
 ## Why it works this way
 
-Vercel's Hobby plan only deploys a commit from a private repo when the
-**commit author is the Vercel account owner** (Daniel). So:
+The repo is **public**, and Vercel's docs say collaboration is free for public
+repositories, even on the Hobby plan. So every collaborator's pushes and merges
+build on Vercel: branches get a preview link and merges to `main` go live.
+Docs: <https://vercel.com/docs/deployments/troubleshoot-project-collaboration>
 
-- PRs from Hadley will show **"Deployment was blocked"** on Vercel. That is
-  expected and is **not** a bug to fix. Don't change Vercel settings, the
-  project config or commit authors to get around it.
-- Daniel merges with **"Create a merge commit"**. That merge commit is his, so
-  Vercel builds `main` and the site goes live with everyone's work in it.
-- **Squash** or **rebase** merges keep Hadley as the author and get blocked.
-
-Docs: <https://vercel.com/docs/git#using-hobby-teams>
+Because the code is public, **never commit secrets**. Keys and passwords live
+only in Vercel's environment variables.
 
 ## How we ship
 
@@ -27,16 +23,17 @@ Docs: <https://vercel.com/docs/git#using-hobby-teams>
    ```
 2. Commit and push only to that branch, then open a PR into `main` with a clear
    title and a short summary of what changed and why.
-3. Expect "Deployment was blocked" on the PR (see above).
-4. There's no Vercel preview, so **check everything locally before opening the
-   PR**:
+3. Vercel posts a **preview link** on the PR. Check the change there.
+4. Before opening the PR, also check locally:
    ```sh
    cd web && npm install && npm run dev   # open http://localhost:4321
    npx astro build                        # must end with "Complete!" and no errors
    ```
 5. In the PR description, list where to check each change (page + what to look
    at) and attach screenshots at phone width (390×844) and desktop (1440×900).
-6. **Daniel merges** with "Create a merge commit". Nobody else merges PRs.
+6. Once the preview looks right, anyone with write access can merge with
+   **Create a merge commit**. The site goes live a minute or two later.
+   Claude never merges PRs itself: a person presses the button.
 
 ## Keep safe
 
@@ -66,23 +63,13 @@ Environment variables (email API keys, admin passwords, etc.) live only in
 Vercel → Project → Settings → Environment Variables, which only Daniel can
 see. PRs say in their description if a new variable is needed.
 
-## If a merge doesn't deploy
+## If a deploy fails
 
-Daniel pushes any commit of his own to `main` (or
-`git commit --allow-empty -m "deploy" && git push`). Vercel then builds the
-current `main`, including everything already merged.
+Open the failed deployment in Vercel (the link is on the PR or the commit),
+read the build log, fix it on a branch and open a new PR.
 
-## One-time setup (Daniel)
+## If the repo has to go private again
 
-GitHub → repo **Settings → General → Pull Requests**:
-
-- [x] Allow merge commits
-- [ ] Allow squash merging (untick)
-- [ ] Allow rebase merging (untick)
-
-That leaves only the button that deploys.
-
-## If we outgrow this
-
-Vercel Pro is $20/month for Daniel plus $20/month for a second deploying seat.
-It gives Hadley working previews and dashboard access. Not needed to launch.
+Vercel Hobby will then only build commits authored by Daniel. Hadley's PRs
+would need Daniel to merge them with "Create a merge commit", or the project
+would need Vercel Pro ($20/month plus $20 per extra deploying seat).
