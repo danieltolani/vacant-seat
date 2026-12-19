@@ -115,7 +115,8 @@ import MenuSheet from './MenuSheet.astro';
   .hn-br { right: 10.65vw; top: 75.1vh; flex-direction: column; width: 417px; } /* 934, 649 */
   .hn-row { display: flex; gap: 8px; }
   /* a tiny solid square joins ONE·VACANT·SEAT (■ in the label) */
-  .hn-dot { display: inline-block; width: 3px; height: 3px; margin: 0 3px; background: currentColor; vertical-align: middle; position: relative; top: -1px; }
+  .hn-dot { display: inline-block; width: 3.6px; height: 3px; margin: 0 1.5px; background: currentColor; vertical-align: middle; position: relative; top: -1px;
+    transform: rotate(-9deg); clip-path: polygon(0 12%, 100% 0, 90% 100%, 8% 88%); }   /* a little off-square, like a pen dab */
   /* seats not ready yet: greyed label, two hand-drawn strokes across it, no hover hatching, not clickable */
   .hn-btn.is-soon { cursor: default; }
   .hn-btn.is-soon .hn-label { position: relative; color: #9a9a9a; }
