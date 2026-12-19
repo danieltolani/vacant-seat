@@ -8,6 +8,7 @@ import '../styles/global.css';
 import SeatScene from '../components/SeatScene.astro';
 import RsvpCard from '../components/RsvpCard.astro';
 import MenuSheet from '../components/MenuSheet.astro';
+import '../styles/page-transition.css';
 ---
 <!doctype html>
 <html lang="en">
@@ -529,6 +530,8 @@ import MenuSheet from '../components/MenuSheet.astro';
   </body>
 </html>
 <style is:global>
+  .exb .wide .ov-home { view-transition-name: vs-logo; }
+  .exb .mob-menu { view-transition-name: vs-menu; }
   @font-face {
     font-family: 'PP Nikkei Journal';
     src: url('/fonts/PPNikkeiJournal-Ultrabold.woff2') format('woff2'), url('/fonts/PPNikkeiJournal-Ultrabold.woff') format('woff');

@@ -338,7 +338,8 @@ import MenuSheet from './MenuSheet.astro';
   }
 
   // every outlined button gets the hand-drawn outline (MENU already has its own)
-  if (new URLSearchParams(location.search).get('seats') === 'stack') {
+  // phones: seats stacked full width with full names (the default); ?seats=row brings back the single row
+  if (new URLSearchParams(location.search).get('seats') !== 'row' && matchMedia('(max-width: 640px)').matches && document.querySelector('.hn-row [data-full]')) {
     document.documentElement.classList.add('seats-stack');
     (window as any).__seatLift = -0.14;   // chair and grass move up to make room for the stack
     (window as any).__seatResize?.();

@@ -3,6 +3,7 @@ import '../styles/global.css';
 import SeatScene from '../components/SeatScene.astro';
 import HatchNav from '../components/HatchNav.astro';
 export const prerender = false; // countdown target comes from the live INEC calendar
+import '../styles/page-transition.css';
 ---
 <!doctype html>
 <html lang="en">
@@ -46,6 +47,8 @@ export const prerender = false; // countdown target comes from the live INEC cal
   </body>
 </html>
 <style is:global>
+  .logo { view-transition-name: vs-logo; }
+  .hn-menu { view-transition-name: vs-menu; }
   @font-face {
     font-family: 'PP Nikkei Journal';
     src: url('/fonts/PPNikkeiJournal-Ultrabold.woff2') format('woff2'), url('/fonts/PPNikkeiJournal-Ultrabold.woff') format('woff');
