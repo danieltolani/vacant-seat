@@ -8,7 +8,7 @@ import '../styles/global.css';
 import SeatScene from '../components/SeatScene.astro';
 import RsvpCard from '../components/RsvpCard.astro';
 import MenuSheet from '../components/MenuSheet.astro';
-import '../styles/page-transition.css';
+import PageCurtain from '../components/PageCurtain.astro';
 ---
 <!doctype html>
 <html lang="en">
@@ -25,6 +25,7 @@ import '../styles/page-transition.css';
     <script is:inline>if ('scrollRestoration' in history) history.scrollRestoration = 'manual';</script>
   </head>
   <body class="exb">
+    <PageCurtain />
     <!-- the art view's big Zuma Rock + savanna far behind (window.__seatScenery), and the toy Abuja City Gate from
          /four-chairs-lawn on the lawn (scaled to these bigger chairs) — it grows in after the chairs land.
          ?gx ?gz ?gh ?gt to move the gate, ?gate=0 / ?scenery=0 to take them out -->

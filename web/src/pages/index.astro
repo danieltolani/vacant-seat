@@ -3,7 +3,7 @@ import '../styles/global.css';
 import SeatScene from '../components/SeatScene.astro';
 import HatchNav from '../components/HatchNav.astro';
 export const prerender = false; // countdown target comes from the live INEC calendar
-import '../styles/page-transition.css';
+import PageCurtain from '../components/PageCurtain.astro';
 ---
 <!doctype html>
 <html lang="en">
@@ -36,6 +36,7 @@ import '../styles/page-transition.css';
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700&display=swap" rel="stylesheet" />
   </head>
   <body>
+    <PageCurtain />
     <SeatScene preset="home" fullscreen />
     <!-- Vacant Seat logo, top centre (VACANT-SEAT 1162:2434: 131.5 px wide at 1512 px, top at 113 of 864) -->
     <a class="logo" href="/" aria-label="Vacant Seat home"><img src="/vacant-seat-logo.svg" alt="Vacant Seat" width="132" height="66" /></a>
