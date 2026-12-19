@@ -92,7 +92,7 @@ function ticket(t: Ticket) {
 
 // ---------- OTP card (email 01) ----------
 
-export type Otp = { code: string; validTill: string };
+export type Otp = { code: string; validTill: string; href: string };
 
 function otpCard(o: Otp) {
   const digits = o.code.split('').map((d, i) => `<td style="padding:0 ${i < o.code.length - 1 ? 10 : 0}px 0 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="digit" width="66" height="74" align="center" valign="middle" bgcolor="${C.paper2}" style="width:66px;height:74px;background-color:${C.paper2};border:1.5px solid ${C.ink};border-radius:3px;font-family:${F.mono};font-size:40px;line-height:52px;font-weight:600;color:${C.ink};">${esc(d)}</td></tr></table></td>`).join('');
@@ -107,7 +107,7 @@ function otpCard(o: Otp) {
       </tr></table>
     </td></tr>
     <tr><td align="center" style="padding:24px 16px 14px 16px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${digits}</tr></table></td></tr>
-    <tr><td align="center" style="padding:0 16px 22px 16px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td>${tag('Verify your email')}</td></tr></table></td></tr>
+    <tr><td align="center" style="padding:0 16px 22px 16px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td>${button({ label: 'Verify your email', href: o.href })}</td></tr></table></td></tr>
   </table>
 </td></tr></table>
 </td></tr>`;

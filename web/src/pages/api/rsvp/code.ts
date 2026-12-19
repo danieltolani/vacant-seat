@@ -2,6 +2,7 @@
 import type { APIRoute } from 'astro';
 import { CODE_TTL_MS, EMAIL_RE, env, json, mailboxKey, newCode, normEmail, resend, signCode } from '../../../lib/rsvp-otp';
 import { otpEmail } from '../../../lib/email/messages';
+import { SITE } from '../../../lib/event';
 import { seatState } from '../../../lib/rsvp-seats';
 export const prerender = false;
 
@@ -20,7 +21,10 @@ export const POST: APIRoute = async ({ request }) => {
   } catch (e) { console.error('[rsvp/code] seats', (e as Error).message); }
 
   const code = newCode();
-  const mail = otpEmail(code, Date.now() + CODE_TTL_MS);
+  // the email's button goes back to the page they came from: /exb (and its #rsvp card) or /rsvp
+  const from = request.headers.get('referer') || '';
+  const back = /\/exb(\b|\/|\?|#|$)/.test(from) ? `${SITE()}/exb#rsvp` : `${SITE()}/rsvp`;
+  const mail = otpEmail(code, Date.now() + CODE_TTL_MS, back);
   const r = await resend('/emails', key, {
     from: env('RESEND_FROM') || 'Vacant Seat <seat@onevacantseat.com>',
     to: [to],
