@@ -70,8 +70,7 @@ import RsvpCard from '../components/RsvpCard.astro';
           <a href="#rsvp" data-mode="seat">Come to sit</a>
           <a href="#rsvp" data-mode="guest">Come to watch</a>
         </nav>
-        <!-- butterflies drifting through the space behind the info (like the portfolio's SpaceDots field); after a few
-             seconds two of them land on "Come to watch" -->
+        <!-- butterflies: a quiet reading guide that ends on the buttons (script below) -->
         <div class="bf-land" aria-hidden="true"></div>
         <div class="mob-in">
           <div class="mob-head">
@@ -251,14 +250,22 @@ import RsvpCard from '../components/RsvpCard.astro';
       })();
     </script>
     <script>
-      // Three butterflies in the hero — the real 3D ones from round the chair (lib/butterflies.ts), drawn in a small
-      // transparent canvas over the info: two keep looping about; the third flies in after ~3 s, lands on
-      // "Come to watch" and rests there. World units are screen pixels (orthographic camera, tilted like the scene's).
+      // Hero butterflies — a quiet reading guide (the real 3D ones from round the chair, lib/butterflies.ts).
+      // When the hero settles in view: one flutter-in to catch the eye (motion onset), then they LAND and stay
+      // still while people read — a still thing in the corner of the eye doesn't pull focus. Blue rests on the
+      // title; the orange "pacer" sits beside each block and hops on at reading pace (~240 wpm): facts → About →
+      // Taking part → "Come to sit". When the reading's done, a second orange lands on "Come to watch" and blue
+      // drops low past the fold to pull the eye on down. The moment someone scrolls on, they all fly off left/right.
+      // Scroll back up and they come straight back to their end spots (no replay). Eases: in = fast start/long
+      // settle, hops = in-out, out = slow start/fast exit (shorter than the entries).
       import * as THREE from 'three';
       import { Butterflies } from '../lib/butterflies';
       const host = document.querySelector<HTMLElement>('.bf-land');
-      const btn = document.querySelector<HTMLElement>('.mob-cta .mob-dark');
-      if (host && btn) {
+      const mob = host?.parentElement as HTMLElement | null;
+      const q = (s: string) => mob?.querySelector<HTMLElement>(s) ?? null;
+      const el = { title: q('.mob-title'), when: q('.mob-when'), about: q('.mob-about p'), take: q('.mob-clamp'),
+                   sit: q('.mob-cta .mob-btn:not(.mob-dark)'), watch: q('.mob-cta .mob-dark') };
+      if (host && mob && Object.values(el).every(Boolean)) {
         const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
         const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
         renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -266,7 +273,7 @@ import RsvpCard from '../components/RsvpCard.astro';
         host.appendChild(renderer.domElement);
         const scene = new THREE.Scene();
         const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -4000, 4000);
-        cam.position.set(0, 820, 600); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();           // looking down at ~54°, like the chair view
+        cam.position.set(0, 820, 600); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();   // looking down at ~54°, like the chair view
         const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
         let W = 1, H = 1;
         const size = () => {
@@ -274,42 +281,157 @@ import RsvpCard from '../components/RsvpCard.astro';
           renderer.setSize(W, H, false);
           Object.assign(cam, { left: -W / 2, right: W / 2, top: H / 2, bottom: -H / 2 }); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
         };
-        // a point on the page (px inside the host) → the ground plane under it
-        const toWorld = (px: number, py: number) => { ray.setFromCamera(new THREE.Vector2((px / W) * 2 - 1, -(py / H) * 2 + 1), cam); return ray.ray.intersectPlane(ground, hit)?.clone() ?? new THREE.Vector3(); };
         size(); addEventListener('resize', size);
-        const span = innerWidth > 640 ? 50 : 46;                    // wingspan in px, ~ the ones by the chair
-        // spread right out: blue keeps to the top (round the title and date), orange roams low — under the
-        // buttons and well past the fold, so it pulls the eye down the page and invites the scroll
-        const mobH = (host.parentElement as HTMLElement).offsetHeight, vh = innerHeight;
-        const mid = toWorld(W * 0.5, mobH * 0.5);
-        const top = toWorld(W * 0.34, mobH * 0.3), low = toWorld(W * 0.6, mobH + vh * 0.12);
-        const fliers = new Butterflies(mid, { count: 2, size: span, flap: 7, flies: [
-          { colour: 'blue', centre: [top.x, top.z], radius: W * 0.2, height: [20, 120], speed: 0.5 },
-          { colour: 'orange', centre: [low.x, low.z], radius: Math.min(W * 0.34, 220), height: [10, 150], speed: 0.6 } ] });
-        const lander = new Butterflies(mid, { count: 1, size: span, flap: 7, flies: [{ colour: 'orange' }] });
-        scene.add(fliers.group, lander.group);
-        const lf = (lander as any).flies[0] as { group: THREE.Group; left: THREE.Object3D; right: THREE.Object3D };
-        lf.group.visible = false;
-        const seat = () => { const h = host.getBoundingClientRect(), r = btn.getBoundingClientRect(); return toWorld(r.left - h.left + r.width * 0.8, r.top - h.top); };
-        let t0 = performance.now(), start = 0, from = new THREE.Vector3(), landed = false;
-        const tick = (now: number) => {
+        // a point in the host (px) → the ground under it, lifted by y
+        const at = (px: number, py: number, y = 0) => {
+          ray.setFromCamera(new THREE.Vector2((px / W) * 2 - 1, -(py / H) * 2 + 1), cam);
+          const p = ray.ray.intersectPlane(ground, hit)?.clone() ?? new THREE.Vector3(); p.y = y; return p;
+        };
+        // sitting on an element's top edge, fx along it (px offsets dx/dy)
+        const on = (e: HTMLElement, fx: number, dx = 0, dy = 0) => () => {
+          const h = host.getBoundingClientRect(), r = e.getBoundingClientRect();
+          return at(r.left - h.left + r.width * fx + dx, r.top - h.top + dy, 3);
+        };
+        const span = innerWidth > 640 ? 50 : 46;                      // wingspan in px, ~ the ones by the chair
+        const make = (colour: 'blue' | 'orange') => {
+          const b = new Butterflies(new THREE.Vector3(), { count: 1, size: span, flap: 7, flies: [{ colour }] });
+          scene.add(b.group);
+          const f = (b as any).flies[0] as { group: THREE.Group; left: THREE.Object3D; right: THREE.Object3D };
+          f.group.visible = false;
+          return { b, f, mode: 'off' as 'off' | 'fly' | 'rest' | 'roam', from: new THREE.Vector3(), to: (() => new THREE.Vector3()) as () => THREE.Vector3,
+                   t0: 0, dur: 1, ease: (u: number) => u, arc: 0, then: null as null | (() => void), prev: new THREE.Vector3(), seed: Math.random() * 9,
+                   perch: null as null | { e: HTMLElement; fx: number; lively: boolean }, off: 0, wing: 1.2, yaw: -0.5, lift: 0,
+                   act: null as null | { kind: string; t0: number; dur: number; from: number; to: number; yaw: number } };
+        };
+        const blue = make('blue'), pacer = make('orange'), watcher = make('orange'), all = [blue, pacer, watcher];
+        type Bird = typeof blue;
+        const easeIn = (u: number) => 1 - Math.pow(1 - u, 4);                               // fast start, long settle
+        const easeMove = (u: number) => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; // in-out
+        const easeOut = (u: number) => u * u * u;                                            // slow start, fast exit
+        let now = 0;
+        const fly = (b: Bird, to: () => THREE.Vector3, dur: number, ease: (u: number) => number, arc: number, then: null | (() => void)) => {
+          if (b.mode === 'off') { b.f.group.visible = true; }
+          b.from = b.f.group.position.clone(); Object.assign(b, { mode: 'fly', to, t0: now, dur, ease, arc, then, perch: null, act: null, off: 0, lift: 0 });
+        };
+        // landed on element e at fx: it lives there — stands, sits, pumps its wings, turns, and on the buttons walks
+        // along the edge and hops. `lively` only once the reading's done (calm while people read).
+        const rest = (b: Bird, e: HTMLElement, fx: number, dx = 0, dy = 0, lively = false) => () => Object.assign(b, {
+          mode: 'rest', to: on(e, fx, dx, dy), perch: { e, fx, lively }, off: 0, act: null });
+        const offscreen = (side: -1 | 1, py: number) => at(side < 0 ? -90 : W + 90, py, 160);
+        const enter = (b: Bird, side: -1 | 1, to: () => THREE.Vector3, then: () => void, dur = 1.6) => {
+          const h = host.getBoundingClientRect(), p = to().clone().project(cam);
+          b.f.group.position.copy(offscreen(side, (1 - p.y) / 2 * H - 120 - h.top * 0));
+          b.mode = 'off'; fly(b, to, reduce ? 0.001 : dur, easeIn, 110, then);
+        };
+        // blue's low loop, under the buttons and past the fold
+        const roamCentre = () => { const h = host.getBoundingClientRect(), r = el.watch.getBoundingClientRect();
+          return at(W * 0.5, r.bottom - h.top + innerHeight * 0.22, 0); };
+        const roamAt = (t: number) => { const c = roamCentre(), R = Math.min(W * 0.32, 210), a = t * 0.42 + blue.seed;
+          return c.add(new THREE.Vector3(R * Math.cos(a) + 18 * Math.sin(t * 1.3), 70 + 50 * Math.sin(t * 0.5), R * 0.7 * Math.sin(a))); };
+        const roam = (b: Bird) => () => fly(b, () => roamAt(now), 1.4, easeMove, 60, () => { b.mode = 'roam'; });
+
+        // the script: [delay from start (s), action]
+        const words = (e: HTMLElement) => (e.textContent || '').trim().split(/\s+/).length;
+        const read = (n: number) => Math.max(2.2, n / 4);                                 // ~240 words a minute
+        let queue: { at: number; go: () => void }[] = [];
+        const play = (first: boolean) => {
+          queue = [];
+          const s = now;
+          if (first && !reduce) {
+            const tHead = 1.8 + read(words(el.title) + words(el.when) + 4), tAbout = tHead + read(words(el.about)), tTake = tAbout + read(Math.min(words(el.take), 30));
+            queue.push({ at: s, go: () => enter(blue, -1, on(el.title, 0.78, 0, -2), rest(blue, el.title, 0.78, 0, -2)) });
+            queue.push({ at: s + 0.35, go: () => enter(pacer, 1, on(el.when, 0.95, 0, -4), rest(pacer, el.when, 0.95, 0, -4)) });
+            queue.push({ at: s + tHead, go: () => fly(pacer, on(el.about, 0.88, 0, -6), 0.9, easeMove, 50, rest(pacer, el.about, 0.88, 0, -6)) });
+            queue.push({ at: s + tAbout, go: () => fly(pacer, on(el.take, 0.88, 0, -6), 0.9, easeMove, 50, rest(pacer, el.take, 0.88, 0, -6)) });
+            queue.push({ at: s + tTake, go: () => fly(pacer, on(el.sit, 0.8), 1.0, easeMove, 60, rest(pacer, el.sit, 0.8, 0, 0, true)) });
+            queue.push({ at: s + tTake + 0.5, go: () => enter(watcher, 1, on(el.watch, 0.8), rest(watcher, el.watch, 0.8, 0, 0, true), 1.5) });
+            queue.push({ at: s + tTake + 1.4, go: roam(blue) });
+          } else {
+            queue.push({ at: s, go: () => enter(pacer, -1, on(el.sit, 0.8), rest(pacer, el.sit, 0.8, 0, 0, true), 1.3) });
+            queue.push({ at: s + 0.25, go: () => enter(watcher, 1, on(el.watch, 0.8), rest(watcher, el.watch, 0.8, 0, 0, true), 1.3) });
+            queue.push({ at: s + 0.5, go: () => { const p = roamAt(now + 1.3).clone().project(cam);
+              enter(blue, -1, () => roamAt(now), () => { blue.mode = 'roam'; }, 1.3); } });
+          }
+        };
+        const leave = () => {
+          queue = [];
+          for (const b of all) {
+            if (b.mode === 'off') continue;
+            const p = b.f.group.position.clone().project(cam), py = (1 - p.y) / 2 * H;
+            const side: -1 | 1 = b === blue ? -1 : b === watcher ? 1 : (p.x < 0 ? -1 : 1);
+            const out = offscreen(side, py - 60);
+            fly(b, () => out, reduce ? 0.001 : 0.65, easeOut, 40, () => { b.mode = 'off'; b.f.group.visible = false; });
+          }
+        };
+
+        // when: the hero has settled in view → play; scrolled on past the buttons → leave
+        let state: 'idle' | 'on' = 'idle', played = false, settle = 0;
+        const lines = () => {
+          const vh = innerHeight, cta = el.watch.getBoundingClientRect().bottom + scrollY;
+          const need = Math.max(0, cta + 24 - vh);                  // scroll it takes to see the buttons (small phones)
+          return { start: need + vh * 0.1, exit: need + vh * 0.25 };
+        };
+        const check = () => {
+          const L = lines();
+          if (state === 'on' && scrollY > L.exit) { state = 'idle'; leave(); }
+          clearTimeout(settle);
+          settle = window.setTimeout(() => {
+            if (state === 'idle' && scrollY <= L.start && all.every((b) => b.mode === 'off')) { state = 'on'; play(!played); played = true; }
+            else if (state === 'idle' && scrollY <= L.start) check();
+          }, 400);
+        };
+        addEventListener('scroll', check, { passive: true });
+        check();
+
+        const t0 = performance.now();
+        const tick = (ms: number) => {
           if (!host.isConnected) return;
-          const t = reduce ? 0 : (now - t0) / 1000;
-          fliers.update(t); lander.update(t);
-          if (t > 3 || reduce) {
-            const to = seat();
-            if (!start) { start = now; from = toWorld(W + 60, -40).add(new THREE.Vector3(0, 160, 0)); lf.group.visible = true; }
-            const u = reduce ? 1 : Math.min(1, (now - start) / 1800), v = 1 - Math.pow(1 - u, 4);   // fast start, long settle
-            const c = from.clone().lerp(to, 0.5).add(new THREE.Vector3(60, 140, 0)), iv = 1 - v;
-            const p = from.clone().multiplyScalar(iv * iv).add(c.multiplyScalar(2 * iv * v)).add(to.clone().multiplyScalar(v * v));
-            lf.group.position.copy(p).add(new THREE.Vector3(0, 6 * Math.sin(u * 18) * (1 - u), 0));
-            lf.group.rotation.set(0.15 * (1 - v), -0.5 + 0.2 * v, 0, 'YXZ');                         // sits facing a little right
-            if (u >= 1) {
-              landed = true;
-              // resting: wings held up, opening out now and then
-              const k = (t % 2.8) / 2.8, open = k > 0.7 && k < 0.9 ? Math.sin(((k - 0.7) / 0.2) * Math.PI) : 0;
-              const a = 1.15 - 0.9 * open; lf.right.rotation.z = a; lf.left.rotation.z = -a;
+          now = (ms - t0) / 1000;
+          for (const job of queue.filter((j) => j.at <= now)) { queue.splice(queue.indexOf(job), 1); job.go(); }
+          for (const b of all) {
+            if (b.mode === 'off') continue;
+            b.b.update(now);                                           // wing beats (position overridden below)
+            const g = b.f.group;
+            if (b.mode === 'fly') {
+              const u = Math.min(1, (now - b.t0) / b.dur), v = b.ease(u), to = b.to(), iv = 1 - v;
+              const c = b.from.clone().lerp(to, 0.5).add(new THREE.Vector3(0, b.arc, 0));
+              g.position.copy(b.from).multiplyScalar(iv * iv).add(c.multiplyScalar(2 * iv * v)).add(to.clone().multiplyScalar(v * v));
+              if (u >= 1) { const n = b.then; b.mode = 'rest'; b.then = null; n ? n() : null; }
+            } else if (b.mode === 'roam') g.position.copy(roamAt(now));
+            if (b.mode === 'rest') {
+              // pick the next thing to do when the last one's finished
+              const P = b.perch, w = P ? P.e.getBoundingClientRect().width : 0;
+              if (!b.act || now - b.act.t0 > b.act.dur) {
+                const r = Math.random(), lively = !!P?.lively && !reduce;
+                const room = (dir: number) => P ? (dir > 0 ? (1 - P.fx) * w - 18 : P.fx * w - 18) : 0;   // px to the edge that way
+                let kind = r < 0.3 ? 'stand' : r < 0.55 ? 'bask' : r < 0.72 ? 'pump' : r < 0.84 ? 'turn' : 'walk';
+                if (!lively && (kind === 'walk')) kind = 'stand';
+                if (lively && r > 0.93) kind = 'hop';
+                const dir = Math.random() < 0.5 ? -1 : 1, step = (kind === 'hop' ? 26 : 14) + Math.random() * 16;
+                const go = Math.max(-room(-1), Math.min(room(1), b.off + dir * step));
+                const dur = kind === 'walk' ? 1.4 : kind === 'hop' ? 0.7 : kind === 'turn' ? 0.6 : kind === 'pump' ? 3.2 : 1.8 + Math.random() * 2.2;
+                const yaw = kind === 'walk' || kind === 'hop' ? (go > b.off ? -Math.PI / 2 : Math.PI / 2) * 0.8 : kind === 'turn' ? -1.1 + Math.random() * 2.2 : b.yaw;
+                b.act = { kind, t0: now, dur, from: b.off, to: kind === 'walk' || kind === 'hop' ? go : b.off, yaw };
+              }
+              const A = b.act!, u = Math.min(1, (now - A.t0) / A.dur), dt = 1 / 60;
+              let wingT = 1.2, liftT = 0;
+              if (A.kind === 'stand') { wingT = 1.45; liftT = 4; }                                   // up on its legs, wings shut
+              else if (A.kind === 'bask') { wingT = 0.12; liftT = 0.5; }                             // sat down, wings flat open
+              else if (A.kind === 'pump') wingT = 0.75 + 0.7 * Math.cos(u * Math.PI * 4);            // slow open–close, twice
+              else if (A.kind === 'turn') wingT = 1.3;
+              else if (A.kind === 'walk') { wingT = 1.35; liftT = 3 + 1.6 * Math.abs(Math.sin(u * Math.PI * 7)); b.off = A.from + (A.to - A.from) * easeMove(u); }
+              else if (A.kind === 'hop') { liftT = 22 * Math.sin(u * Math.PI); b.lift = liftT; b.off = A.from + (A.to - A.from) * easeMove(u); }
+              b.yaw += (A.yaw - b.yaw) * Math.min(1, dt * 7);
+              if (A.kind !== 'hop') b.lift += (liftT - b.lift) * Math.min(1, dt * 6);
+              g.position.copy(b.to()).add(new THREE.Vector3(b.off, b.lift, 0));
+              g.rotation.set(A.kind === 'bask' ? 0 : 0.08, b.yaw, 0, 'YXZ');
+              if (A.kind === 'hop') { b.wing = b.f.right.rotation.z; }                                 // flapping (from update)
+              else { b.wing += (wingT - b.wing) * Math.min(1, dt * (A.kind === 'pump' ? 12 : 5)); b.f.right.rotation.z = b.wing; b.f.left.rotation.z = -b.wing; }
+            } else {
+              const v = g.position.clone().sub(b.prev);
+              if (v.lengthSq() > 0.01) g.rotation.set(THREE.MathUtils.clamp(v.y * 0.08, -0.5, 0.5) + 0.25, Math.atan2(-v.x, -v.z), 0, 'YXZ');
             }
+            b.prev.copy(g.position);
           }
           renderer.render(scene, cam);
           requestAnimationFrame(tick);
