@@ -8,7 +8,7 @@
 // exb page: rsvpLabel/rsvpHref re-point the EXHIBITION button (RESERVE A SEAT, down to the form on the same page);
 // bar + chips replace the SEATS block with the event's details (plain labels, not links).
 interface Props { current?: string; seat?: string; seatMode?: 'link' | 'filter'; rsvp?: boolean; rsvpLabel?: string; rsvpHref?: string; bar?: string; chips?: string[] }
-const { current = 'home', seat = 'presidential', seatMode = 'link', rsvp = false, rsvpLabel = 'ONE VACANT SEAT EXB 2027', rsvpHref = '/rsvp', bar, chips } = Astro.props;
+const { current = 'home', seat = 'presidential', seatMode = 'link', rsvp = false, rsvpLabel = 'ONE■VACANT■SEAT EXB 2027', rsvpHref = '/rsvp', bar, chips } = Astro.props;
 const linkSeats = [
   { id: 'presidential', label: 'PRESIDENTIAL', href: '/' },   // for now: the home page (the presidential seat) until /seats/presidential is ready
   { id: 'senate', label: 'SENATE', href: '/seats/senate' },
@@ -54,16 +54,16 @@ import MenuSheet from './MenuSheet.astro';
   </div>
   <!-- phones: the top row folds into MENU, so the RSVP button stays out on its own above SEATS -->
   {rsvp && (
-    <a class="hn-btn hn-hatch hn-strong hn-rsvp-phone" href={rsvpHref}>
-      <span class="hn-label">{rsvpLabel}</span>
+    <a class="hn-btn hn-hatch hn-strong hn-rsvp-phone" href={rsvpHref} aria-label={rsvpLabel.replace(/■/g, ' ')}>
+      <span class="hn-label">{rsvpLabel.split('■').map((part, i) => <>{i > 0 && <span class="hn-dot" aria-hidden="true"></span>}{part}</>)}</span>
     </a>
   )}
 
   <div class="hn-tr" id="hn-tr">
     <div class="hn-trow">
       {rsvp && (
-        <a class="hn-btn hn-hatch hn-strong hn-rsvp-desk" href={rsvpHref}>
-          <span class="hn-label">{rsvpLabel}</span>
+        <a class="hn-btn hn-hatch hn-strong hn-rsvp-desk" href={rsvpHref} aria-label={rsvpLabel.replace(/■/g, ' ')}>
+          <span class="hn-label">{rsvpLabel.split('■').map((part, i) => <>{i > 0 && <span class="hn-dot" aria-hidden="true"></span>}{part}</>)}</span>
         </a>
       )}
       <a class:list={['hn-btn hn-hatch hn-strong', { 'is-current': current === 'about' }]} href="/about" aria-current={current === 'about' ? 'page' : undefined} aria-describedby="hn-note">
@@ -114,6 +114,8 @@ import MenuSheet from './MenuSheet.astro';
   .hn-tr { right: 10.65vw; top: 15.97vh; }                /* right edge 1351 */
   .hn-br { right: 10.65vw; top: 75.1vh; flex-direction: column; width: 417px; } /* 934, 649 */
   .hn-row { display: flex; gap: 8px; }
+  /* a tiny solid square joins ONE·VACANT·SEAT (■ in the label) */
+  .hn-dot { display: inline-block; width: 3px; height: 3px; margin: 0 3px; background: currentColor; vertical-align: middle; position: relative; top: -1px; }
   /* seats not ready yet: greyed label, two hand-drawn strokes across it, no hover hatching, not clickable */
   .hn-btn.is-soon { cursor: default; }
   .hn-btn.is-soon .hn-label { position: relative; color: #9a9a9a; }
