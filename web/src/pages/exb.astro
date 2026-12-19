@@ -328,6 +328,16 @@ import PageCurtain from '../components/PageCurtain.astro';
       import { handFrame, handFrames, injectHandFrameCSS } from '../lib/handframe';
       // hand-drawn outlines on everything outlined (the site's line language — like MENU and its ≡)
       injectHandFrameCSS();
+      // card banner: ONE·VACANT·SEAT EXB, joined by little patches of hatch strokes, on drawn-in hatching
+      {
+        const bn = document.querySelector<HTMLElement>('.card .banner'), bp = bn?.querySelector('p');
+        if (bn && bp) {
+          const dot = '<svg class="bn-dot" viewBox="0 0 6 6" aria-hidden="true"><line x1="0.6" y1="5.4" x2="2.4" y2="0.4" stroke-width="1.6" /><line x1="2.2" y1="5.8" x2="4.1" y2="0.6" stroke-width="1.5" /><line x1="3.9" y1="5.3" x2="5.6" y2="0.9" stroke-width="1.7" /><line x1="0.3" y1="3.4" x2="5.5" y2="2.6" stroke-width="1" opacity=".8" /></svg>';
+          bp.innerHTML = 'One' + dot + 'vacant' + dot + 'seat&nbsp;exb';
+          bp.setAttribute('aria-label', 'One Vacant Seat EXB');
+          hatch(bn, 4242).full();
+        }
+      }
       // locked seats: double strike through the name (like the unready seats on the home page)
       document.querySelectorAll<HTMLElement>('.card .seat:not(.open) > span:first-child').forEach((sp) => {
         sp.classList.add('seat-word');
@@ -552,6 +562,17 @@ import PageCurtain from '../components/PageCurtain.astro';
   body.exb { margin: 0; background: #f2f2f0; }
   /* card fields on /exb: square, hand-drawn outline; focus = heavier strokes (instead of the ruled cyan outline), error = red strokes */
   body.exb .form.has-mode .field { border-radius: 0; }
+  /* card banner on /exb: paper + our ink hatching (drawn in), ONE·VACANT·SEAT EXB in ink with the hatching filling the
+     gaps round the letters; square corners like the rest of the page */
+  body.exb .card, body.exb .card .banner { border-radius: 0 !important; }
+  body.exb .card .banner { height: 54px; background: #f2f2f0; border-bottom: 1px solid #0d0d0d; }
+  body.exb .card .banner > :not(p):not(.hn-lines) { display: none; }
+  body.exb .card .banner .hn-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  body.exb .card .banner .hn-lines line { stroke: #0d0d0d; stroke-linecap: butt; }
+  body.exb .card .banner p { z-index: 1; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; font-size: 30px; letter-spacing: -0.02em; color: #0d0d0d;
+    text-box: none; line-height: 1; text-shadow: 0px 0px 0 #f2f2f0, 2px 0px 0 #f2f2f0, -2px 0px 0 #f2f2f0, 0px 2px 0 #f2f2f0, 0px -2px 0 #f2f2f0, 1.5px 1.5px 0 #f2f2f0, -1.5px -1.5px 0 #f2f2f0, 1.5px -1.5px 0 #f2f2f0, -1.5px 1.5px 0 #f2f2f0; }
+  body.exb .card .banner .bn-dot { display: inline-block; width: 11px; height: 11px; margin: 0 4px; overflow: visible; filter: drop-shadow(1.5px 0 0 #f2f2f0) drop-shadow(-1.5px 0 0 #f2f2f0) drop-shadow(0 1.5px 0 #f2f2f0) drop-shadow(0 -1.5px 0 #f2f2f0); }
+  body.exb .card .banner .bn-dot line { stroke: #0d0d0d; stroke-linecap: butt; }
   /* the rest of the card in the site's style (exb only): square, bold uppercase, hand-drawn frames, hatching, strikes */
   body.exb .form.has-mode .submit { border-radius: 0; height: 44px; font: 700 13px/1 'Inter', var(--font-body); letter-spacing: .72px; text-transform: uppercase; }
   body.exb .form.has-mode .submit:disabled { color: #7d8280; background: repeating-linear-gradient(110deg, transparent 0 6px, rgba(13, 13, 13, .09) 6px 7.2px); }   /* switched off but still clearly a button: grey frame + faint hatching */
