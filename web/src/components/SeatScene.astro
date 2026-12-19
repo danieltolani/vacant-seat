@@ -107,7 +107,7 @@ const config = sceneConfig(preset, overrides);
     const PATCH = { a: cfg.radius * cfg.patchReach, b: cfg.radius * cfg.patchReach * DEPTH };
 
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, (window as any).__seatMaxPR ?? 2));   // a page can cap it lower (e.g. /exb on phones)
     const crt = cfg.look.enabled ? new CRTPass(renderer, cfg.look) : undefined; // the VHS look, if this preset wants it
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.VSMShadowMap; // wide, smooth penumbra
@@ -957,7 +957,8 @@ const config = sceneConfig(preset, overrides);
       persp.updateProjectionMatrix();
     };
     (window as any).__seatReframe = () => applyAnchor(host.clientWidth || innerWidth, host.clientHeight || innerHeight);
-    if (cfg.fit.anchor) addEventListener('scroll', () => applyAnchor(host.clientWidth || innerWidth, host.clientHeight || innerHeight), { passive: true });
+    // a page that drives the camera itself (window.__seatBlend, e.g. /exb) calls __seatReframe once per frame, so skip the per-event work here
+    if (cfg.fit.anchor) addEventListener('scroll', () => { if ((window as any).__seatBlend) return; applyAnchor(host.clientWidth || innerWidth, host.clientHeight || innerHeight); }, { passive: true });
     let recording = false;
     const resize = (ow?: number, oh?: number) => { // ow/oh: render at this CSS size instead of the page's (the loop recorder)
       const w = ow ?? (host.clientWidth || innerWidth), h = oh ?? (host.clientHeight || innerHeight);

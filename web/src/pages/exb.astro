@@ -209,6 +209,7 @@ import PageCurtain from '../components/PageCurtain.astro';
         // phones: the address bar showing / hiding on scroll changes innerHeight; re-measuring then resizes the 3D canvas
         // (which clears it for a frame = flicker), so on touch screens the height only updates when the width changes (rotation)
         var touch = matchMedia('(pointer: coarse)').matches;
+        if (touch) window.__seatMaxPR = 1.5;   // phones: 1.5x pixels is ~45% less to draw than 2x, barely visible in this print style
         function setAppH() { if (innerWidth !== appW || (!touch && !typing())) { appH = innerHeight; appW = innerWidth; } root.style.setProperty('--app-h', appH + 'px'); }
         // /rsvp's fit: when the stack is taller than the screen, scale it down from the note top
         function fitStack() {
@@ -227,19 +228,22 @@ import PageCurtain from '../components/PageCurtain.astro';
         }
         function bottomY() { return Math.max(0, document.documentElement.scrollHeight - innerHeight); }
         // the RSVP screen: the card section's top at the top of the screen (the card can run on below; you scroll to finish it)
-        function rsvpY() { return Math.min(sec.offsetTop, bottomY()); }
+        // cached: measuring on every scroll frame forces layout (slow on phones); re-measured when the page's size changes
+        var rY = null, wideEl = document.querySelector('.wide') || root;
+        function rsvpY() { if (rY === null) rY = Math.min(sec.offsetTop, bottomY()); return rY; }
+        if (window.ResizeObserver) new ResizeObserver(function () { rY = null; }).observe(document.body);
         var raf = 0;
         function frame() {
           raf = 0;
           var r = rsvpY(); window.__seatAnchorRef = r;
           var H = Math.min(appH, r || 1), p = Math.min(1, Math.max(0, (r - scrollY) / H)), t = p * p * (3 - 2 * p);
-          root.style.setProperty('--p', p.toFixed(4));
+          wideEl.style.setProperty('--p', p.toFixed(3));   // on the hero only: on <html> it re-styled the whole page every frame
           var b = B(); window.__seatBlend = { t: t, position: b.position, rotX: b.rotX, zoom: b.zoom, shift: b.shift, shiftX: b.shiftX || 0 };
           if (window.__seatReveal) window.__seatReveal(Math.min(1, Math.max(0, (p - 0.15) / 0.75)));
           if (window.__seatReframe) window.__seatReframe();
         }
         function on() { if (!raf) raf = requestAnimationFrame(frame); }
-        function layout() { setAppH(); fitStack(); }
+        function layout() { setAppH(); fitStack(); rY = null; }
         // opens (and re-opens on refresh) at the top, on the event info — not the card. /exb#rsvp still goes to the card.
         if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
         var toCard = location.hash === '#rsvp';
@@ -377,7 +381,7 @@ import PageCurtain from '../components/PageCurtain.astro';
         sp.classList.add('seat-word');
         sp.insertAdjacentHTML('beforeend', '<svg class="seat-strike" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="4.4" x2="100" y2="1.6" stroke-width="1.5" /><line x1="2" y1="9.4" x2="98" y2="6.8" stroke-width="1.2" opacity=".85" /></svg>');
       });
-      handFrames('.mob-btn:not(.mob-dark), .how-card, .how-x, .how-prev, .where-map, .mode-track, .form.has-mode .field, .form.has-mode .submit, .card .seats .seat');
+      handFrames('.mob-btn:not(.mob-dark), .how-card, .how-x, .how-prev, .mode-track, .form.has-mode .field, .form.has-mode .submit, .card .seats .seat.open');
       // the card rewrites the button's label when the mode changes (that wipes the frame): draw it again
       {
         const sb = document.querySelector<HTMLElement>('.form.has-mode .submit');
@@ -403,7 +407,7 @@ import PageCurtain from '../components/PageCurtain.astro';
       if (host && mob && Object.values(el).every(Boolean)) {
         const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
         const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 2));
         renderer.domElement.className = 'bf-canvas';
         host.appendChild(renderer.domElement);
         const scene = new THREE.Scene();
@@ -526,6 +530,7 @@ import PageCurtain from '../components/PageCurtain.astro';
 
         const t0 = performance.now();
         const tick = (ms: number) => {
+          if (scrollY > H) { requestAnimationFrame(tick); return; }   // hero off screen: don't draw the butterfly layer
           if (!host.isConnected) return;
           now = (ms - t0) / 1000;
           for (const job of queue.filter((j) => j.at <= now)) { queue.splice(queue.indexOf(job), 1); job.go(); }
@@ -613,7 +618,7 @@ import PageCurtain from '../components/PageCurtain.astro';
   body.exb .card .banner .bn-dot line { stroke: #0d0d0d; stroke-linecap: butt; }
   /* the rest of the card in the site's style (exb only): square, bold uppercase, hand-drawn frames, hatching, strikes */
   body.exb .form.has-mode .submit { border-radius: 0; height: 44px; font: 700 13px/1 'Inter', var(--font-body); letter-spacing: .72px; text-transform: uppercase; }
-  body.exb .form.has-mode .submit:disabled { color: #7d8280; background: repeating-linear-gradient(110deg, transparent 0 6px, rgba(13, 13, 13, .09) 6px 7.2px); }   /* switched off but still clearly a button: grey frame + faint hatching */
+  body.exb .form.has-mode .submit:disabled { color: #7d8280; background: transparent; }   /* switched off but still clearly a button: grey frame + faint hatching */
   body.exb .form.has-mode .submit.hf .hf-frame line { stroke: var(--deep, #00221b); }
   body.exb .form.has-mode .submit.hf:disabled .hf-frame line { stroke: #a3a8a6; }
   body.exb .card .seats { gap: 8px; }
@@ -633,7 +638,21 @@ import PageCurtain from '../components/PageCurtain.astro';
   body.exb .form.has-mode .field.hf:focus-within .hf-frame line { stroke-width: 2.3; }
   body.exb .form.has-mode .field.hf.bad .hf-frame line { stroke: #c62828; }
   /* the orange scribble over RSVP: sit it on the word's caps (the shared card places it from the card top, which lands above the word here) */
-  body.exb .card .scribble { top: 86px; left: calc(50% - 2px); width: 72px; height: 30px; }
+  /* a calmer card: more air between the groups, and the quiet parts made quieter (locked seats are plain struck text,
+     the off button has no hatching, the map link is a text link) so the eye goes title -> choice -> fields -> button */
+  body.exb .card .title { margin-top: 44px; }
+  body.exb .form.has-mode { margin-top: 36px; gap: 16px; }
+  body.exb .form.has-mode .mode { gap: 14px; margin-bottom: 14px; }
+  body.exb .form.has-mode .consent { margin-top: 26px; gap: 16px; }
+  body.exb .form.has-mode .submit { margin-top: 34px; }
+  body.exb .card .seats { margin-top: 44px; gap: 14px; }
+  body.exb .card .seat:not(.open) { border-color: transparent; background: transparent; padding-left: 2px; padding-right: 2px; color: #a8adab; }
+  body.exb .card .seat:not(.open) .seat-strike line { stroke: #a8adab; }
+  body.exb .card .where-exb { margin-top: 36px; }
+  body.exb .card .where-map { display: block; height: auto; margin: 14px auto 0; padding: 0; border: 0; background: none; width: max-content;
+    font: 700 12px/1 'Inter', var(--font-body); letter-spacing: .72px; text-transform: uppercase; color: #0d0d0d; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+  body.exb .card .where-map:hover { background: none; color: #0d0d0d; }
+  body.exb .card .scribble { top: 95px; left: calc(50% - 2px); width: 72px; height: 30px; }
   /* web only: the card on the left (in line with the info column), the chair beside it on the right — the camera frames
      the chair on .sticky, so .sticky moves into the free space right of the card. The form keeps its single column. */
   @media (min-width: 641px) {
