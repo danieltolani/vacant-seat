@@ -67,8 +67,7 @@ import RsvpCard from '../components/RsvpCard.astro';
         <button type="button" class="mob-menu" aria-expanded="false" aria-controls="mob-panel">Menu</button>
         <nav class="mob-panel" id="mob-panel" hidden>
           <a href="/">Home</a>
-          <a href="#rsvp" data-mode="seat">Come to sit</a>
-          <a href="#rsvp" data-mode="guest">Come to watch</a>
+          <a href="#rsvp" class="mob-panel-dark">Reserve a seat</a>
         </nav>
         <!-- butterflies: a quiet reading guide that ends on the buttons (script below) -->
         <div class="bf-land" aria-hidden="true"></div>
@@ -543,10 +542,14 @@ import RsvpCard from '../components/RsvpCard.astro';
   .exb .mob p { margin: 0; }
   .exb .mob-menu { position: absolute; top: 8.26vh; right: 20px; z-index: 3; height: 40px; padding: 0 20px; background: transparent; border: 1px solid #000; border-radius: 2px;
     font: 700 16px/1 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: #000; cursor: pointer; }
-  .exb .mob-panel { position: absolute; top: calc(8.26vh + 47px); right: 20px; z-index: 3; display: flex; flex-direction: column; min-width: 180px; background: #fff; border: 1px solid #000; border-radius: 2px; overflow: hidden; }
-  .exb .mob-panel[hidden] { display: none; }
-  .exb .mob-panel a { padding: 13px 16px; font: 500 15px/1 'Inter', var(--font-body); color: #000; text-decoration: none; }
-  .exb .mob-panel a + a { border-top: 1px solid #e2e2e2; }
+  /* the menu opens as a stack of separate buttons, like the home page's (HatchNav): right-aligned, 40 px, 2 px corners,
+     bold uppercase 12 px; the main action dark green */
+  .exb .mob-panel { position: absolute; top: calc(8.26vh + 48px); right: 20px; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .exb .mob-panel a { display: inline-flex; align-items: center; height: 40px; padding: 0 14px; box-sizing: border-box; border: 1px solid #0d0d0d; border-radius: 2px;
+    background: #fff; color: #0d0d0d; font: 700 12px/1 'Inter', var(--font-body); letter-spacing: .72px; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
+  .exb .mob-panel a.mob-panel-dark { background: #00221b; border-color: #00221b; color: #fff; }
+  .exb .mob-panel a:hover { background: #0d0d0d; color: #fff; }
+  .exb .mob-panel a.mob-panel-dark:hover { background: #003a2e; }
   .exb .mob-in { display: flex; flex-direction: column; gap: 35px; max-width: 400px; }
   .exb .mob-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .exb .mob-title { white-space: nowrap; font: 800 26px/.831 'PP Nikkei Journal', var(--font-display), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; color: #212121; }
@@ -589,7 +592,7 @@ import RsvpCard from '../components/RsvpCard.astro';
       padding: calc(12.08vh + 110px) 56px 48px; overflow-y: auto; background: #f2f2f0; border-right: 1px solid #0d0d0d; }
     .exb .wide .ov-home { z-index: 2; top: 12.08vh; left: 56px; transform: none; width: 96px; }
     .exb .mob-menu { top: 12.08vh; right: 56px; }
-    .exb .mob-panel { top: calc(12.08vh + 47px); right: 56px; }
+    .exb .mob-panel { top: calc(12.08vh + 48px); right: 56px; }
     .exb .mob-in { max-width: 448px; gap: 32px; }
     .exb .mob-title { font-size: 30px; }
   }
@@ -636,6 +639,6 @@ import RsvpCard from '../components/RsvpCard.astro';
   .exb .bf-land { position: absolute; inset: 0 0 -45vh 0; pointer-events: none; z-index: 4; }   /* runs on below the hero so a butterfly can wander down past the fold */
   .exb .wide { z-index: 2; }
   .exb .mob-in, .exb .mob-menu, .exb .mob-panel { position: relative; z-index: 1; }
-  .exb .mob-menu, .exb .mob-panel { position: absolute; z-index: 3; }
+  .exb .mob-menu, .exb .mob-panel { position: absolute; z-index: 6; }   /* above the butterfly layer (4) */
   .exb .bf-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 </style>
