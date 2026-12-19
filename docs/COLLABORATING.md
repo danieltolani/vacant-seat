@@ -56,8 +56,9 @@ Docs: <https://vercel.com/docs/git#using-hobby-teams>
   (`cubic-bezier(0,0,0,1)`); things leaving start slow and exit fast; exits are
   shorter than entries; opacity fades are linear.
 - On-page controls are square with the hand-drawn outlines
-  (`web/src/lib/handframe.ts`). Reuse the existing hatch and handframe helpers
-  instead of making new styles.
+  (`lib/handframe.ts`). Reuse the existing hatch helpers
+  (`web/src/components/HatchFill.astro`, `HatchNav.astro`) and the handframe
+  helper instead of making new styles.
 
 ## Secrets and settings
 
