@@ -65,7 +65,7 @@ import MenuSheet from '../components/MenuSheet.astro';
 
       <!-- phones (VACANT-SEAT 2746:50500): all the event info up in the empty sky, like the top of the home page -->
       <div class="mob">
-        <button type="button" class="mob-menu" aria-expanded="false" aria-controls="mob-panel"><span class="hn-label">Menu<svg class="mi" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">
+        <button type="button" class="mob-menu" aria-expanded="false" aria-controls="mob-panel"><svg class="hand-frame" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><line x1="-1.5" y1="1.3" x2="101.2" y2="0.5" stroke-width="1.6" /><line x1="99.3" y1="-1.6" x2="99.8" y2="41.4" stroke-width="1.3" /><line x1="-0.8" y1="38.8" x2="101" y2="39.6" stroke-width="1.8" /><line x1="0.6" y1="41.2" x2="0.9" y2="-1.3" stroke-width="1.4" opacity=".9" /></svg><span class="hn-label">Menu<svg class="mi" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">
           <line class="mi-l" pathLength="1" x1="0.4" y1="1.9" x2="19.6" y2="1.1" stroke-width="2.2" /><line class="mi-l" pathLength="1" x1="1.3" y1="7.4" x2="19.9" y2="6.8" stroke-width="1.7" opacity=".9" /><line class="mi-l" pathLength="1" x1="0" y1="12.3" x2="18.4" y2="13" stroke-width="2.1" />
           <line class="mi-x" pathLength="1" x1="2.7" y1="0.3" x2="17.4" y2="13.5" stroke-width="2.1" /><line class="mi-x" pathLength="1" x1="17.1" y1="0.9" x2="3.1" y2="13.9" stroke-width="1.8" opacity=".92" /></svg></span></button>
         <MenuSheet id="mob-panel" items={[{ label: 'Home', href: '/' }, { label: 'Exhibition', href: '/exb', current: true }, { label: 'Reserve a seat', href: '#rsvp' }]} />
@@ -583,7 +583,9 @@ import MenuSheet from '../components/MenuSheet.astro';
   /* MENU + its drop-down: the home page's buttons (HatchNav) — hand-hatched on hover / while open, label on a white chip */
   .exb .mob-menu, .exb .mob-pb { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 40px; box-sizing: border-box;
     border: 1px solid #0d0d0d; border-radius: 2px; overflow: hidden; background: #fff; color: #0d0d0d; text-decoration: none; white-space: nowrap; cursor: pointer; }
-  .exb .mob-menu { background: transparent; border-radius: 0; }   /* on the page itself: no fill, square 1 px ink line */
+  .exb .mob-menu { background: transparent; border-radius: 0; border-color: transparent; overflow: visible; }   /* outline drawn by hand (hand-frame), like the ≡ strokes */
+  .exb .hand-frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
+  .exb .hand-frame line { stroke: #0d0d0d; stroke-linecap: butt; vector-effect: non-scaling-stroke; }
   .exb .mob-menu .hn-label { background: transparent; box-shadow: none; }   /* the chip only shows while hatched (open), so no box sits on the sky */
   .exb .menu-open .mob-menu .hn-label { background: #f2f2f0; box-shadow: 0 0 0 1px #f2f2f0; }
   .exb .mob-menu { top: 8.26vh; right: 20px; padding: 0 11px; font: 700 15px/1 'Inter', var(--font-body); letter-spacing: .04em; text-transform: uppercase; }   /* real Inter Bold (no 800 is loaded, so 800 was a faked bold) */
