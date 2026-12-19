@@ -206,7 +206,10 @@ import PageCurtain from '../components/PageCurtain.astro';
         function B() { return innerWidth <= 640 ? { position: [0.058, -3.4, 1.9], rotX: Number(new URLSearchParams(location.search).get('mrx') || 124), zoom: 1.0, shift: 0 } : { position: [0.058, -3.4, 1.9], rotX: Number(new URLSearchParams(location.search).get('drx') || 112), zoom: Number(new URLSearchParams(location.search).get('dz') || 0.9), shift: 0 }; }
         var appH = innerHeight, appW = innerWidth;
         function typing() { var a = document.activeElement; return !!(a && a.matches && a.matches('input:not([type="radio"]), textarea')); }
-        function setAppH() { if (innerWidth !== appW || !typing()) { appH = innerHeight; appW = innerWidth; } root.style.setProperty('--app-h', appH + 'px'); }
+        // phones: the address bar showing / hiding on scroll changes innerHeight; re-measuring then resizes the 3D canvas
+        // (which clears it for a frame = flicker), so on touch screens the height only updates when the width changes (rotation)
+        var touch = matchMedia('(pointer: coarse)').matches;
+        function setAppH() { if (innerWidth !== appW || (!touch && !typing())) { appH = innerHeight; appW = innerWidth; } root.style.setProperty('--app-h', appH + 'px'); }
         // /rsvp's fit: when the stack is taller than the screen, scale it down from the note top
         function fitStack() {
           stack.style.transform = ''; stack.style.width = ''; stack.style.marginLeft = '';
@@ -242,7 +245,12 @@ import PageCurtain from '../components/PageCurtain.astro';
         var toCard = location.hash === '#rsvp';
         layout(); scrollTo(0, toCard ? rsvpY() : 0); frame();
         addEventListener('scroll', on, { passive: true });
-        addEventListener('resize', function () { var atR = Math.abs(scrollY - rsvpY()) < 3; requestAnimationFrame(function () { layout(); if (atR) scrollTo(0, rsvpY()); on(); }); });
+        var lastW = innerWidth;
+        addEventListener('resize', function () {
+          if (touch && innerWidth === lastW) return;   // just the address bar moving: nothing to re-lay out
+          lastW = innerWidth;
+          var atR = Math.abs(scrollY - rsvpY()) < 3; requestAnimationFrame(function () { layout(); if (atR) scrollTo(0, rsvpY()); on(); });
+        });
         document.fonts && document.fonts.ready.then(function () { var atR = Math.abs(scrollY - rsvpY()) < 3; fitStack(); if (atR) scrollTo(0, rsvpY()); on(); });
         // our own glide down to the card (the browser's smooth scroll gets cancelled while the 3D scene is busy on the
         // first go): in-out ease, aims at the live target each frame, stops if the person scrolls or touches meanwhile
@@ -408,7 +416,10 @@ import PageCurtain from '../components/PageCurtain.astro';
           renderer.setSize(W, H, false);
           Object.assign(cam, { left: -W / 2, right: W / 2, top: H / 2, bottom: -H / 2 }); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
         };
-        size(); addEventListener('resize', size);
+        // phones: ignore the address bar moving (height-only resize) so the butterfly canvas isn't cleared mid-scroll
+        let lastBW = innerWidth;
+        const touchB = matchMedia('(pointer: coarse)').matches;
+        size(); addEventListener('resize', () => { if (touchB && innerWidth === lastBW) return; lastBW = innerWidth; size(); });
         // a point in the host (px) → the ground under it, lifted by y
         const at = (px: number, py: number, y = 0) => {
           ray.setFromCamera(new THREE.Vector2((px / W) * 2 - 1, -(py / H) * 2 + 1), cam);
@@ -651,7 +662,7 @@ import PageCurtain from '../components/PageCurtain.astro';
   .exb .wide .ov-home { position: absolute; top: calc(12.08vh + 20px); left: 52.41vw; transform: translate(-50%, -50%); z-index: 2;
     width: clamp(77px, 6.96vw, 128px); line-height: 0; }
   .exb .wide .ov-home img { width: 100%; height: auto; display: block; }
-  @media (max-width: 640px) { .exb .wide .ov-home { top: 8.16vh; left: 20px; transform: none; width: 84px; } }   /* 2746:50533: level with MENU */
+  @media (max-width: 640px) { .exb .wide .ov-home { top: 4.6vh; left: 20px; transform: none; width: 84px; } }   /* 2746:50533: level with MENU */
   /* desktop: one left-aligned column, headline exactly as home's (left 10.45vw, 4vw PP Nikkei, white), the column's
      bottom on home's headline baseline (24.9vh - 88px) */
   .exb .wide .ov-stack { position: absolute; left: 10.45vw; bottom: calc(24.9vh - 88px); text-align: left; color: #fff;
@@ -688,7 +699,7 @@ import PageCurtain from '../components/PageCurtain.astro';
   /* hatching fills every gap round and between the letters and the ✕, but stops at their edges (a thin paper halo hugs each glyph) */
   .exb .menu-open .mob-menu .hn-label { background: transparent; box-shadow: none; text-shadow: 0 0 0 #f2f2f0, 1.5px 0 0 #f2f2f0, -1.5px 0 0 #f2f2f0, 0 1.5px 0 #f2f2f0, 0 -1.5px 0 #f2f2f0, 1px 1px 0 #f2f2f0, -1px -1px 0 #f2f2f0, 1px -1px 0 #f2f2f0, -1px 1px 0 #f2f2f0; }
   .exb .menu-open .mob-menu .mi { filter: drop-shadow(1.5px 0 0 #f2f2f0) drop-shadow(-1.5px 0 0 #f2f2f0) drop-shadow(0 1.5px 0 #f2f2f0) drop-shadow(0 -1.5px 0 #f2f2f0); }
-  .exb .mob-menu { top: 8.26vh; right: 20px; padding: 0 11px; font: 700 15px/1 'Inter', var(--font-body); letter-spacing: .04em; text-transform: uppercase; }   /* real Inter Bold (no 800 is loaded, so 800 was a faked bold) */
+  .exb .mob-menu { top: 4.7vh; right: 20px; padding: 0 11px; font: 700 15px/1 'Inter', var(--font-body); letter-spacing: .04em; text-transform: uppercase; }   /* real Inter Bold (no 800 is loaded, so 800 was a faked bold) */
   .exb .hn-label { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 10px; background: #fff; padding: 0 3px; box-shadow: 0 0 0 1px #fff; }
   .exb .hn-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .exb .hn-lines line { stroke: #0d0d0d; stroke-linecap: butt; }
@@ -703,7 +714,7 @@ import PageCurtain from '../components/PageCurtain.astro';
   .exb .menu-open .mi .mi-x { stroke-dashoffset: 0; transition: stroke-dashoffset 280ms cubic-bezier(0, 0, 0, 1) 160ms; }
   .exb .menu-open .mi .mi-x:last-child { transition-delay: 240ms; }
   /* the drop-down: right-aligned stack, buttons in one by one (delays from the script), out in reverse and quicker */
-  .exb .mob-panel { position: absolute; top: calc(8.26vh + 48px); right: 20px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  .exb .mob-panel { position: absolute; top: calc(4.7vh + 48px); right: 20px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
     visibility: hidden; transition: visibility 0s var(--mob-out, 300ms); }
   .exb .menu-open .mob-panel { visibility: visible; transition: none; }
   .exb .mob-pb { padding: 0 14px; font: 700 12px/1 'Inter', var(--font-body); letter-spacing: .72px; text-transform: uppercase;
