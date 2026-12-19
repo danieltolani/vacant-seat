@@ -326,7 +326,7 @@ import MenuSheet from '../components/MenuSheet.astro';
       import { handFrames, injectHandFrameCSS } from '../lib/handframe';
       // hand-drawn outlines on everything outlined (the site's line language — like MENU and its ≡)
       injectHandFrameCSS();
-      handFrames('.mob-btn:not(.mob-dark), .how-card, .how-x, .how-prev, .where-map, .mode-track');
+      handFrames('.mob-btn:not(.mob-dark), .how-card, .how-x, .how-prev, .where-map, .mode-track, .form.has-mode .field');
       // MENU and HOME get the home page's hand-drawn hatching: draws in on hover, MENU stays hatched while open
       {
         const m = document.querySelector<HTMLElement>('.mob-menu'), home = null as HTMLElement | null;
@@ -536,6 +536,11 @@ import MenuSheet from '../components/MenuSheet.astro';
   }
   html { --p: 0; overscroll-behavior: none; }
   body.exb { margin: 0; background: #f2f2f0; }
+  /* card fields on /exb: square, hand-drawn outline; focus = heavier strokes (instead of the ruled cyan outline), error = red strokes */
+  body.exb .form.has-mode .field { border-radius: 0; }
+  body.exb .form.has-mode .field.hf:focus-within, body.exb .form.has-mode .field.hf.bad { outline: none; }
+  body.exb .form.has-mode .field.hf:focus-within .hf-frame line { stroke-width: 2.3; }
+  body.exb .form.has-mode .field.hf.bad .hf-frame line { stroke: #c62828; }
   body.exb .seat-scene.fullscreen { bottom: auto; height: var(--app-h, 100dvh); }
 
   /* the RSVP: /rsvp's body layout, on this section */
