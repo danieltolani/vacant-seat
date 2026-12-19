@@ -108,6 +108,18 @@ import RsvpCard from '../components/RsvpCard.astro';
     <RsvpCard part="why" />
     <!-- "Before you sign up": what people are signing up for, in four short tabs (VACANT-SEAT 2814:58743 for "How it works").
          Opens from "Read more" and from the card's "No, read about it." -->
+    <!-- "Why we need your email" on /exb: same look as "Signing up to sit"; text follows the sit/watch switch.
+         (/rsvp keeps its own mailbox note.) -->
+    <div class="how" id="mailwhy" hidden>
+      <div class="how-card" role="dialog" aria-modal="true" aria-labelledby="mailwhy-title" tabindex="-1">
+        <header class="how-top">
+          <h2 class="how-title" id="mailwhy-title">Why we need your email</h2>
+          <button type="button" class="how-x" aria-label="Close">✕</button>
+        </header>
+        <div class="how-body"><ol class="how-list" id="mailwhy-list"></ol></div>
+        <footer class="how-foot how-foot-one"><button type="button" class="how-next">Got it</button></footer>
+      </div>
+    </div>
     <div class="how" id="how" hidden>
       <div class="how-card" role="dialog" aria-modal="true" aria-labelledby="how-title" tabindex="-1">
         <header class="how-top">
@@ -219,8 +231,29 @@ import RsvpCard from '../components/RsvpCard.astro';
         // "How it works" sheet: opens from Read more and from the card's "No, read about it."; closes on the button,
         // a tap outside, or Escape. Entry: linear fade + fast-start/long-settle rise; exit shorter.
         var how = document.getElementById('how'), howCard = how.querySelector('.how-card'), howFrom = null, howT = 0;
-        function openHow(from) { howFrom = from; clearTimeout(howT); show(0, false); how.hidden = false; void how.offsetWidth; how.classList.add('on'); howCard.focus({ preventScroll: true }); }
-        function closeHow() { if (how.hidden) return; how.classList.remove('on'); howT = setTimeout(function () { how.hidden = true; }, 220); if (howFrom) howFrom.focus({ preventScroll: true }); }
+        // "Why we need your email": open ours instead of the card's mailbox note (capture runs before the card's own handler)
+        var mw = document.getElementById('mailwhy'), mwList = document.getElementById('mailwhy-list'), mwFrom = null, mwT = 0;
+        var mwText = {
+          seat: [['Keeping it fair', 'We check that no one signs up twice.'],
+                 ['Telling you the result', 'We’ll email you when the names are drawn, so you’ll know if you’re sitting.']],
+          guest: [['Keeping the guest list', 'One place per email, so no one is counted twice.'],
+                  ['If anything changes', 'We’ll email you so you don’t miss it.']]
+        };
+        function openMw(from) {
+          var f = document.querySelector('.form.has-mode'), m = f && f.dataset.mode === 'guest' ? 'guest' : 'seat';
+          mwList.innerHTML = mwText[m].map(function (t, i) { return '<li><span class="how-n">0' + (i + 1) + '</span><div><b>' + t[0] + '</b><p>' + t[1] + '</p></div></li>'; }).join('');
+          mwFrom = from; clearTimeout(mwT); mw.hidden = false; void mw.offsetWidth; mw.classList.add('on');
+          document.documentElement.classList.add('no-scroll'); mw.querySelector('.how-card').focus({ preventScroll: true });
+        }
+        function closeMw() { if (mw.hidden) return; mw.classList.remove('on'); document.documentElement.classList.remove('no-scroll'); mwT = setTimeout(function () { mw.hidden = true; }, 220); if (mwFrom) mwFrom.focus({ preventScroll: true }); }
+        document.addEventListener('click', function (e) {
+          var t = e.target.closest && e.target.closest('[data-hint="email"]');
+          if (t) { e.preventDefault(); e.stopPropagation(); openMw(t); }
+        }, true);
+        mw.addEventListener('click', function (e) { if (e.target === mw || e.target.closest('.how-x') || e.target.closest('.how-next')) closeMw(); });
+        addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMw(); });
+        function openHow(from) { howFrom = from; clearTimeout(howT); show(0, false); how.hidden = false; void how.offsetWidth; how.classList.add('on'); document.documentElement.classList.add('no-scroll'); howCard.focus({ preventScroll: true }); }
+        function closeHow() { if (how.hidden) return; how.classList.remove('on'); document.documentElement.classList.remove('no-scroll'); howT = setTimeout(function () { how.hidden = true; }, 220); if (howFrom) howFrom.focus({ preventScroll: true }); }
         document.addEventListener('click', function (e) {
           var t = e.target.closest && e.target.closest('[data-open="how"], [data-hint="about"]');
           if (t) { e.preventDefault(); openHow(t); }
@@ -508,9 +541,9 @@ import RsvpCard from '../components/RsvpCard.astro';
   /* ---------- phones: VACANT-SEAT 2746:50500 (440 × 956) — the info in the sky above the scene ---------- */
   .exb .mob { display: none; }
   .exb .mob p { margin: 0; }
-  .exb .mob-menu { position: absolute; top: 8.26vh; right: 20px; z-index: 3; height: 41px; padding: 0 20px; background: transparent; border: 1px solid #000; border-radius: 0;
+  .exb .mob-menu { position: absolute; top: 8.26vh; right: 20px; z-index: 3; height: 40px; padding: 0 20px; background: transparent; border: 1px solid #000; border-radius: 2px;
     font: 700 16px/1 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: #000; cursor: pointer; }
-  .exb .mob-panel { position: absolute; top: calc(8.26vh + 47px); right: 20px; z-index: 3; display: flex; flex-direction: column; min-width: 180px; background: #fff; border: 1px solid #000; }
+  .exb .mob-panel { position: absolute; top: calc(8.26vh + 47px); right: 20px; z-index: 3; display: flex; flex-direction: column; min-width: 180px; background: #fff; border: 1px solid #000; border-radius: 2px; overflow: hidden; }
   .exb .mob-panel[hidden] { display: none; }
   .exb .mob-panel a { padding: 13px 16px; font: 500 15px/1 'Inter', var(--font-body); color: #000; text-decoration: none; }
   .exb .mob-panel a + a { border-top: 1px solid #e2e2e2; }
@@ -518,7 +551,7 @@ import RsvpCard from '../components/RsvpCard.astro';
   .exb .mob-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .exb .mob-title { white-space: nowrap; font: 800 26px/.831 'PP Nikkei Journal', var(--font-display), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; color: #212121; }
   .exb .mob-venue { margin-top: 6px !important; font: 500 12px/1.2 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; }
-  .exb .mob-free { flex: none; background: rgba(0, 0, 0, .1); color: #000; padding: 11px 10px; font: 700 14px/17px 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }   /* 2746:50511 */
+  .exb .mob-free { flex: none; border-radius: 2px; background: rgba(0, 0, 0, .1); color: #000; padding: 11px 10px; font: 700 14px/17px 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }   /* 2746:50511 */
   /* date + time as small labelled facts (like the portfolio's YEAR / ROLE block), set close under the title */
   .exb .mob-when { margin: -13px 0 0; display: grid; grid-template-columns: 127px 1fr; }
   .exb .mob-when dt { font: 500 11px/1.2 'Inter', var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: #6a6a6a; }
@@ -528,7 +561,7 @@ import RsvpCard from '../components/RsvpCard.astro';
   .exb .mob-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
   .exb .mob-more { align-self: flex-start; margin-top: -8px; padding: 0; border: 0; background: none; cursor: pointer; font: 500 13px/1.4 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: .04em; text-transform: uppercase; color: #0d0d0d; text-decoration: underline; text-underline-offset: 4px; }
   .exb .mob-cta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; }
-  .exb .mob-btn { height: 41px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; font: 500 16px/1 'Inter', var(--font-body);
+  .exb .mob-btn { height: 40px; border-radius: 2px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; font: 500 16px/1 'Inter', var(--font-body);
     letter-spacing: 0; color: #000; text-decoration: none; white-space: nowrap; }
   .exb .mob-dark { background: #000; color: #fff; }
   .exb .mob-btn:active { opacity: .8; }
@@ -557,6 +590,9 @@ import RsvpCard from '../components/RsvpCard.astro';
   }
 
   /* "Before you sign up" sheet: header with close, tabs, one list per tab, Back / Next */
+  html.no-scroll, html.no-scroll body { overflow: hidden; overscroll-behavior: none; }   /* page can't scroll behind an open pop-up */
+  .exb .how { overscroll-behavior: contain; touch-action: none; }
+  .exb .how-card { touch-action: pan-y; }
   .exb .how { position: fixed; inset: 0; z-index: 30; display: flex; justify-content: center; align-items: flex-end; padding: 60px 12px 12px; box-sizing: border-box;
     background: rgba(17, 17, 17, .73); opacity: 0; transition: opacity 180ms linear; }
   .exb .how[hidden] { display: none; }
@@ -566,7 +602,7 @@ import RsvpCard from '../components/RsvpCard.astro';
   .exb .how.on .how-card { transform: none; transition: transform 520ms cubic-bezier(0, 0, 0, 1); }
   .exb .how-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 12px 14px 20px; }
   .exb .how-title { margin: 0; font: 800 26px/.831 'PP Nikkei Journal', var(--font-display), sans-serif; letter-spacing: -0.02em; text-transform: uppercase; color: #212121; }
-  .exb .how-x { flex: none; width: 41px; height: 41px; display: grid; place-items: center; border: 1px solid #0d0d0d; background: transparent; font: 500 16px/1 'Inter', var(--font-body); color: #0d0d0d; cursor: pointer; }
+  .exb .how-x { flex: none; width: 40px; height: 40px; border-radius: 2px; display: grid; place-items: center; border: 1px solid #0d0d0d; background: transparent; font: 500 16px/1 'Inter', var(--font-body); color: #0d0d0d; cursor: pointer; }
   .exb .how-tabs { display: flex; border-top: 1px solid #0d0d0d; border-bottom: 1px solid #0d0d0d; overflow-x: auto; scrollbar-width: none; }
   .exb .how-tabs::-webkit-scrollbar { display: none; }
   .exb .how-tab { flex: 1 0 auto; padding: 12px 10px; border: 0; border-right: 1px solid #0d0d0d; background: transparent; font: 600 13px/1 'Inter', var(--font-body); color: #0d0d0d; cursor: pointer; white-space: nowrap;
@@ -583,8 +619,9 @@ import RsvpCard from '../components/RsvpCard.astro';
   .exb #how-p-hours p { color: #8a8a8a; font-style: italic; }
   .exb .how-h { display: block; font: 500 12px/1.4 'Inter', var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: #6a6a6a; }
   .exb .how-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 12px 20px 16px; border-top: 1px solid #0d0d0d; }
-  .exb .how-foot button { height: 41px; border: 1px solid #0d0d0d; background: transparent; font: 500 16px/1 'Inter', var(--font-body); color: #0d0d0d; cursor: pointer; }
+  .exb .how-foot button { height: 40px; border-radius: 2px; border: 1px solid #0d0d0d; background: transparent; font: 500 16px/1 'Inter', var(--font-body); color: #0d0d0d; cursor: pointer; }
   .exb .how-foot .how-next { background: #0d0d0d; color: #fff; }
+  .exb .how-foot-one { grid-template-columns: 1fr; }
   .exb .how-foot button:disabled { opacity: .35; cursor: default; }
   .exb .how-tab:focus-visible, .exb .how-x:focus-visible, .exb .how-foot button:focus-visible { outline: 2px solid #00eaff; outline-offset: 2px; }
   @media (min-width: 641px) { .exb .how { align-items: center; } }
