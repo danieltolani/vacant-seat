@@ -17,26 +17,20 @@ const SIZE = 256;
 const rng = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 
-// clear bumps: a few soft raised bubbles (lit top-left, shadowed bottom-right) and a wrinkle or two, like vinyl laid
-// onto a curved surface
+// little folds: the creases you get when a sticker goes on slightly wrong — one or two short, crisp wrinkles running
+// in from the edge (a pale ridge with a thin shadow beside it). Clean otherwise: no blotches, no grime.
 function bumps(ctx: CanvasRenderingContext2D, r: () => number, c: number, R: number) {
-  for (let k = 0; k < 4; k++) {
-    const x = c + (r() - 0.5) * R * 1.2, y = c + (r() - 0.5) * R * 1.2, br = R * (0.12 + r() * 0.2);
-    const sh = ctx.createRadialGradient(x + br * 0.35, y + br * 0.35, br * 0.2, x + br * 0.35, y + br * 0.35, br * 1.15);
-    sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(0.75, 'rgba(0,0,0,.16)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = sh; ctx.fillRect(0, 0, SIZE, SIZE);
-    const hi = ctx.createRadialGradient(x - br * 0.3, y - br * 0.3, 0, x - br * 0.3, y - br * 0.3, br);
-    hi.addColorStop(0, 'rgba(255,255,255,.42)'); hi.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = hi; ctx.fillRect(0, 0, SIZE, SIZE);
-  }
   ctx.lineCap = 'round';
-  for (let w = 0; w < 2; w++) {
-    const a = r() * Math.PI, ox = c + (r() - 0.5) * R * 0.8, oy = c + (r() - 0.5) * R * 0.8, l = R * (0.35 + r() * 0.45), bend = (r() - 0.5) * R * 0.3;
-    const x0 = ox - Math.cos(a) * l, y0 = oy - Math.sin(a) * l, x1 = ox + Math.cos(a) * l, y1 = oy + Math.sin(a) * l;
-    ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(0,0,0,.16)';
-    ctx.beginPath(); ctx.moveTo(x0 + 2.2, y0 + 2.2); ctx.quadraticCurveTo(ox + bend + 2.2, oy + bend + 2.2, x1 + 2.2, y1 + 2.2); ctx.stroke();
-    ctx.lineWidth = 2.2; ctx.strokeStyle = 'rgba(255,255,255,.45)';
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(ox + bend, oy + bend, x1, y1); ctx.stroke();
+  const n = 1 + Math.round(r());
+  for (let k = 0; k < n; k++) {
+    const at = r() * Math.PI * 2, len = R * (0.3 + r() * 0.22), skew = (r() - 0.5) * 0.5;
+    const x0 = c + Math.cos(at) * R * 0.98, y0 = c + Math.sin(at) * R * 0.98;          // starts at the edge
+    const a = at + Math.PI + skew, x1 = x0 + Math.cos(a) * len, y1 = y0 + Math.sin(a) * len;   // runs inward
+    const nx = -Math.sin(a), ny = Math.cos(a), b = (r() - 0.5) * 10;
+    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.26)';
+    ctx.beginPath(); ctx.moveTo(x0 + nx * 6, y0 + ny * 6); ctx.quadraticCurveTo((x0 + x1) / 2 + nx * (6 + b), (y0 + y1) / 2 + ny * (6 + b), x1 + nx * 2.5, y1 + ny * 2.5); ctx.stroke();
+    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,255,.6)';
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2 + nx * b, (y0 + y1) / 2 + ny * b, x1, y1); ctx.stroke();
   }
 }
 
