@@ -59,8 +59,11 @@ const config = sceneConfig(preset, overrides);
   const touch = matchMedia('(pointer: coarse)').matches || liteQ !== null;
   // Phones draw a lighter scene. `lowEnd`: little memory or few cores (most budget Androids) gets the lightest one.
   const nav = navigator as any;
-  const lowEnd = liteQ === 'low' || touch && liteQ === null && (nav.deviceMemory ? nav.deviceMemory <= 4 : (nav.hardwareConcurrency ?? 8) <= 4);
-  const bladeScale = !touch ? 1 : lowEnd ? 0.36 : 0.6;   // share of the preset's phone blade count that is drawn
+  // Only a page that asks for it (window.__seatLite, e.g. /exb, the most visited page) draws the light phone scene;
+  // the home page keeps the full-quality chair and grass on phones too.
+  const lite = touch && (!!(window as any).__seatLite || liteQ !== null);
+  const lowEnd = liteQ === 'low' || lite && liteQ === null && (nav.deviceMemory ? nav.deviceMemory <= 4 : (nav.hardwareConcurrency ?? 8) <= 4);
+  const bladeScale = !lite ? 1 : lowEnd ? 0.36 : 0.6;   // share of the preset's phone blade count that is drawn
   const deg = THREE.MathUtils.degToRad;
 
   async function start(host: HTMLElement) {
@@ -114,8 +117,8 @@ const config = sceneConfig(preset, overrides);
     const RING = { a: cfg.radius, b: cfg.radius * DEPTH };
     const PATCH = { a: cfg.radius * cfg.patchReach, b: cfg.radius * cfg.patchReach * DEPTH };
 
-    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !touch, powerPreference: 'high-performance' });   // phones: no MSAA (the print texture hides the edges)
-    renderer.setPixelRatio(Math.min(devicePixelRatio, (window as any).__seatMaxPR ?? 2, !touch ? 2 : lowEnd ? 1.15 : 1.5));   // a page can cap it lower (e.g. /exb on phones)
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !lite, powerPreference: 'high-performance' });   // phones: no MSAA (the print texture hides the edges)
+    renderer.setPixelRatio(Math.min(devicePixelRatio, (window as any).__seatMaxPR ?? 2, !lite ? 2 : lowEnd ? 1.15 : 1.5));   // a page can cap it lower (e.g. /exb on phones)
     const crt = cfg.look.enabled ? new CRTPass(renderer, cfg.look) : undefined; // the VHS look, if this preset wants it
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.VSMShadowMap; // wide, smooth penumbra
@@ -136,10 +139,10 @@ const config = sceneConfig(preset, overrides);
     const sun = new THREE.DirectionalLight(0xffffff, 2);
     sun.position.set(-4, 3.5, 1.5);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048);   // phones: a quarter of the shadow pixels
+    sun.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048);   // phones: a quarter of the shadow pixels
     Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.5, far: 15 });
-    sun.shadow.radius = touch ? 4.5 : 9;   // same softness on the half-size map
-    sun.shadow.blurSamples = touch ? 8 : 20;
+    sun.shadow.radius = lite ? 4.5 : 9;   // same softness on the half-size map
+    sun.shadow.blurSamples = lite ? 8 : 20;
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.02;
     scene.add(sun);
@@ -194,7 +197,7 @@ const config = sceneConfig(preset, overrides);
       }
       return out;
     })();
-    const grass = createGrass(ground, PATCH, { shape: lawnShape, sand: lawnSand as any, count: touch ? Math.round(cfg.blades.touch * bladeScale) : cfg.blades.desktop, brightness: cfg.grass.brightness, height: cfg.grass.height, width: (cfg.grass.width ?? 0.008) * (touch ? Math.min(1.6, 1 / Math.sqrt(bladeScale)) : 1),   // fewer blades on phones, each a little wider so the lawn stays as full
+    const grass = createGrass(ground, PATCH, { shape: lawnShape, sand: lawnSand as any, count: touch ? Math.round(cfg.blades.touch * bladeScale) : cfg.blades.desktop, brightness: cfg.grass.brightness, height: cfg.grass.height, width: (cfg.grass.width ?? 0.008) * (lite ? Math.min(1.6, 1 / Math.sqrt(bladeScale)) : 1),   // fewer blades on phones, each a little wider so the lawn stays as full
        newsprint: cfg.grass.newsprint, pixelRatio: renderer.getPixelRatio() });
     scene.add(grass.group);
     if (cut) grass.group.visible = false;
@@ -531,7 +534,7 @@ const config = sceneConfig(preset, overrides);
       figLight.position.copy(seat).addScaledVector(from, 8);
       figLight.target.position.copy(seat); scene.add(figLight.target);
       figLight.castShadow = true;
-      figLight.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048);
+      figLight.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048);
       Object.assign(figLight.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 16 });
       figLight.shadow.radius = sf.blur ?? 1.2; figLight.shadow.blurSamples = 16; // softness of his shadow edge (was 2.5)
       figLight.shadow.bias = -0.0004; figLight.shadow.normalBias = 0.02;
@@ -1069,10 +1072,10 @@ const config = sceneConfig(preset, overrides);
     // (the chair landing, the other chairs dropping in, the first seconds while models arrive).
     let shadowKick = performance.now() + 6000, frameNo = 0;
     (window as any).__seatShadowKick = (ms = 500) => { shadowKick = Math.max(shadowKick, performance.now() + ms); };
-    if (touch) renderer.shadowMap.autoUpdate = false;
+    if (lite) renderer.shadowMap.autoUpdate = false;
     renderer.setAnimationLoop(() => {
       const dt = Math.min(clock.getDelta(), 0.1);
-      if (touch) renderer.shadowMap.needsUpdate = frameNo++ % 3 === 0 || performance.now() < shadowKick || !landing.done() || !!spin || walkers.length > 0;
+      if (lite) renderer.shadowMap.needsUpdate = frameNo++ % 3 === 0 || performance.now() < shadowKick || !landing.done() || !!spin || walkers.length > 0;
       if (recording) return; // the recorder drives the frames itself
       if ((window as any).__seatPause) return; // a page says the scene is fully covered (e.g. /exb's card on phones): draw nothing
       const animate = !reduceMotion && !document.hidden;
