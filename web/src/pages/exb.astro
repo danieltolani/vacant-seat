@@ -162,9 +162,13 @@ import VisitTracker from '../components/VisitTracker.astro';
           <button type="button" class="how-x" aria-label="Close">✕</button>
         </header>
         <div class="how-body follow-body">
-          <p>Follow One Vacant Seat so you don’t miss anything. We’ll share news about the day there first, right up until Saturday 9 January.</p>
+          <p class="follow-wa-text" hidden>Join the participants’ WhatsApp group now. It’s where we’ll share updates and everything you need for the day. We’ve emailed you the link too, just in case.</p>
+          <p class="follow-text">Follow One Vacant Seat so you don’t miss anything. We’ll share news about the day there first, right up until Saturday 9 January.</p>
         </div>
-        <footer class="how-foot">
+        <footer class="how-foot how-foot-one follow-wa-row" hidden>
+          <a class="follow-wa" href="#" target="_blank" rel="noopener">Join the WhatsApp group <span aria-hidden="true">↗</span></a>
+        </footer>
+        <footer class="how-foot follow-socials">
           <a class="follow-ig" href="https://www.instagram.com/onevacantseat/" target="_blank" rel="noopener">Instagram <span aria-hidden="true">↗</span></a>
           <a class="follow-x" href="https://x.com/onevacantseat" target="_blank" rel="noopener">X (Twitter) <span aria-hidden="true">↗</span></a>
         </footer>
@@ -363,13 +367,18 @@ import VisitTracker from '../components/VisitTracker.astro';
         mw.addEventListener('click', function (e) { if (e.target === mw || e.target.closest('.how-x') || e.target.closest('.how-next')) closeMw(); });
         // follow-us pop-up: opens a moment after a sign-up succeeds, so the "See you there" line is seen first
         var fw = document.getElementById('follow'), fwT = 0;
-        function openFw(mode) {
+        function openFw(mode, wa) {
           fw.querySelector('#follow-title').textContent = mode === 'guest' ? 'You’re on the list' : 'Your seat is saved';
+          // seat sign-ups: the WhatsApp group comes first (a back-up for the email), the follow links sit under it
+          var hasWa = mode === 'seat' && typeof wa === 'string' && /^https:\/\//.test(wa);
+          fw.querySelector('.follow-wa-row').hidden = !hasWa; fw.querySelector('.follow-wa-text').hidden = !hasWa;
+          fw.classList.toggle('has-wa', hasWa);
+          if (hasWa) fw.querySelector('.follow-wa').href = wa;
           clearTimeout(fwT); fw.hidden = false; void fw.offsetWidth; fw.classList.add('on');
           document.documentElement.classList.add('no-scroll'); fw.querySelector('.how-card').focus({ preventScroll: true });
         }
         function closeFw() { if (fw.hidden) return; fw.classList.remove('on'); document.documentElement.classList.remove('no-scroll'); fwT = setTimeout(function () { fw.hidden = true; }, 220); }
-        addEventListener('rsvp:done', function (e) { var m = e.detail && e.detail.mode; setTimeout(function () { openFw(m); }, 900); });
+        addEventListener('rsvp:done', function (e) { var d = e.detail || {}; setTimeout(function () { openFw(d.mode, d.whatsapp); }, 900); });
         fw.addEventListener('click', function (e) { if (e.target === fw || e.target.closest('.how-x')) closeFw(); });
         addEventListener('keydown', function (e) { if (e.key === 'Escape') closeFw(); });
         addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMw(); });
@@ -901,6 +910,10 @@ import VisitTracker from '../components/VisitTracker.astro';
   .exb .how-foot a { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; box-sizing: border-box; border: 1px solid #0d0d0d; font: 500 16px/1 'Inter', var(--font-body); color: #0d0d0d; text-decoration: none; }
   .exb .how-foot .follow-ig { background: #0d0d0d; color: #fff; }
   .exb .how-foot .follow-x { background: transparent; }
+  .exb .how-foot .follow-wa { background: #0d0d0d; color: #fff; }
+  .exb .how-foot[hidden] { display: none; }   /* the grid rule above would otherwise show a hidden footer */
+  .exb #follow.has-wa .follow-socials { border-top: 0; padding-top: 0; }
+  .exb #follow.has-wa .follow-text { padding-top: 0; font-size: 14px; color: #6a6a6a; }
   .exb .how-foot a:focus-visible { outline: 2px solid #00eaff; outline-offset: 2px; }
   .exb .how-foot button:disabled { opacity: .35; cursor: default; }
   .exb .how-tab:focus-visible, .exb .how-x:focus-visible, .exb .how-foot button:focus-visible { outline: 2px solid #00eaff; outline-offset: 2px; }

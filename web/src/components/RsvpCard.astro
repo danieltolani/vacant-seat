@@ -328,7 +328,7 @@ const seats = [
     if (!/^\d{6}$/.test(code)) { say('Enter the 6-digit code from the email.', true); flagCode(); return; }
     submit.disabled = true; submit.textContent = 'Reserving…';
     try {
-      await post('/api/rsvp/reserve', { name, email, code, token, consent: 'yes', seat: seatId });
+      const res = await post('/api/rsvp/reserve', { name, email, code, token, consent: 'yes', seat: seatId });
       const b0 = board.find((x) => x.id === seatId), place = (b0?.names.length ?? 0) + 1;
       submit.textContent = 'Seat reserved ✓';
       say(codes ? `You're ${seatId.toUpperCase()}${place}-${name.toUpperCase()}. See you there.` : `See you there, ${name}.`);
@@ -337,7 +337,7 @@ const seats = [
       const b = board.find((x) => x.id === seatId);
       if (b && !b.names.includes(name)) { b.names.push(name); b.left = Math.max(0, b.left - 1); }
       renderBoard();
-      dispatchEvent(new CustomEvent('rsvp:done', { detail: { mode: 'seat', name } }));   // /exb listens (follow-us pop-up); nothing else changes
+      dispatchEvent(new CustomEvent('rsvp:done', { detail: { mode: 'seat', name, whatsapp: res?.whatsapp } }));   // /exb listens (follow-us pop-up, WhatsApp button); nothing else changes
     } catch (e) { const m = (e as Error).message; say(m, true); if (/code/i.test(m)) flagCode(); submit.textContent = document.querySelector('.form.has-mode') ? 'Reserve a seat' : 'Reserve seat'; syncSubmit(); }
   });
 

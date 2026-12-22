@@ -59,5 +59,6 @@ export const POST: APIRoute = async ({ request }) => {
   const conf = await resend('/emails', key, { from: FROM(), to: [email], subject: mail.subject, html: mail.html, text: mail.text, headers: mail.headers });
   if (!conf.ok) console.error('[rsvp/reserve] confirmation', conf.status, await conf.text().catch(() => ''));
 
-  return json({ ok: true, name, seat: seat.id });
+  // the participants' WhatsApp group, only to someone who has just got a seat (so the invite link isn't in public page code)
+  return json({ ok: true, name, seat: seat.id, whatsapp: env('WHATSAPP_GROUP_URL') || undefined });
 };
