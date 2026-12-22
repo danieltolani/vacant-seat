@@ -167,7 +167,7 @@ function footer(unsubscribeUrl: string) {
   </tr></table>
   <div style="height:28px;font-size:0;line-height:0;">&nbsp;</div>
   <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-    ${icon('icon-web.png', SITE(), 'Website')}${icon('icon-x.png', LINKS.x, 'X')}${icon('icon-ig.png', LINKS.instagram, 'Instagram')}${icon('icon-mail.png', LINKS.mail, 'Email')}
+    ${icon('icon-web.png', SITE(), 'Website')}${icon('icon-ig.png', LINKS.instagram, 'Instagram')}${icon('icon-mail.png', LINKS.mail, 'Email')}
   </tr></table>
   <div style="height:28px;font-size:0;line-height:0;">&nbsp;</div>
   <div style="font-family:${F.body};font-size:12px;line-height:19px;font-weight:500;color:#a9ab78;">We don't back any party or candidate. You're getting this because you signed up on onevacantseat.com.</div>

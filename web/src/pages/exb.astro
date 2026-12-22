@@ -163,14 +163,14 @@ import VisitTracker from '../components/VisitTracker.astro';
         </header>
         <div class="how-body follow-body">
           <p class="follow-wa-text" hidden>Join the participants’ WhatsApp group now. It’s where we’ll share updates and everything you need for the day. We’ve emailed you the link too, just in case.</p>
-          <p class="follow-text">Follow One Vacant Seat so you don’t miss anything. We’ll share news about the day there first, right up until Saturday 9 January.</p>
+          <p class="follow-text">Follow One Vacant Seat on Instagram so you don’t miss anything. We’ll share news about the day there first, right up until Saturday 9 January.</p>
         </div>
         <footer class="how-foot how-foot-one follow-wa-row" hidden>
           <a class="follow-wa" href="#" target="_blank" rel="noopener">Join the WhatsApp group <span aria-hidden="true">↗</span></a>
         </footer>
         <footer class="how-foot follow-socials">
           <a class="follow-ig" href="https://www.instagram.com/onevacantseat/" target="_blank" rel="noopener">Instagram <span aria-hidden="true">↗</span></a>
-          <a class="follow-x" href="https://x.com/onevacantseat" target="_blank" rel="noopener">X (Twitter) <span aria-hidden="true">↗</span></a>
+          <button type="button" class="follow-ok">Okay, got it</button>
         </footer>
       </div>
     </div>
@@ -379,7 +379,7 @@ import VisitTracker from '../components/VisitTracker.astro';
         }
         function closeFw() { if (fw.hidden) return; fw.classList.remove('on'); document.documentElement.classList.remove('no-scroll'); fwT = setTimeout(function () { fw.hidden = true; }, 220); }
         addEventListener('rsvp:done', function (e) { var d = e.detail || {}; setTimeout(function () { openFw(d.mode, d.whatsapp); }, 900); });
-        fw.addEventListener('click', function (e) { if (e.target === fw || e.target.closest('.how-x')) closeFw(); });
+        fw.addEventListener('click', function (e) { if (e.target === fw || e.target.closest('.how-x') || e.target.closest('.follow-ok')) closeFw(); });
         addEventListener('keydown', function (e) { if (e.key === 'Escape') closeFw(); });
         addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMw(); });
         function openHow(from) { howFrom = from; clearTimeout(howT); show(0, false); how.hidden = false; void how.offsetWidth; how.classList.add('on'); document.documentElement.classList.add('no-scroll'); howCard.focus({ preventScroll: true }); }
@@ -445,7 +445,7 @@ import VisitTracker from '../components/VisitTracker.astro';
         sp.classList.add('seat-word');
         sp.insertAdjacentHTML('beforeend', '<svg class="seat-strike" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="4.4" x2="100" y2="1.6" stroke-width="1.5" /><line x1="2" y1="9.4" x2="98" y2="6.8" stroke-width="1.2" opacity=".85" /></svg>');
       });
-      handFrames('.mob-btn:not(.mob-dark), .how-card, .how-x, .how-prev, .follow-x, .mode-track, .form.has-mode .field, .form.has-mode .submit, .card .seats .seat.open');
+      handFrames('.mob-btn:not(.mob-dark), .how-card, .how-x, .how-prev, .follow-ok, .mode-track, .form.has-mode .field, .form.has-mode .submit, .card .seats .seat.open');
       // the card rewrites the button's label when the mode changes (that wipes the frame): draw it again
       {
         const sb = document.querySelector<HTMLElement>('.form.has-mode .submit');
@@ -909,7 +909,6 @@ import VisitTracker from '../components/VisitTracker.astro';
   .exb .follow-body p { margin: 0; padding: 4px 0 16px; font: 400 16px/1.5 'Inter', var(--font-body); color: #3a3a3a; }
   .exb .how-foot a { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; box-sizing: border-box; border: 1px solid #0d0d0d; font: 500 16px/1 'Inter', var(--font-body); color: #0d0d0d; text-decoration: none; }
   .exb .how-foot .follow-ig { background: #0d0d0d; color: #fff; }
-  .exb .how-foot .follow-x { background: transparent; }
   .exb .how-foot .follow-wa { background: #0d0d0d; color: #fff; }
   .exb .how-foot[hidden] { display: none; }   /* the grid rule above would otherwise show a hidden footer */
   .exb #follow.has-wa .follow-socials { border-top: 0; padding-top: 0; }
