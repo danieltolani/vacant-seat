@@ -714,17 +714,7 @@ import VisitTracker from '../components/VisitTracker.astro';
   body.exb .card .seats { margin-top: 44px; gap: 14px; }
   body.exb .card .seat:not(.open) { border-color: transparent; background: transparent; padding-left: 2px; padding-right: 2px; color: #a8adab; }
   body.exb .card .seat:not(.open) .seat-strike line { stroke: #a8adab; }
-  /* while a seat waits for its opening time ("Seat B  opens 4pm"): the full seat before it goes grey without its box, and
-     the row sits a little closer so the longer tag fits; narrow phones also get slightly smaller type */
-  body.exb .card .seats.has-next { gap: 8px; }
-  body.exb .card .seats.has-next:has(.seat.open:not(.full, .next)) { gap: 4px; }   /* a place came free in the earlier seat: two boxes in the row */
-  body.exb .card .seat.next { cursor: default; }
-  body.exb .card .seats.has-next .seat.full { opacity: 1; border-color: transparent; color: #a8adab; padding-left: 2px; padding-right: 0; }
-  body.exb .card .seats.has-next .seat.full .hf-frame { display: none; }
-  @media (max-width: 389px) {
-    body.exb .card .seats.has-next .seat { font-size: 11px; letter-spacing: .4px; }
-    body.exb .card .seats.has-next .seat .left { font-size: 10px; letter-spacing: .3px; padding: 4px 5px; }
-  }
+  body.exb .card .seat.next { cursor: default; }   /* waiting for its opening time ("Seat B  opens 4pm") */
   body.exb .card .where-exb { margin-top: 36px; }
   body.exb .card .where-map { display: block; height: auto; margin: 14px auto 0; padding: 0; border: 0; background: none; width: max-content;
     font: 700 12px/1 'Inter', var(--font-body); letter-spacing: .72px; text-transform: uppercase; color: #0d0d0d; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
