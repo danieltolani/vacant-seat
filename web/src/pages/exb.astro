@@ -714,6 +714,7 @@ import VisitTracker from '../components/VisitTracker.astro';
   body.exb .card .seats { margin-top: 44px; gap: 14px; }
   body.exb .card .seat:not(.open) { border-color: transparent; background: transparent; padding-left: 2px; padding-right: 2px; color: #a8adab; }
   body.exb .card .seat:not(.open) .seat-strike line { stroke: #a8adab; }
+  body.exb .card .seat.next { cursor: default; }   /* waiting for its opening time ("Seat B  opens 4pm") */
   body.exb .card .where-exb { margin-top: 36px; }
   body.exb .card .where-map { display: block; height: auto; margin: 14px auto 0; padding: 0; border: 0; background: none; width: max-content;
     font: 700 12px/1 'Inter', var(--font-body); letter-spacing: .72px; text-transform: uppercase; color: #0d0d0d; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }

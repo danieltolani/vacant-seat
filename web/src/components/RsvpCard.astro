@@ -13,7 +13,7 @@ const seats = [
   { id: 'b', label: 'Seat B', open: false },
   { id: 'c', label: 'Seat C', open: false },
   { id: 'd', label: 'Seat D', open: false },
-];
+].filter((s) => !(guest && s.id === 'a'));   // Seat A is full and no longer shown on /exb (its people and /admin are unchanged)
 ---
 {part === 'card' && (
     <main class="card">
@@ -99,8 +99,10 @@ const seats = [
   // Name stickers wrapped onto the chair (SeatScene, cfg.stickers): the nicknames already on the picked seat
   // (from /api/rsvp/seats), then the visitor's own, written on live as they type.
   type SeatInfo = { id: string; label: string; open: boolean; opensAt?: string; left: number; names: string[] };
-  let board: SeatInfo[] = [], seatId = 'a', done = false;
+  let board: SeatInfo[] = [], done = false;
   const pills = [...document.querySelectorAll<HTMLElement>('.seats .seat')];
+  let seatId = pills[0]?.dataset.seat ?? 'a';
+  const shown = (b: SeatInfo) => pills.some((el) => el.dataset.seat === b.id);   // /exb leaves Seat A out
   const input = document.querySelector<HTMLInputElement>('.form input[name="name"]');
   const codes = !!document.querySelector('.form.has-mode');   // only /exb
   const renderRoll = () => {
@@ -126,16 +128,27 @@ const seats = [
     dispatchEvent(new CustomEvent('seat:stickers-show', { detail: !guest }));
   };
   const writeMine = renderRoll;
+  // /exb: a locked seat that opens later today shows its time instead of the strike ("Seat B  opens 4pm"), in the box an
+  // open seat gets. The tag goes as soon as the seat opens.
+  const opensToday = (b: SeatInfo) => {
+    const ms = b.opensAt ? Date.parse(b.opensAt) - Date.now() : 0;
+    return codes && !b.open && ms > 0 && ms < 86400_000;
+  };
+  const opensLabel = (at: string) =>   // Abuja time, wherever the visitor is
+    `opens ${new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }).format(new Date(at)).replace(':00', '').replace(/\s/g, '').toLowerCase()}`;
   const renderBoard = () => {
+    const next = board.find(opensToday);
     pills.forEach((el) => {
       const b = board.find((x) => x.id === el.dataset.seat);
       if (!b) return;
-      el.classList.toggle('open', b.open);
+      const isNext = b === next;
+      const left = el.querySelector('.left');
+      if (left) left.textContent = isNext ? opensLabel(b.opensAt!) : b.left > 0 ? `${b.left} left` : 'full';
+      el.classList.toggle('next', isNext);
+      el.classList.toggle('open', b.open || isNext);
       el.classList.toggle('full', b.open && b.left <= 0);
       el.classList.toggle('low', b.open && b.left > 0 && b.left <= 2);
-      el.classList.toggle('picked', b.id === seatId);
-      const left = el.querySelector('.left');
-      if (left) left.textContent = b.left > 0 ? `${b.left} left` : 'full';
+      el.classList.toggle('picked', isNext || b.id === seatId);
     });
     renderRoll();
   };
@@ -150,7 +163,7 @@ const seats = [
       if (!Array.isArray(j.seats)) return;
       board = j.seats;
       const cur = board.find((x) => x.id === seatId);
-      if (!cur?.open || cur.left <= 0) seatId = (board.find((x) => x.open && x.left > 0) ?? board[0]).id;
+      if (!cur?.open || cur.left <= 0) seatId = (board.find((x) => shown(x) && x.open && x.left > 0) ?? board.find(opensToday) ?? board.find(shown) ?? board[0]).id;
       renderBoard();
     } catch {}
   };
@@ -161,7 +174,11 @@ const seats = [
     if (!Number.isFinite(next) || next - Date.now() > 86400_000) return;
     const wait = next - Date.now();
     if (wait <= 0 && ++looks > 20) return;
-    setTimeout(() => { if (!done) loadBoard().then(waitForOpening); }, wait > 0 ? wait + 1000 : 10_000);
+    setTimeout(async () => {
+      if (!done) await loadBoard();
+      renderBoard();   // even if the board didn't load, "opens 4pm" never stays up past 4pm
+      if (!done) waitForOpening();
+    }, wait > 0 ? wait + 1000 : 10_000);
   };
   loadBoard().then(() => { if (codes) waitForOpening(); });
   // "Reserve seat" stays off until they pick "Yes, I do." ("No, read about it." is selected by default).
