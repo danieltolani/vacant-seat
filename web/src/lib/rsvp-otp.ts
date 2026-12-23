@@ -50,7 +50,7 @@ export async function checkCode(email: string, code: string, token: string, key:
 }
 
 // Resend allows ~2 requests a second per account: wait and retry when it answers 429.
-async function call(url: string, init: RequestInit, tries = 4): Promise<Response> {
+export async function call(url: string, init: RequestInit, tries = 4): Promise<Response> {
   for (let i = 0; ; i++) {
     const r = await fetch(url, init);
     if (r.status !== 429 || i >= tries - 1) return r;
@@ -62,6 +62,14 @@ async function call(url: string, init: RequestInit, tries = 4): Promise<Response
 export async function resend(path: string, key: string, body: unknown) {
   return call(`${env("RESEND_API_BASE") || "https://api.resend.com"}${path}`, {
     method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+export async function resendPatch(path: string, key: string, body: unknown) {
+  return call(`${env("RESEND_API_BASE") || "https://api.resend.com"}${path}`, {
+    method: 'PATCH',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });

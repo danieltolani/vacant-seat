@@ -437,6 +437,11 @@ import VisitTracker from '../components/VisitTracker.astro';
         sp.insertAdjacentHTML('beforeend', '<svg class="seat-strike" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="4.4" x2="100" y2="1.6" stroke-width="1.5" /><line x1="2" y1="9.4" x2="98" y2="6.8" stroke-width="1.2" opacity=".85" /></svg>');
       });
       handFrames('.mob-btn:not(.mob-dark), .how-card, .how-x, .how-prev, .follow-x, .mode-track, .form.has-mode .field, .form.has-mode .submit, .card .seats .seat.open');
+      // a seat that opens later (once the live board loads, or at its planned time) gets the same frame as Seat A
+      document.querySelectorAll<HTMLElement>('.card .seats .seat').forEach((el, i) => {
+        const frame = () => { if (el.classList.contains('open')) handFrame(el, 60 + i); };
+        frame(); new MutationObserver(frame).observe(el, { attributes: true, attributeFilter: ['class'] });
+      });
       // the card rewrites the button's label when the mode changes (that wipes the frame): draw it again
       {
         const sb = document.querySelector<HTMLElement>('.form.has-mode .submit');
@@ -689,6 +694,7 @@ import VisitTracker from '../components/VisitTracker.astro';
   body.exb .card .seat:not(.open) { color: #9a9a9a; cursor: default; }
   body.exb .card .seat .seat-word { position: relative; display: inline-block; }
   body.exb .card .seat .seat-strike { position: absolute; left: -1px; top: 12%; width: calc(100% + 2px); height: 76%; overflow: visible; pointer-events: none; }
+  body.exb .card .seat.open .seat-strike { display: none; }
   body.exb .card .seat .seat-strike line { stroke: #0d0d0d; stroke-linecap: butt; vector-effect: non-scaling-stroke; }
   /* Yes / No: square boxes, hatched when chosen */
   body.exb .form.has-mode .choice .dot { border-radius: 0; width: 15px; height: 15px; border-width: 1.4px; transform: rotate(-2deg); }

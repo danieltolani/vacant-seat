@@ -98,7 +98,7 @@ const seats = [
 <script>
   // Name stickers wrapped onto the chair (SeatScene, cfg.stickers): the nicknames already on the picked seat
   // (from /api/rsvp/seats), then the visitor's own, written on live as they type.
-  type SeatInfo = { id: string; label: string; open: boolean; left: number; names: string[] };
+  type SeatInfo = { id: string; label: string; open: boolean; opensAt?: string; left: number; names: string[] };
   let board: SeatInfo[] = [], seatId = 'a', done = false;
   const pills = [...document.querySelectorAll<HTMLElement>('.seats .seat')];
   const input = document.querySelector<HTMLInputElement>('.form input[name="name"]');
@@ -154,7 +154,16 @@ const seats = [
       renderBoard();
     } catch {}
   };
-  loadBoard();
+  // /exb: a seat with a planned opening unlocks by itself for people already on the page, no refresh needed
+  let looks = 0;
+  const waitForOpening = () => {
+    const next = Math.min(...board.filter((x) => !x.open && x.opensAt).map((x) => Date.parse(x.opensAt!)));
+    if (!Number.isFinite(next) || next - Date.now() > 86400_000) return;
+    const wait = next - Date.now();
+    if (wait <= 0 && ++looks > 20) return;
+    setTimeout(() => { if (!done) loadBoard().then(waitForOpening); }, wait > 0 ? wait + 1000 : 10_000);
+  };
+  loadBoard().then(() => { if (codes) waitForOpening(); });
   // "Reserve seat" stays off until they pick "Yes, I do." ("No, read about it." is selected by default).
   const submit = document.querySelector<HTMLButtonElement>('.submit');
   const consent = [...document.querySelectorAll<HTMLInputElement>('input[name="consent"]')];

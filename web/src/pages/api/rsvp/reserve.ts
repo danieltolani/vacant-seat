@@ -1,10 +1,10 @@
 // POST { name, email, code, token, consent } → checks the emailed code, then records the reservation:
-//  1. adds them as a Resend contact in the seat's segment ("Seat A" …) — this is the list; needs a "Full access" key
+//  1. adds them as a Resend contact marked with their seat (see rsvp-seats.ts) — this is the list; needs a "Full access" key
 //  2. tells the team (instant email to TEAM_ALERT_EMAIL) and adds a row to the Google Sheet
 //  3. emails the person the "You're in" email (ticket, live seat row, WhatsApp, cancel link)
 import type { APIRoute } from 'astro';
 import { EMAIL_RE, checkCode, env, json, mailboxKey, normEmail, resend } from '../../../lib/rsvp-otp';
-import { capacity, seatState } from '../../../lib/rsvp-seats';
+import { addPerson, capacity, seatState } from '../../../lib/rsvp-seats';
 import { dropSeatCache, participantTicket, personToken } from '../../../lib/people';
 import { FROM, teamAlert } from '../../../lib/alerts';
 import { lagosNow, logRow } from '../../../lib/sheets';
@@ -28,19 +28,15 @@ export const POST: APIRoute = async ({ request }) => {
   try { seats = await seatState(key); } catch (e) { console.error('[rsvp/reserve] seats', (e as Error).message); return json({ error: "We couldn't save your seat. Try again." }, 502); }
   const cap = capacity();
   const seat = b.seat ? seats.find((s) => s.id === b.seat) : seats.find((s) => s.open && s.people.length < cap);
-  if (!seat || !seat.open || !seat.segment) return json({ error: "That seat isn't open yet." }, 400);
+  if (!seat || !seat.open) return json({ error: "That seat isn't open yet." }, 400);
   // one mailbox, one seat, across every seat (gmail dots / +tags count as the same person)
   const mine = mailboxKey(email), had = seats.find((s) => s.people.some((p) => mailboxKey(p.email) === mine));
   if (had) return json({ error: `This email already has a seat (${had.label}).`, already: had.id }, 409);
   if (seat.people.length >= cap) return json({ error: `${seat.label} is full.` }, 409);
 
-  // 1. the list: contact in the seat's segment (if they already exist as a contact, just add them to the segment)
-  let c = await resend('/contacts', key, { email, first_name: name, unsubscribed: false, segments: [{ id: seat.segment }] });
-  if (c.status === 409 || c.status === 422) c = await resend(`/contacts/${encodeURIComponent(email)}/segments/${seat.segment}`, key, {});
-  if (!c.ok) {
-    console.error('[rsvp/reserve] contact', c.status, await c.text().catch(() => ''));
-    return json({ error: "We couldn't save your seat. Try again." }, 502);
-  }
+  // 1. the list: a contact in the seats segment, marked with their seat
+  try { await addPerson(key, seat, email, name); }
+  catch (e) { console.error('[rsvp/reserve] contact', (e as Error).message); return json({ error: "We couldn't save your seat. Try again." }, 502); }
 
   dropSeatCache();
   const number = seat.people.length + 1;
