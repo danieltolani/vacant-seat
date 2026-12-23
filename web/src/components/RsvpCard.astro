@@ -126,16 +126,28 @@ const seats = [
     dispatchEvent(new CustomEvent('seat:stickers-show', { detail: !guest }));
   };
   const writeMine = renderRoll;
+  // /exb: a locked seat that opens later today shows its time instead of the strike ("Seat B  opens 4pm"), in the box an
+  // open seat gets. The seat before it, once full, steps back to grey. The box goes as soon as the seat opens.
+  const opensToday = (b: SeatInfo) => {
+    const ms = b.opensAt ? Date.parse(b.opensAt) - Date.now() : 0;
+    return codes && !b.open && ms > 0 && ms < 86400_000;
+  };
+  const opensLabel = (at: string) =>   // Abuja time, wherever the visitor is
+    `opens ${new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }).format(new Date(at)).replace(':00', '').replace(/\s/g, '').toLowerCase()}`;
   const renderBoard = () => {
+    const next = board.find(opensToday);
+    document.querySelector('.seats')?.classList.toggle('has-next', !!next);
     pills.forEach((el) => {
       const b = board.find((x) => x.id === el.dataset.seat);
       if (!b) return;
-      el.classList.toggle('open', b.open);
+      const isNext = b === next;
+      const left = el.querySelector('.left');
+      if (left) left.textContent = isNext ? opensLabel(b.opensAt!) : b.left > 0 ? `${b.left} left` : 'full';
+      el.classList.toggle('next', isNext);
+      el.classList.toggle('open', b.open || isNext);
       el.classList.toggle('full', b.open && b.left <= 0);
       el.classList.toggle('low', b.open && b.left > 0 && b.left <= 2);
-      el.classList.toggle('picked', b.id === seatId);
-      const left = el.querySelector('.left');
-      if (left) left.textContent = b.left > 0 ? `${b.left} left` : 'full';
+      el.classList.toggle('picked', isNext || b.id === seatId);
     });
     renderRoll();
   };
@@ -161,7 +173,11 @@ const seats = [
     if (!Number.isFinite(next) || next - Date.now() > 86400_000) return;
     const wait = next - Date.now();
     if (wait <= 0 && ++looks > 20) return;
-    setTimeout(() => { if (!done) loadBoard().then(waitForOpening); }, wait > 0 ? wait + 1000 : 10_000);
+    setTimeout(async () => {
+      if (!done) await loadBoard();
+      renderBoard();   // even if the board didn't load, "opens 4pm" never stays up past 4pm
+      if (!done) waitForOpening();
+    }, wait > 0 ? wait + 1000 : 10_000);
   };
   loadBoard().then(() => { if (codes) waitForOpening(); });
   // "Reserve seat" stays off until they pick "Yes, I do." ("No, read about it." is selected by default).
