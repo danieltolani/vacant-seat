@@ -78,7 +78,7 @@ import '../styles/global.css';
 
     <script>
       type Person = { name: string; email: string; at: string };
-      type Seat = { id: string; label: string; open: boolean; people: Person[] };
+      type Seat = { id: string; label: string; open: boolean; opensAt?: string; people: Person[] };
       type Card = { kind: 'seat' | 'guest'; name: string; email: string; at: string; seat?: Seat; n: number; ticket: string };
 
       const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -105,11 +105,12 @@ import '../styles/global.css';
       };
 
       const renderChips = () => {
+        const opensLabel = (t: string) => new Date(t).toLocaleString('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WAT';
         const nextClosed = seats.find((s) => !s.open);
         chips.innerHTML = [`<button class="chip ${seatFilter === '' ? 'on' : ''}" data-seat="">All seats</button>`,
           ...seats.map((s) => s.open
             ? `<button class="chip ${seatFilter === s.id ? 'on' : ''}" data-seat="${s.id}"><i style="background:${tint[s.id] ?? '#0d0d0d'}"></i>${esc(s.label)} <em>${s.people.length}/${cap}</em></button>`
-            : `<span class="chip off">${esc(s.label)} <em>locked</em>${s === nextClosed ? ` <button class="open-seat" data-open="${s.id}">Open</button>` : ''}</span>`)].join('');
+            : `<span class="chip off">${esc(s.label)} <em>${s.opensAt ? `opens ${opensLabel(s.opensAt)}` : 'locked'}</em>${s === nextClosed ? ` <button class="open-seat" data-open="${s.id}">Open</button>` : ''}</span>`)].join('');
         chips.hidden = view === 'guests';
       };
 

@@ -58,6 +58,12 @@ The allergy alert only says someone sent the form and links to the Sheet, so the
 
 If the Sheet isn't set up, everything else still works, and the allergy details go in the team email instead.
 
+## Seats
+
+Everyone on a seat is a contact in one Resend segment, `Seat A`. Resend's free plan only allows 3 segments, so there isn't one per seat: the contact's last name says which seat they are on (`Seat B`, `Seat C`, `Seat D`; blank means Seat A). Don't edit those last names in Resend.
+
+To open a seat at a set time, add it to `OPENS_AT` in `web/src/lib/rsvp-seats.ts`. It opens by the clock, with no cron job. On Vercel previews those seats are already open so they can be tried early, and previews use the real list, so cancel any test sign-up. The Open button in `/admin` opens the next seat straight away.
+
 ## Scheduled sends
 
 `web/vercel.json` has two Vercel Cron jobs:
