@@ -28,7 +28,7 @@ export const POST: APIRoute = async ({ request }) => {
   try { seats = await seatState(key); } catch (e) { console.error('[rsvp/reserve] seats', (e as Error).message); return json({ error: "We couldn't save your seat. Try again." }, 502); }
   const cap = capacity();
   const seat = b.seat ? seats.find((s) => s.id === b.seat) : seats.find((s) => s.open && s.people.length < cap);
-  if (!seat || !seat.open) return json({ error: "That seat isn't open yet." }, 400);
+  if (!seat || !seat.open) return json({ error: "That seat isn't open right now." }, 400);
   // one mailbox, one seat, across every seat (gmail dots / +tags count as the same person)
   const mine = mailboxKey(email), had = seats.find((s) => s.people.some((p) => mailboxKey(p.email) === mine));
   if (had) return json({ error: `This email already has a seat (${had.label}).`, already: had.id }, 409);

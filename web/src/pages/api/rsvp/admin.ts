@@ -1,10 +1,11 @@
-// Admin: GET → every seat with names + emails, plus the guest list; POST { open: 'b' } → opens that seat.
+// Admin: GET → every seat with names + emails, plus the guest list; POST { open: 'b' } or { close: 'b' } → opens or closes that seat
+// (closing only stops new sign-ups; the people on it stay).
 // DELETE { seat, email } → takes one person off a seat; { seat, all: true } → empties that seat; { all: true } → empties
 // every seat; { guest: email } → takes one person off the guest list. Nobody is emailed about it.
 // Needs the header x-admin-key to match the ADMIN_PASSWORD env var.
 import type { APIRoute } from 'astro';
 import { env, json } from '../../../lib/rsvp-otp';
-import { capacity, openSeat, seatState } from '../../../lib/rsvp-seats';
+import { capacity, seatState, setSeat } from '../../../lib/rsvp-seats';
 import { dropSeatCache, guestList, guestSegment, resendSend } from '../../../lib/people';
 export const prerender = false;
 
@@ -27,8 +28,8 @@ export const GET: APIRoute = async ({ request }) => {
 export const POST: APIRoute = async ({ request }) => {
   const g = guard(request); if (g.error) return g.error;
   const b = await request.json().catch(() => ({}));
-  try { await openSeat(g.key!, String(b.open ?? '')); return json({ ok: true, capacity: capacity(), seats: await seatState(g.key!) }); }
-  catch (e) { console.error('[rsvp/admin]', (e as Error).message); return json({ error: "Couldn't open that seat." }, 502); }
+  try { await setSeat(g.key!, String(b.close ?? b.open ?? ''), !b.close); dropSeatCache(); return json({ ok: true, capacity: capacity(), seats: await seatState(g.key!) }); }
+  catch (e) { console.error('[rsvp/admin]', (e as Error).message); return json({ error: `Couldn't ${b.close ? 'close' : 'open'} that seat.` }, 502); }
 };
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
