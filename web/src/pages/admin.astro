@@ -106,11 +106,10 @@ import '../styles/global.css';
 
       const renderChips = () => {
         const opensLabel = (t: string) => new Date(t).toLocaleString('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WAT';
-        const nextClosed = seats.find((s) => !s.open);
         chips.innerHTML = [`<button class="chip ${seatFilter === '' ? 'on' : ''}" data-seat="">All seats</button>`,
           ...seats.map((s) => s.open
-            ? `<button class="chip ${seatFilter === s.id ? 'on' : ''}" data-seat="${s.id}"><i style="background:${tint[s.id] ?? '#0d0d0d'}"></i>${esc(s.label)} <em>${s.people.length}/${cap}</em></button>`
-            : `<span class="chip off">${esc(s.label)} <em>${s.opensAt ? `opens ${opensLabel(s.opensAt)}` : 'locked'}</em>${s === nextClosed ? ` <button class="open-seat" data-open="${s.id}">Open</button>` : ''}</span>`)].join('');
+            ? `<button class="chip ${seatFilter === s.id ? 'on' : ''}" data-seat="${s.id}"><i style="background:${tint[s.id] ?? '#0d0d0d'}"></i>${esc(s.label)} <em>${s.people.length}/${cap}</em></button><button class="close-seat" data-shut="${s.id}" aria-label="Close ${esc(s.label)}">Close</button>`
+            : `<span class="chip off">${esc(s.label)} <em>${s.opensAt ? `opens ${opensLabel(s.opensAt)}` : s.people.length ? `closed ${s.people.length}/${cap}` : 'locked'}</em> <button class="open-seat" data-open="${s.id}" aria-label="Open ${esc(s.label)}">Open</button></span>`)].join('');
         chips.hidden = view === 'guests';
       };
 
@@ -351,8 +350,13 @@ import '../styles/global.css';
           await remove(sel ? { seat: sel.id, all: true } : { all: true }, `Removing ${n}… (about ${Math.ceil(n * 0.6)}s)`);
         }
         else if (t.dataset.logout !== undefined) { sessionStorage.removeItem('vs-admin'); pass = ''; location.reload(); }
+        else if (t.dataset.shut) {
+          if (!confirm(`Close Seat ${t.dataset.shut.toUpperCase()}? Nobody new can reserve it until you open it again. The people already on it stay.`)) return;
+          msg.textContent = 'Closing…';
+          try { take(await api('POST', { close: t.dataset.shut })); msg.textContent = ''; render(); } catch (err) { msg.textContent = (err as Error).message; }
+        }
         else if (t.dataset.open) {
-          if (!confirm(`Open ${t.dataset.open.toUpperCase()}? People will be able to reserve it straight away.`)) return;
+          if (!confirm(`Open Seat ${t.dataset.open.toUpperCase()}? People will be able to reserve it straight away.`)) return;
           msg.textContent = 'Opening…';
           try { take(await api('POST', { open: t.dataset.open })); render(); } catch (err) { msg.textContent = (err as Error).message; }
         }
@@ -395,6 +399,7 @@ import '../styles/global.css';
   .chip em { font-style: normal; color: #9aa19e; font-size: 12px; }
   .chip.on { background: #f2f2f0; color: #0d0d0d; border-color: #f2f2f0; } .chip.on em { color: #555; }
   .chip.off { color: #6c7471; border-style: dashed; }
+  .close-seat { margin-left: -4px; padding: 4px 10px; border: 1px solid rgba(255,255,255,.3); border-radius: 999px; background: none; color: #fff; font-size: 12px; font-weight: 600; }
   .open-seat { margin-left: 4px; padding: 4px 10px; border: 0; border-radius: 999px; background: #ED6E0F; color: #fff; font-size: 12px; font-weight: 600; }
   .bar > .search { margin-left: auto; }
   .search { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; height: 40px; min-width: 240px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; color: #9aa19e; }

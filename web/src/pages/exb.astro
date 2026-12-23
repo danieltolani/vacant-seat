@@ -694,7 +694,7 @@ import VisitTracker from '../components/VisitTracker.astro';
   body.exb .card .seat:not(.open) { color: #9a9a9a; cursor: default; }
   body.exb .card .seat .seat-word { position: relative; display: inline-block; }
   body.exb .card .seat .seat-strike { position: absolute; left: -1px; top: 12%; width: calc(100% + 2px); height: 76%; overflow: visible; pointer-events: none; }
-  body.exb .card .seat.open .seat-strike { display: none; }
+  body.exb .card .seat.open .seat-strike, body.exb .card .seat:not(.open) .hf-frame { display: none; }
   body.exb .card .seat .seat-strike line { stroke: #0d0d0d; stroke-linecap: butt; vector-effect: non-scaling-stroke; }
   /* Yes / No: square boxes, hatched when chosen */
   body.exb .form.has-mode .choice .dot { border-radius: 0; width: 15px; height: 15px; border-width: 1.4px; transform: rotate(-2deg); }
