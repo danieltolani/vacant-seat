@@ -6,6 +6,8 @@
 | `/screen` | The TV. Follows by itself. Click once for full screen |
 | `/control?run=rehearse` and `/screen?run=rehearse` | The same thing 20 times faster (12 minutes in all), to practise |
 
+These also open on `admin.onevacantseat.com` (same project, same clock). The bare address goes to the control.
+
 ## How it works
 
 - **Start** (keep it pressed) begins the four-hour clock. It can't be paused. The real one only starts on Sat 9 Jan 2027, Lagos time.
