@@ -1,0 +1,268 @@
+---
+// /control: the phone page for the two people running the event. Figma: VACANT-SEAT 3460:129313 (Screen for control).
+// /control?run=rehearse is the same page on a clock 20 times faster. /control?reset clears the live clock.
+// The rules are in lib/show.ts and are enforced by /api/rsvp/control.
+import { CHALLENGES } from '../lib/show';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#dddddd" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <title>Event control · Vacant Seat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet" />
+  </head>
+  <body data-view="login">
+    <main>
+      <p class="ribbon" data-ribbon hidden>Rehearsal, 20 times faster <button type="button" data-restart>Start over</button></p>
+
+      <form class="login" data-login>
+        <h1>Event control</h1>
+        <label for="code">Type your code</label>
+        <input id="code" type="password" autocomplete="current-password" required />
+        <button type="submit">Open</button>
+        <p role="alert" data-login-msg></p>
+      </form>
+
+      <section class="tiles" aria-label="Today's challenges">
+        {CHALLENGES.map((c) => <div><h2>{c}</h2></div>)}
+      </section>
+
+      <section class="round" aria-label="Challenge">
+        <div class="paper">
+          <h2 data-name></h2>
+          <p data-brief></p>
+          <p class="big" data-big hidden></p>
+          <span class="tag l"><b data-elapsed></b>Elapsed</span>
+          <span class="tag r">Target<b data-target></b></span>
+          <i class="track"><i data-task></i></i>
+        </div>
+        <div class="strip" data-strip><i data-fill></i><span data-label></span><span class="over" aria-hidden="true" data-over><span data-label2></span></span></div>
+      </section>
+
+      <section class="act" aria-live="polite">
+        <button class="hold" type="button" data-hold>Hold<small>Wait, we're not ready</small></button>
+        <button class="go press" type="button" data-go><i></i><span>Start the task<small data-go-note></small></span></button>
+        <button class="next" type="button" data-next>
+          <span class="nt"><b data-next-top>Next stage:</b><strong data-next-name></strong><small data-next-note></small></span>
+          <span class="knob" aria-hidden="true"><i></i></span>
+        </button>
+      </section>
+
+      <section class="clock">
+        <button class="which" type="button" data-which>Overall time</button>
+        <div class="digits" role="timer" data-digits></div>
+        <p data-hint>Start the countdown to begin</p>
+      </section>
+      <button class="start press" type="button" data-start><i></i><span>Start</span></button>
+      <p class="toast" role="status" data-toast></p>
+    </main>
+  </body>
+</html>
+
+<script>
+  import { CHALLENGES, hms, left, ms, type Now, type Run } from '../lib/show';
+  import { clock, stayAwake } from '../lib/show-client';
+  import { segments } from '../lib/segments';
+
+  const params = new URLSearchParams(location.search);
+  const run: Run = params.get('run') === 'rehearse' ? 'rehearse' : 'live';
+  const $ = <T extends HTMLElement = HTMLElement>(k: string) => document.querySelector<T>(`[data-${k}]`)!;
+  const text = (el: HTMLElement, t: string) => { if (el.textContent !== t) el.textContent = t; };
+  const body = document.body;
+  let code = ''; try { code = sessionStorage.getItem('vs-control') ?? ''; } catch {}
+  let briefs: string[] = [], today = false, peek = false, timeLeft = false, busy = false, last = '';
+
+  let toastT = 0;
+  const toast = (t: string, keep = false) => { clearTimeout(toastT); text($('toast'), t); body.classList.toggle('toasting', !!t); if (t && !keep) toastT = window.setTimeout(() => toast(''), 4000); };
+
+  // a short buzz and beep when a warning starts: seven seconds is easy to miss
+  let audio: AudioContext | undefined;
+  document.addEventListener('pointerdown', () => { try { audio ??= new AudioContext(); audio.resume(); } catch {} });
+  const nudge = (hz: number, n = 1) => {
+    navigator.vibrate?.(Array.from({ length: n * 2 - 1 }, () => 180));
+    if (!audio || audio.state !== 'running') return;
+    for (let k = 0; k < n; k++) { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + k * 0.28; o.frequency.value = hz; g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.22); }
+  };
+
+  const digits = segments($('digits'));
+  const label = (t: string) => { text($('label'), t); text($('label2'), t); };
+  const fill = (f: number) => { const p = `${(Math.min(1, Math.max(0, f)) * 100).toFixed(2)}%`; $('fill').style.width = p; $('over').style.width = p; };
+  // "15mins" as in the design; a rehearsal is too short for whole minutes
+  const mins = (v: number) => (run === 'live' ? `${Math.floor(v / 60000)}mins` : ms(v));
+
+  const paint = (s: Now, now: number) => {
+    const next = s.i + 1 < CHALLENGES.length ? s.i + 1 : -1;
+    if (s.phase !== 'break') peek = false;                 // the next challenge can only be opened during the interlude
+    const step = `${s.phase}${s.i}`;
+    if (step !== last) {
+      if (last && s.phase === 'warn') nudge(880, 3);
+      if (last && (s.phase === 'task' || s.phase === 'break')) nudge(520, 1);
+      if (last) { body.classList.remove('swap'); void body.offsetWidth; body.classList.add('swap'); }
+      last = step;
+    }
+    body.dataset.view = s.phase === 'idle' ? 'idle' : peek ? 'peek' : s.phase;
+    $('strip').style.setProperty('--strip-w', `${$('strip').clientWidth}px`);
+
+    digits(hms(timeLeft && s.phase !== 'idle' ? left(s.total - s.overall) : s.overall));
+    text($('which'), timeLeft ? 'Time left' : 'Overall time');
+    $('hint').hidden = s.phase !== 'idle' && s.phase !== 'done';
+    if (s.phase === 'done') text($('hint'), 'That’s the full four hours. Well done.');
+    if (s.phase === 'idle') { const wait = run === 'live' && !today; text($('hint'), wait ? 'The real clock opens on Saturday 9 January' : 'Start the countdown to begin'); ($('start') as HTMLButtonElement).disabled = wait || busy; return; }
+
+    const i = peek ? next : s.i, done = peek ? 0 : Math.min(Math.max(0, now - s.taskStart), s.taskEnd - s.taskStart);
+    text($('name'), `[${CHALLENGES[i]}]`); text($('brief'), briefs[i] ? `[${briefs[i]}]` : '');
+    text($('elapsed'), mins(done)); text($('target'), mins(s.taskEnd - s.taskStart));
+    $('task').style.width = `${(done / (s.taskEnd - s.taskStart)) * 100}%`;
+    const big = $('big'); big.hidden = false;
+
+    if (peek) { text(big, ms(left(s.hourEnd - now))); label('Locked until the next hour'); fill(0); }
+    else if (s.phase === 'warn') { text(big, String(Math.max(1, Math.ceil((s.to - now) / 1000)))); label('The task is about to start'); fill((now - s.from) / (s.to - s.from)); }
+    else if (s.phase === 'held') { text(big, 'On hold'); label(`Starts by itself in ${ms(left(s.latest - now))}`); fill(0); text($('go-note'), 'Keep pressing. It can’t be paused after this'); }
+    else if (s.phase === 'task') { text(big, ms(left(s.taskEnd - now))); label(`${mins(s.hourEnd - s.taskEnd + (run === 'live' ? 30000 : 0))} interlude + chair swap`); fill(0); }
+    else if (s.phase === 'break') { text(big, ms(left(s.hourEnd - now))); label(`${mins(s.hourEnd - s.taskEnd + (run === 'live' ? 30000 : 0))} interlude + chair swap`); fill((now - s.from) / (s.to - s.from)); }
+    else { text(big, 'Finished'); label('All four challenges are done'); fill(1); }
+
+    // "Next stage" only shows up during the interlude
+    $('next').hidden = !(s.phase === 'break' && next > 0);
+    if (next > 0) {
+      text($('next-top'), peek ? 'Back to:' : 'Next stage:'); text($('next-name'), CHALLENGES[peek ? s.i : next]);
+      text($('next-note'), peek ? 'The interlude is still on.' : `You can look inside now. It starts in ${ms(left(s.hourEnd - now))}.`);
+    }
+  };
+
+  const c = clock(run, {
+    code: () => code, paint,
+    online: (ok) => { body.classList.toggle('offline', !ok); if (!ok) toast('No connection. The clock is still right, but buttons won’t work until it’s back.', true); else if (body.classList.contains('was-off')) toast(''); body.classList.toggle('was-off', !ok); },
+    reply: (r) => { if (r.briefs) briefs = r.briefs; if (r.today !== undefined) today = r.today; },
+  });
+  const press = async (action: string, extra: Record<string, unknown> = {}) => {
+    if (busy) return; busy = true; body.classList.add('busy');
+    try { await c.press(action, extra); toast(''); } catch (e) { toast((e as Error).name === 'TimeoutError' || e instanceof TypeError ? 'That didn’t go through. Check the connection and try again.' : (e as Error).message); }
+    finally { busy = false; body.classList.remove('busy'); }
+  };
+
+  // Buttons that can't be undone have to be kept pressed while they fill up
+  const pressAndHold = (b: HTMLButtonElement, time: number, tip: string, run: () => void) => {
+    let t = 0; b.style.setProperty('--press', `${time}ms`);
+    const down = () => { if (b.disabled || t) return; b.classList.add('down'); t = window.setTimeout(() => { t = 0; b.classList.remove('down'); run(); }, time); };
+    const up = () => { if (!t) return; clearTimeout(t); t = 0; b.classList.remove('down'); toast(tip); };
+    b.addEventListener('pointerdown', (e) => { if (e.button === 0) { b.setPointerCapture(e.pointerId); down(); } });
+    for (const n of ['pointerup', 'pointercancel', 'blur']) b.addEventListener(n, up);
+    b.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); down(); } });
+    b.addEventListener('keyup', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
+  };
+  pressAndHold($<HTMLButtonElement>('start'), 1500, 'Keep pressing Start until it fills up.', () => press('start'));
+  pressAndHold($<HTMLButtonElement>('go'), 800, 'Keep pressing until it fills up.', () => press('go', { i: c.state().i }));
+  $('hold').addEventListener('pointerdown', () => press('hold', { i: c.state().i }));
+  $('hold').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') press('hold', { i: c.state().i }); });
+  $('next').addEventListener('click', () => { peek = !peek; paint(c.state(), c.now()); });
+  $('which').addEventListener('click', () => { timeLeft = !timeLeft; paint(c.state(), c.now()); });
+  $('ribbon').hidden = run !== 'rehearse';
+  $('restart').addEventListener('click', () => press('reset'));
+
+  const open = async () => {
+    const { status, j } = await c.check();
+    if (status !== 200) throw Object.assign(new Error(j.error || 'Couldn’t open it. Try again.'), { status });
+    briefs = j.briefs ?? []; today = !!j.today;
+    try { sessionStorage.setItem('vs-control', code); } catch {}
+    if (params.has('reset') && run === 'live') {
+      const admin = prompt('This clears the LIVE clock. Type the admin password to go ahead.');
+      if (admin) { await press('reset', { admin }); }
+      history.replaceState(null, '', '/control');
+    }
+    stayAwake(); c.begin();
+  };
+  $<HTMLFormElement>('login').addEventListener('submit', async (e) => {
+    e.preventDefault(); code = document.querySelector<HTMLInputElement>('#code')!.value.trim(); text($('login-msg'), 'Checking…');
+    try { await open(); } catch (err) { text($('login-msg'), (err as Error).message); }
+  });
+  if (code) open().catch((e) => { if (e.status === 401) { code = ''; try { sessionStorage.removeItem('vs-control'); } catch {} } text($('login-msg'), e.status ? e.message : 'No connection. Try again.'); });
+</script>
+
+<style>
+  :global(html) { height: 100%; background: #ddd; }
+  body { --lime: #b6fd1c; --pink: #ab5494; --red: #ff0004; margin: 0; min-height: 100%; background: #ddd; color: #000;
+    font-family: "Suisse Int'l", 'Suisse Intl', Inter, 'Helvetica Neue', Arial, sans-serif; letter-spacing: -0.04em; -webkit-tap-highlight-color: transparent; }
+  main { box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 440px; min-height: 100dvh; margin: 0 auto; padding: max(17px, env(safe-area-inset-top)) 16px max(17px, env(safe-area-inset-bottom)); }
+  h1, h2, p { margin: 0; }
+  button { border: 0; border-radius: 0; padding: 0; background: #000; color: #fff; font: inherit; letter-spacing: inherit; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  /* what shows when */
+  .login, .tiles, .round, .act, .act > *, .clock, .start { display: none; }
+  [data-view='login'] .login { display: flex; }
+  [data-view='idle'] .tiles { display: grid; } [data-view='idle'] .start { display: block; }
+  body:not([data-view='login']) .clock { display: flex; }
+  body:not([data-view='login'], [data-view='idle']) :is(.round, .act) { display: flex; }
+  [data-view='warn'] .hold, [data-view='held'] .go { display: flex; }
+  :is([data-view='break'], [data-view='peek']) .next { display: flex; }
+
+  .ribbon { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 12px; background: var(--pink); color: #fff; font-size: 14px; font-weight: 500; }
+  .ribbon button { padding: 7px 10px; font-size: 13px; }
+
+  .login { flex-direction: column; gap: 12px; margin: auto 0; padding: 28px 22px; background: #fff; }
+  .login h1 { font-size: 30px; line-height: .9; text-transform: uppercase; margin-bottom: 14px; }
+  .login input { box-sizing: border-box; width: 100%; height: 52px; padding: 0 14px; border: 1.5px solid #000; border-radius: 0; background: #fff; font: 500 18px/1 Inter, sans-serif; }
+  .login button { height: 52px; font-size: 20px; font-weight: 500; }
+  .login p { min-height: 1.3em; font-size: 15px; }
+
+  .tiles { flex: 1 1 auto; grid-template: 1fr 1fr / 1fr 1fr; gap: 10px; min-height: 300px; max-height: 411px; }
+  .tiles div { display: flex; align-items: flex-end; padding: 19px; background: #fff; }
+  .tiles h2 { max-width: 150px; font-size: clamp(21px, 6.1vw, 27px); font-weight: 700; line-height: .87; text-transform: uppercase; }
+
+  .round { flex: 1 1 auto; flex-direction: column; max-height: 423px; min-height: 300px; }
+  .paper { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px 20px 56px; background: #fff; text-align: center; }
+  .paper h2 { font-size: clamp(22px, 6.8vw, 30px); font-weight: 700; line-height: .95; text-transform: uppercase; }
+  .paper p { max-width: 290px; font-size: 18px; line-height: 1.05; } .paper p:empty { display: none; }
+  .paper .big { max-width: none; white-space: nowrap; font-size: clamp(54px, 17vw, 76px); font-weight: 700; line-height: .95; font-variant-numeric: tabular-nums; }
+  [data-view='warn'] .big { font-size: clamp(96px, 32vw, 140px); }
+  .tag { position: absolute; bottom: 21px; display: flex; align-items: center; gap: 5px; background: #000; color: #fff; font-size: 15px; font-weight: 500; line-height: 17px; }
+  .tag b { padding: 0 3px; background: #414141; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .tag.l { left: 15px; padding-right: 3px; } .tag.r { right: 15px; padding-left: 3px; }
+  .track { position: absolute; inset: auto 0 0; height: 5px; background: #575757; } .track i { display: block; height: 100%; background: var(--pink); }
+
+  /* the strip under the card: black, filling with lime; the words turn black where the lime has reached */
+  .strip { position: relative; flex: none; height: 64px; overflow: hidden; background: #000; color: #fff; font-size: 16px; font-weight: 500; }
+  .strip > i { position: absolute; inset: 0 auto 0 0; background: var(--lime); }
+  .strip > span:not(.over), .over span { position: absolute; inset: 0; display: grid; place-items: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .over { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: #000; } .over span { right: auto; width: var(--strip-w); }
+
+  .act { flex: 0 0 172px; flex-direction: column; }
+  .act > button { flex: 1; }
+  .hold { flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: var(--red); font-size: 56px; font-weight: 700; line-height: .9; text-transform: uppercase; }
+  .hold small, .go small { display: block; font-size: 16px; font-weight: 500; text-transform: none; line-height: 1.1; }
+  .press { position: relative; overflow: hidden; }
+  .press > i { position: absolute; inset: 0; background: var(--lime); transform: scaleX(0); transform-origin: left; transition: transform 160ms cubic-bezier(1,0,1,1); }
+  .press.down > i { transform: none; transition: transform var(--press) linear; }
+  .press > span { position: relative; } .press.down > span { color: #fff; mix-blend-mode: difference; }
+  .go { align-items: center; justify-content: center; font-size: 32px; font-weight: 700; } .go small { margin-top: 10px; }
+  .next { position: relative; align-items: stretch; justify-content: space-between; padding: 22px 21px 17px 24px; text-align: left; }
+  .nt { display: flex; flex-direction: column; gap: 6px; font-weight: 700; } .nt b { font-size: 15px; } .nt strong { max-width: 240px; font-size: 24px; line-height: .92; text-transform: uppercase; }
+  .nt small { max-width: 200px; margin-top: auto; font-size: 14px; font-weight: 500; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .knob { align-self: flex-end; display: grid; place-items: center; width: 77px; height: 77px; border-radius: 17px; background: #414141; }
+  .knob i { width: 37px; height: 37px; border-radius: 10px; background: var(--lime); transition: border-radius 240ms cubic-bezier(0,0,0,1); }
+  .next:active .knob i { border-radius: 50%; } [data-view='peek'] .knob i { background: #8a8a8a; }
+
+  .clock { flex: 1 0 190px; flex-direction: column; align-items: center; justify-content: center; gap: 22px; max-height: 306px; margin: auto -16px max(-17px, calc(-1 * env(safe-area-inset-bottom))); padding: 18px 16px 26px; background: #000; color: #fff; }
+  [data-view='idle'] .clock { flex-grow: 1; margin: 0; }
+  .which { padding: 10px; border-radius: 5px; background: #3b3b3b; font-size: 11px; font-weight: 700; line-height: 1; text-transform: uppercase; } [data-view='idle'] .which { display: none; }
+  .digits { width: min(273px, 72%); color: var(--red); } .digits :global(svg) { display: block; width: 100%; overflow: visible; fill: currentColor; }
+  .clock p { font-size: 16px; font-weight: 500; text-align: center; }
+  .start { flex: 0 0 60px; font-size: 24px; font-weight: 500; touch-action: none; } .go { touch-action: none; }
+  .start:disabled { background: #8a8a8a; cursor: default; }
+
+  .toast { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 5; box-sizing: border-box; width: min(408px, calc(100% - 32px)); padding: 14px 16px; background: #fff; color: #000; border: 1.5px solid #000; font-size: 16px; font-weight: 500; line-height: 1.2; opacity: 0; pointer-events: none; transition: opacity 160ms linear; }
+  .toasting .toast { opacity: 1; }
+  .busy .hold { opacity: .6; }
+  .swap :is(.paper h2, .paper p, .act > *) { animation: in 420ms cubic-bezier(0,0,0,1); }
+  @keyframes in { from { transform: translateY(14px); } }
+  @media (max-height: 740px) { .act { flex-basis: 128px; } .round { min-height: 250px; } .clock { flex-basis: 140px; gap: 14px; } .hold { font-size: 42px; } .knob { width: 60px; height: 60px; } .next { padding-block: 14px; } }
+  @media (prefers-reduced-motion: reduce) { .swap * { animation: none !important; } }
+</style>

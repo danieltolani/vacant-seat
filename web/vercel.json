@@ -1,6 +1,7 @@
 {
   "redirects": [
-    { "source": "/rsvp{/}?", "destination": "/exb", "permanent": false }
+    { "source": "/rsvp{/}?", "destination": "/exb", "permanent": false },
+    { "source": "/", "has": [{ "type": "host", "value": "admin.onevacantseat.com" }], "destination": "/control", "permanent": false }
   ],
   "crons": [
     { "path": "/api/rsvp/send?which=tomorrow", "schedule": "0 18 8 1 *" },

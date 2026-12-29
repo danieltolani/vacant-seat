@@ -1,0 +1,85 @@
+---
+// /screen: the TV at the venue. Follows the event clock by itself; nobody touches it. Figma: VACANT-SEAT 3414:121235.
+// Big digits: the time left in the task or the interlude. Small digits: the time left of the four hours.
+// /screen?run=rehearse follows the rehearsal clock. Click anywhere for full screen.
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <title>Screen · Vacant Seat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700&display=swap" rel="stylesheet" />
+  </head>
+  <body data-phase="load">
+    <main>
+      <h1><span class="the" data-the>The</span><span class="nm" data-nm>Vacant Seat</span></h1>
+      <div class="main" role="timer" data-main></div>
+      <p data-note></p>
+      <div class="bar"><i data-bar></i></div>
+      <footer><img src="/vacant-seat-logo.svg" alt="Vacant Seat" /><div class="all"><span>Time left</span><div data-all></div></div></footer>
+    </main>
+  </body>
+</html>
+
+<script>
+  import { CHALLENGES, hms, left, ms, type Now, type Run } from '../lib/show';
+  import { clock, stayAwake } from '../lib/show-client';
+  import { segments } from '../lib/segments';
+  import { handFrame, injectHandFrameCSS } from '../lib/handframe';
+
+  const run: Run = new URLSearchParams(location.search).get('run') === 'rehearse' ? 'rehearse' : 'live';
+  const $ = (k: string) => document.querySelector<HTMLElement>(`[data-${k}]`)!;
+  const main = segments($('main')), all = segments($('all'));
+  let shown = '';
+  injectHandFrameCSS();
+  const title = (t: string) => {
+    if (t === shown) return; shown = t;
+    const the = /^the /i.test(t); $('the').hidden = !the; $('nm').textContent = the ? t.slice(4) : t;
+    handFrame($('nm'), 3); if (the) handFrame($('the'), 5);
+  };
+  const paint = (s: Now, now: number) => {
+    document.body.dataset.phase = s.phase;
+    const note = (t: string) => { if ($('note').textContent !== t) $('note').textContent = t; };
+    const bar = (f: number) => { $('bar').style.width = `${Math.min(1, Math.max(0, f)) * 100}%`; };
+    title(s.phase === 'idle' || s.phase === 'done' ? 'One Vacant Seat' : s.phase === 'break' ? 'Interlude' : CHALLENGES[s.i]);
+    all(hms(left(s.total - s.overall)));
+    const task = s.taskEnd - s.taskStart;
+    if (s.phase === 'idle') { main(hms(s.total)); note(''); bar(0); }
+    else if (s.phase === 'warn') { main(ms(left(s.to - now))); note('Get ready'); bar((now - s.from) / (s.to - s.from)); }
+    else if (s.phase === 'held') { main(ms(task)); note('Starting soon'); bar(0); }
+    else if (s.phase === 'task') { main(ms(left(s.taskEnd - now))); note(''); bar((now - s.from) / task); }
+    else if (s.phase === 'break') { main(ms(left(s.hourEnd - now))); note(''); bar((now - s.from) / (s.to - s.from)); }
+    else { main('00:00:00'); note('Thank you for sitting with us'); bar(1); }
+  };
+  clock(run, { paint }).begin();
+  stayAwake();
+  document.addEventListener('click', () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); });
+  let hide = 0; document.addEventListener('mousemove', () => { document.body.style.cursor = ''; clearTimeout(hide); hide = window.setTimeout(() => (document.body.style.cursor = 'none'), 2000); });
+</script>
+
+<style>
+  /* laid out in a 1920 × 1080 frame: 1u is one design pixel, whatever size the TV is */
+  body { --u: min(100vw / 1920, 100vh / 1080); margin: 0; min-height: 100vh; display: grid; place-items: center; overflow: hidden; background: #070707; color: #fff; font-family: "Suisse Int'l", 'Suisse Intl', Inter, Arial, sans-serif; letter-spacing: -0.04em; }
+  main { position: relative; width: calc(1920 * var(--u)); height: calc(1080 * var(--u)); }
+  [hidden] { display: none !important; }
+  [data-phase='load'] main { visibility: hidden; }
+  h1 { position: absolute; inset: calc(120 * var(--u)) 0 auto; margin: 0; display: flex; flex-direction: column; align-items: center; gap: calc(14 * var(--u)); text-transform: uppercase; }
+  h1 span { --hf-ink: #fff !important; }
+  .the { padding: calc(6 * var(--u)) calc(9 * var(--u)); font-size: calc(31 * var(--u)); line-height: 1; }
+  .nm { padding: calc(8 * var(--u)) calc(20 * var(--u)); font-size: calc(68 * var(--u)); line-height: 1; white-space: nowrap; }
+  .main { position: absolute; left: 50%; top: calc(345 * var(--u)); height: calc(390 * var(--u)); transform: translateX(-50%); color: #ff0004; }
+  .main :global(svg), .all :global(svg) { display: block; height: 100%; width: auto; overflow: visible; fill: currentColor; }
+  [data-phase='idle'] .main, [data-phase='done'] .main { height: calc(330 * var(--u)); top: calc(375 * var(--u)); }
+  p { position: absolute; inset: calc(775 * var(--u)) 0 auto; margin: 0; text-align: center; font-size: calc(52 * var(--u)); font-weight: 700; line-height: 1; }
+  .bar { position: absolute; left: calc(232 * var(--u)); right: calc(232 * var(--u)); top: calc(868 * var(--u)); height: calc(8 * var(--u)); background: #2b2b2b; } .bar i { display: block; height: 100%; background: #ab5494; }
+  [data-phase='warn'] .bar i, [data-phase='break'] .bar i { background: #b6fd1c; } [data-phase='idle'] .bar, [data-phase='held'] .bar { visibility: hidden; }
+  footer { position: absolute; inset: auto calc(232 * var(--u)) calc(72 * var(--u)); display: flex; align-items: center; justify-content: space-between; }
+  footer img { height: calc(72 * var(--u)); filter: invert(1); }
+  .all { display: flex; align-items: center; gap: calc(24 * var(--u)); font-size: calc(30 * var(--u)); font-weight: 700; color: #fff; } .all > div { height: calc(64 * var(--u)); color: #ff0004; }
+  [data-phase='idle'] .all, [data-phase='done'] .all { visibility: hidden; }
+</style>
