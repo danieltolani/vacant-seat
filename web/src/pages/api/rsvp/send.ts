@@ -1,4 +1,4 @@
-// Scheduled emails: "Tomorrow" (evening of Fri 8 Jan) and "Today" (7am Sat 9 Jan), each in a participant and a guest version.
+// Scheduled emails: "Tomorrow" (evening of Fri 8 Jan) and "Today" (7am Sat 9 Jan), each in a participant, a guest and a livestream version.
 // Vercel Cron calls GET /api/rsvp/send?which=tomorrow|today (see vercel.json) with "Authorization: Bearer <CRON_SECRET>".
 // You can also run it by hand: same URL with header x-admin-key: <ADMIN_PASSWORD>.
 //   &dry=1    count who would get it, send nothing
@@ -9,7 +9,8 @@ import { env, json } from '../../../lib/rsvp-otp';
 import { capacity, seatState } from '../../../lib/rsvp-seats';
 import { guestList, guestTicket, participantTicket, personToken } from '../../../lib/people';
 import { FROM, teamAlert } from '../../../lib/alerts';
-import { todayGuestEmail, todayParticipantEmail, tomorrowGuestEmail, tomorrowParticipantEmail, type Mail } from '../../../lib/email/messages';
+import { todayGuestEmail, todayParticipantEmail, todayStreamEmail, tomorrowGuestEmail, tomorrowParticipantEmail, tomorrowStreamEmail, type Mail } from '../../../lib/email/messages';
+import { watchers } from '../../../lib/live';
 export const prerender = false;
 
 const PLAN: Record<string, string> = { tomorrow: '2027-01-08', today: '2027-01-09' }; // Lagos dates
@@ -56,15 +57,26 @@ export const GET: APIRoute = async ({ request, url }) => {
     }
   }
   const taken = new Set(participants.map((x) => x.to.toLowerCase()));
+  // who is watching online; if that can't be read, stop and say so instead of sending them to the venue
+  let online: Set<string>;
+  try { online = await watchers(); }
+  catch (e) {
+    console.error('[rsvp/send] watchers', (e as Error).message);
+    if (!dry) await teamAlert(`"${which}" emails did NOT go out`, ["We couldn't read who is watching the livestream, so nothing was sent.", `Run it again: /api/rsvp/send?which=${which} with the admin key.`]);
+    return json({ error: "Couldn't read the livestream list. Nothing was sent. Try again." }, 502);
+  }
   const guests: { to: string; mail: Mail }[] = [];
+  let streaming = 0;
   for (const [i, g] of (await guestList(key)).guests.entries()) {
     if (taken.has(g.email.toLowerCase())) continue;   // on a seat too: they get the participant version only
     const info = { ticket: guestTicket(i + 1), token: await personToken(g.email) };
-    guests.push({ to: g.email, mail: which === 'tomorrow' ? tomorrowGuestEmail(info) : todayGuestEmail(info) });
+    const stream = online.has(g.email.toLowerCase());
+    if (stream) streaming++;
+    guests.push({ to: g.email, mail: which === 'tomorrow' ? (stream ? tomorrowStreamEmail(info) : tomorrowGuestEmail(info)) : (stream ? todayStreamEmail(info) : todayGuestEmail(info)) });
   }
   const pick = (l: typeof participants) => (only ? l.filter((x) => x.to.toLowerCase() === only) : l);
   const P = pick(participants), G = pick(guests);
-  if (dry) return json({ which, participants: P.length, guests: G.length, dry: true });
+  if (dry) return json({ which, participants: P.length, guests: G.length, livestream: streaming, dry: true });
 
   const tag = `${which}-${only || 'all'}-${force ? Date.now() : PLAN[which]}`;
   const sentP = await batch(key, P, `p-${tag}`), sentG = await batch(key, G, `g-${tag}`);

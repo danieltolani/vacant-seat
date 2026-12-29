@@ -347,10 +347,12 @@ import VisitTracker from '../components/VisitTracker.astro';
           seat: [['Fair for everyone', 'We use it to make sure nobody signs up twice, so everyone gets the same chance at a seat.'],
                  ['A reminder before the day', 'We’ll send you a quick reminder. The names are drawn at the event, so make sure you’re there to hear yours.']],
           guest: [['Saving your spot', 'Your email is how we put you on the guest list.'],
-                  ['Just in case', 'If anything about the day changes, you’ll hear it from us first.']]
+                  ['Just in case', 'If anything about the day changes, you’ll hear it from us first.']],
+          stream: [['Sending you the link', 'We’ll email you the page where you can watch the livestream.'],
+                   ['A reminder before we start', 'We’ll remind you the day before and that morning, so you don’t miss it.']]
         };
         function openMw(from) {
-          var f = document.querySelector('.form.has-mode'), m = f && f.dataset.mode === 'guest' ? 'guest' : 'seat';
+          var f = document.querySelector('.form.has-mode'), m = f && f.dataset.mode === 'guest' ? (f.dataset.watch === 'stream' ? 'stream' : 'guest') : 'seat';
           mwList.innerHTML = mwText[m].map(function (t, i) { return '<li><span class="how-n">0' + (i + 1) + '</span><div><b>' + t[0] + '</b><p>' + t[1] + '</p></div></li>'; }).join('');
           mwFrom = from; clearTimeout(mwT); mw.hidden = false; void mw.offsetWidth; mw.classList.add('on');
           document.documentElement.classList.add('no-scroll'); mw.querySelector('.how-card').focus({ preventScroll: true });

@@ -27,6 +27,7 @@ import '../styles/global.css';
           <button class="tab" data-view="seats" type="button">On a seat</button>
           <button class="tab" data-view="guests" type="button">Guests</button>
           <span class="tdiv" aria-hidden="true"></span>
+          <button class="tab" data-view="live" type="button">Livestream</button>
           <button class="tab" data-view="analytics" type="button">Analytics</button>
         </div>
         <div class="top-r">
@@ -72,6 +73,14 @@ import '../styles/global.css';
       <p class="msg" role="status"></p>
       <section class="grid" aria-live="polite"></section>
       <section class="ana a-only" data-ana aria-live="polite"></section>
+      <section class="live-links" data-live>
+        <form class="panel" data-live-form novalidate>
+          <h3>Livestream links</h3>
+          <p>Paste the link for each place you're streaming. Everything you fill in shows as a button on <a href="/live" target="_blank" rel="noopener">onevacantseat.com/live</a>, which is the one link to share. Leave a box empty to keep that platform off the page.</p>
+          <div class="ll-rows" data-live-rows></div>
+          <div class="ll-foot"><button class="ll-add" type="button" data-live-add>Add another</button><button class="ll-save" type="submit">Save links</button><span class="ll-msg" role="status" data-live-msg></span></div>
+        </form>
+      </section>
     </main>
     <div class="scrim" data-scrim hidden></div>
     <aside class="drawer" data-drawer hidden aria-label="Visitor"></aside>
@@ -79,13 +88,13 @@ import '../styles/global.css';
     <script>
       type Person = { name: string; email: string; at: string };
       type Seat = { id: string; label: string; open: boolean; opensAt?: string; people: Person[] };
-      type Card = { kind: 'seat' | 'guest'; name: string; email: string; at: string; seat?: Seat; n: number; ticket: string };
+      type Card = { kind: 'seat' | 'guest'; name: string; email: string; at: string; seat?: Seat; n: number; ticket: string; stream?: boolean };
 
       const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
       const form = $<HTMLFormElement>('.login'), grid = $('.grid'), msg = $('.msg'), chips = $('[data-seats]'), q = $<HTMLInputElement>('[data-q]');
       let pass = sessionStorage.getItem('vs-admin') ?? '';
-      let seats: Seat[] = [], guests: { email: string; at: string }[] = [], cap = 10;
-      let view: 'all' | 'seats' | 'guests' | 'analytics' = 'all', seatFilter = '';
+      let seats: Seat[] = [], guests: { email: string; at: string; stream?: boolean }[] = [], cap = 10;
+      let view: 'all' | 'seats' | 'guests' | 'live' | 'analytics' = 'all', seatFilter = '';
       const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
       // Resend sends times like "2026-12-19 09:10:14.48+00" (a +00 offset browsers won't parse), so read the parts out; times are UTC
       const toDate = (s: string) => {
@@ -100,7 +109,7 @@ import '../styles/global.css';
       const cards = (): Card[] => {
         const s: Card[] = seats.flatMap((st) => st.people.map((p, i) => ({ kind: 'seat' as const, name: p.name, email: p.email, at: p.at, seat: st, n: i + 1,
           ticket: `${st.label.slice(-1)}${String(i + 1).padStart(2, '0')}-${p.name.toUpperCase()}` })));
-        const g: Card[] = guests.map((x, i) => ({ kind: 'guest' as const, name: x.email.split('@')[0], email: x.email, at: x.at, n: i + 1, ticket: `G${String(i + 1).padStart(4, '0')}` }));
+        const g: Card[] = guests.map((x, i) => ({ kind: 'guest' as const, name: x.email.split('@')[0], email: x.email, at: x.at, stream: x.stream, n: i + 1, ticket: `G${String(i + 1).padStart(4, '0')}` }));
         return [...s, ...g];
       };
 
@@ -116,10 +125,17 @@ import '../styles/global.css';
       const render = () => {
         const isA = view === 'analytics';
         document.body.classList.toggle('ana-on', isA);
+        document.body.classList.toggle('live-on', view === 'live');
         $('[data-h1]').textContent = isA ? 'Analytics' : 'Sign-ups';
         $('[data-sub]').textContent = isA ? 'Everyone who visits onevacantseat.com · Times in WAT (Lagos)' : 'One Vacant Seat EXB · Sat 9 Jan · Bali Recreational Centre';
         q.placeholder = !isA || aSub === 'signups' ? 'Search name or email' : 'Search email, city or visitor ID';
         if (isA) { msg.textContent = ''; renderA(); $('.band').classList.add('in'); return; }
+        if (view === 'live') {
+          const n = guests.filter((g) => g.stream).length;
+          $('[data-h1]').textContent = 'Livestream';
+          $('[data-sub]').textContent = `${n} ${n === 1 ? 'person has' : 'people have'} signed up to watch online`;
+          msg.textContent = ''; $('.band').classList.add('in'); return;
+        }
         const term = q.value.trim().toLowerCase();
         let list = cards();
         if (view === 'seats') list = list.filter((c) => c.kind === 'seat');
@@ -146,7 +162,7 @@ import '../styles/global.css';
               <span class="av" style="--c:${c.kind === 'seat' ? tint[c.seat!.id] ?? '#0d0d0d' : '#0d0d0d'}">${esc(initials(c.name))}</span>
               <h3>${esc(c.kind === 'seat' ? c.name : c.email.split('@')[0])}</h3>
               <p class="role">${c.kind === 'seat' ? `${esc(c.seat!.label)} · #${c.n} on the list` : `Guest #${c.n}`}</p>
-              <span class="tag ${c.kind}">${c.kind === 'seat' ? 'Wants to sit' : 'Watching'}</span>
+              <span class="tag ${c.stream ? 'stream' : c.kind}">${c.kind === 'seat' ? 'Wants to sit' : c.stream ? 'Livestream' : 'Coming to watch'}</span>
             </div>
             <div class="info">
               <a href="mailto:${esc(c.email)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>${esc(c.email)}</a>
@@ -313,6 +329,43 @@ import '../styles/global.css';
         catch (err) { msg.textContent = (err as Error).message; }
         finally { document.body.classList.remove('busy'); }
       };
+      // ---------- Livestream links (saved with /api/rsvp/live, shown on /live) ----------
+      const PLATFORMS = ['YouTube', 'Instagram', 'TikTok', 'Facebook', 'X'];
+      const rowsEl = $('[data-live-rows]'), liveMsg = $('[data-live-msg]');
+      const addRow = (name = '', url = '', fixed = false) => {
+        const row = document.createElement('div'); row.className = 'll-row';
+        row.innerHTML = `<input data-n aria-label="Platform" placeholder="Platform name" maxlength="24" value="${esc(name)}" ${fixed ? 'readonly tabindex="-1"' : ''} /><input data-u type="url" inputmode="url" aria-label="Link${name ? ` for ${esc(name)}` : ''}" placeholder="https://" value="${esc(url)}" />`;
+        rowsEl.append(row);
+      };
+      const drawLinks = (links: { name: string; url: string }[]) => {
+        rowsEl.innerHTML = '';
+        PLATFORMS.forEach((p) => addRow(p, links.find((l) => l.name === p)?.url ?? '', true));
+        links.filter((l) => !PLATFORMS.includes(l.name)).forEach((l) => addRow(l.name, l.url));
+      };
+      let liveLoaded = false;
+      const liveApi = async (method: string, body?: unknown) => {
+        const r = await fetch('/api/rsvp/live', { method, headers: { 'content-type': 'application/json', 'x-admin-key': pass }, body: body ? JSON.stringify(body) : undefined });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || 'Something went wrong. Try again.');
+        return j;
+      };
+      const saveBtn = $<HTMLButtonElement>('.ll-save');
+      const loadLinks = async () => {
+        // no saving until the current links are in, so a failed load can never wipe them
+        saveBtn.disabled = true; liveMsg.textContent = 'Loading…';
+        try { const j = await liveApi('GET'); drawLinks(j.links); liveLoaded = true; saveBtn.disabled = !j.on; liveMsg.textContent = j.on ? '' : 'Connect Upstash for Redis in Vercel → Storage first.'; }
+        catch (e) { liveLoaded = false; liveMsg.textContent = (e as Error).message; }
+      };
+      $<HTMLFormElement>('[data-live-form]').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (saveBtn.disabled) return;
+        const links = [...rowsEl.querySelectorAll('.ll-row')].map((r) => ({ name: r.querySelector<HTMLInputElement>('[data-n]')!.value, url: r.querySelector<HTMLInputElement>('[data-u]')!.value }));
+        saveBtn.disabled = true; liveMsg.textContent = 'Saving…';
+        try { drawLinks((await liveApi('POST', { links })).links); liveMsg.textContent = 'Saved. The page updates in under a minute.'; }
+        catch (err) { liveMsg.textContent = (err as Error).message; }
+        finally { saveBtn.disabled = false; }
+      });
+
       const take = (j: any) => { seats = j.seats ?? []; guests = j.guests ?? guests; cap = j.capacity ?? cap; };
       const load = async () => {
         msg.textContent = 'Loading…';
@@ -325,14 +378,15 @@ import '../styles/global.css';
       document.addEventListener('click', async (e) => {
         const t = (e.target as HTMLElement).closest<HTMLElement>('button');
         if (!t) return;
-        if (t.dataset.view) { view = t.dataset.view as any; document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b === t)); if (view === 'guests') seatFilter = ''; render(); if (view === 'analytics' && !A) loadA(); }
+        if (t.dataset.view) { view = t.dataset.view as any; document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b === t)); if (view === 'guests') seatFilter = ''; render(); if (view === 'analytics' && !A) loadA(); if (view === 'live' && !liveLoaded) loadLinks(); }
+        else if (t.dataset.liveAdd !== undefined) { if (rowsEl.children.length < 8) addRow(); else liveMsg.textContent = 'Eight is the most the page can hold.'; }
         else if (t.dataset.asub) { aSub = t.dataset.asub as any; aLimit = 50; render(); }
         else if (t.dataset.r) { aRange = t.dataset.r; aLimit = 50; document.querySelectorAll<HTMLElement>('[data-r]').forEach((b) => b.classList.toggle('on', b === t)); loadA(); }
         else if (t.dataset.more !== undefined) { aLimit += 50; render(); }
         else if (t.dataset.vid) openVisitor(t.dataset.vid);
         else if (t.dataset.close !== undefined) closeVisitor();
         else if (t.dataset.seat !== undefined) { seatFilter = t.dataset.seat; render(); }
-        else if (t.dataset.refresh !== undefined) { load(); if (view === 'analytics') loadA(); }
+        else if (t.dataset.refresh !== undefined) { load(); if (view === 'analytics') loadA(); if (view === 'live') loadLinks(); }
         else if (t.dataset.remove) {
           if (!confirm(`Take ${t.dataset.label} (${t.dataset.remove}) off Seat ${t.dataset.from!.toUpperCase()}? Their spot opens up for someone else. They won't be emailed.`)) return;
           await remove({ seat: t.dataset.from, email: t.dataset.remove }, 'Removing…');
@@ -363,7 +417,7 @@ import '../styles/global.css';
         else if (t.dataset.csv !== undefined && view === 'analytics') csvA();
         else if (t.dataset.csv !== undefined) {
           const rows = [['type', 'seat', 'position', 'nickname', 'email', 'ticket', 'signed_up'],
-            ...cards().map((c) => [c.kind === 'seat' ? 'sit' : 'guest', c.seat?.label ?? '', String(c.n), c.kind === 'seat' ? c.name : '', c.email, c.ticket, c.at])];
+            ...cards().map((c) => [c.kind === 'seat' ? 'sit' : c.stream ? 'livestream' : 'guest', c.seat?.label ?? '', String(c.n), c.kind === 'seat' ? c.name : '', c.email, c.ticket, c.at])];
           const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
           Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: 'vacant-seat-signups.csv' }).click();
         }
@@ -382,6 +436,7 @@ import '../styles/global.css';
   .brand img { display: block; width: 70px; height: auto; filter: invert(1); }
   .tabs { display: flex; gap: 4px; margin: 0 auto; }
   .tab { padding: 10px 18px; border: 0; border-radius: 999px; background: transparent; color: #9aa19e; font-weight: 500; }
+  .tab { flex: none; white-space: nowrap; }   /* phones: the row scrolls sideways instead of squeezing the words */
   .tab:hover { color: #f2f2f0; }
   .tab.on { background: #222a27; color: #fff; }
   .top-r { display: flex; gap: 8px; }
@@ -447,6 +502,23 @@ import '../styles/global.css';
   .login input { padding: 12px 14px; border: 1px solid #d6d6d3; border-radius: 12px; font: inherit; }
   .login button { padding: 12px; border: 0; border-radius: 999px; background: #0d0d0d; color: #fff; font-weight: 600; }
 
+
+  .tag.stream { background: #e3f1fb; color: #14598a; }
+
+  /* ---------- Livestream tab ---------- */
+  body:not(.live-on) .live-links, body.live-on .grid, body.live-on .bar, body.live-on .head .pill { display: none !important; }
+  .live-links .panel { max-width: 720px; }
+  .live-links p { margin: 0; color: #4a4f4d; } .live-links a { color: inherit; font-weight: 600; }
+  .ll-rows { display: flex; flex-direction: column; gap: 10px; }
+  .ll-row { display: grid; grid-template-columns: 150px 1fr; gap: 10px; }
+  .ll-row input { min-width: 0; box-sizing: border-box; height: 44px; padding: 0 14px; border: 1px solid #d6d6d3; border-radius: 12px; background: #fff; color: #0d0d0d; font: inherit; }
+  .ll-row input[readonly] { border-color: transparent; padding-left: 0; font-weight: 600; outline: 0; }
+  .ll-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .ll-foot button { height: 42px; padding: 0 20px; border-radius: 999px; font-weight: 600; }
+  .ll-add { border: 1px solid #d6d6d3; background: #fff; color: #0d0d0d; }
+  .ll-save { border: 0; background: #0d0d0d; color: #fff; } .ll-save:disabled { background: #d9dcdb; color: #7d8280; }
+  .ll-msg { color: #4a4f4d; font-size: 13px; }
+  @media (max-width: 600px) { .ll-row { grid-template-columns: 96px 1fr; } .ll-row input { font-size: 16px; } }
 
   /* ---------- Analytics tab ---------- */
   .tdiv { width: 1px; height: 20px; margin: 0 6px; background: rgba(255,255,255,.14); align-self: center; }

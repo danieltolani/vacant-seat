@@ -164,3 +164,44 @@ export function todayGuestEmail(g: GuestInfo): Mail {
   const text = `It's today.\n${body}\n\nTicket: ${g.ticket}\n\nHow to find us: ${EVENT.venueFull}\n${LINKS.maps}` + textFooter(u.page);
   return { subject, html, text, headers: u.headers };
 }
+
+// ---------- Livestream (guests who picked "Join livestream"): 03s, 04c, 05c ----------
+// No ticket and no map: they aren't coming to the venue. Every link goes to /live, which always has the current streams.
+
+const watchBtn: Btn = { label: 'Watch the livestream', href: LINKS.live() };
+const streamCalendarBtn: Btn = { label: 'Add to calendar', href: LINKS.streamCalendar(), style: 'outline', arrow: false };
+
+function streamEmail(g: GuestInfo, m: { subject: string; preheader: string; tag: string; headline: string; body: string; buttons: Btn[]; friend?: boolean }): Mail {
+  const u = unsubscribe(g.token);
+  const html = renderEmail({
+    title: m.subject,
+    preheader: m.preheader,
+    hero: { tag: m.tag, headline: m.headline, body: m.body },
+    notes: [
+      { label: 'Where to watch', text: 'All our streams are on one page. If one of them has trouble, you can switch to another from there.', buttons: m.buttons },
+      ...(m.friend ? [{ label: 'Tell a friend', text: 'Anyone can watch. Just send them onevacantseat.com/live' }] : []),
+    ],
+    unsubscribeUrl: u.page,
+  });
+  const text = `${m.headline.replace(/\n/g, ' ')}\n${m.body}\n\nWatch here: ${LINKS.live()}` + textFooter(u.page);
+  return { subject: m.subject, html, text, headers: u.headers };
+}
+
+export const streamListEmail = (g: GuestInfo) => streamEmail(g, {
+  subject: "You're on the livestream list", preheader: 'Here is where to watch on Saturday 9 January.',
+  tag: 'Livestream', headline: "You're on the\nlivestream list.",
+  body: "We start at 11am Nigerian time on Saturday 9 January. The link below is where you'll watch. The streams get added closer to the day, and we'll email you a reminder.",
+  buttons: [{ ...watchBtn, label: 'Open the stream page' }, streamCalendarBtn], friend: true,
+});
+
+export const tomorrowStreamEmail = (g: GuestInfo) => streamEmail(g, {
+  subject: "Tomorrow: we're live from 11am", preheader: 'Your link to watch is inside.',
+  tag: 'Tomorrow', headline: "We're live\ntomorrow.", body: 'We start at 11am Nigerian time. Open the link below when you want to join.',
+  buttons: [watchBtn, streamCalendarBtn],
+});
+
+export const todayStreamEmail = (g: GuestInfo) => streamEmail(g, {
+  subject: "Today: we're live from 11am", preheader: 'Your link to watch is inside.',
+  tag: 'Today', headline: "It's today.", body: 'We start at 11am Nigerian time, and you can join at any point before 6pm.',
+  buttons: [watchBtn], friend: true,
+});

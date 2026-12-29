@@ -6,8 +6,18 @@
 import type { APIRoute } from 'astro';
 import { env, json } from '../../../lib/rsvp-otp';
 import { capacity, seatState, setSeat } from '../../../lib/rsvp-seats';
+import { setWatching, watchers } from '../../../lib/live';
 import { dropSeatCache, guestList, guestSegment, resendSend } from '../../../lib/people';
 export const prerender = false;
+
+// the guest list, each person marked with whether they're watching online
+async function guestsNow(key: string) {
+  const [gl, online] = await Promise.all([
+    guestList(key).catch(() => ({ guests: [] as { email: string; at: string }[] })),
+    watchers().catch(() => new Set<string>()),
+  ]);
+  return gl.guests.map((g) => ({ ...g, stream: online.has(g.email.toLowerCase()) }));
+}
 
 function guard(request: Request) {
   const pass = env('ADMIN_PASSWORD'), key = env('RESEND_API_KEY');
@@ -19,8 +29,8 @@ function guard(request: Request) {
 export const GET: APIRoute = async ({ request }) => {
   const g = guard(request); if (g.error) return g.error;
   try {
-    const [seats, gl] = await Promise.all([seatState(g.key!), guestList(g.key!).catch(() => ({ guests: [] as { email: string; at: string }[] }))]);
-    return json({ capacity: capacity(), seats, guests: gl.guests });
+    const [seats, guests] = await Promise.all([seatState(g.key!), guestsNow(g.key!)]);
+    return json({ capacity: capacity(), seats, guests });
   }
   catch (e) { console.error('[rsvp/admin]', (e as Error).message); return json({ error: "Couldn't load seats." }, 502); }
 };
@@ -59,7 +69,8 @@ export const DELETE: APIRoute = async ({ request }) => {
       if (jobs.length > 1) await wait(550);
     }
     dropSeatCache();
-    const [seats, gl] = await Promise.all([seatState(key), guestList(key).catch(() => ({ guests: [] as { email: string; at: string }[] }))]);
-    return json({ ok: true, removed, failed: jobs.length - removed, capacity: capacity(), seats, guests: gl.guests });
+    if (b.guest && removed) await setWatching(String(b.guest), false).catch(() => {});
+    const [seats, guests] = await Promise.all([seatState(key), guestsNow(key)]);
+    return json({ ok: true, removed, failed: jobs.length - removed, capacity: capacity(), seats, guests });
   } catch (e) { console.error('[rsvp/admin]', (e as Error).message); return json({ error: "Couldn't remove them. Try again." }, 502); }
 };
