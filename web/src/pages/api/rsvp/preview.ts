@@ -1,4 +1,4 @@
-// GET /api/rsvp/preview?key=<ADMIN_PASSWORD>&mail=01|02|03|04a|04b|05a|05b → that email with sample data, in the browser.
+// GET /api/rsvp/preview?key=<ADMIN_PASSWORD>&mail=01|02|03|03s|04a|04b|04c|05a|05b|05c → that email with sample data, in the browser.
 import type { APIRoute } from 'astro';
 import { env } from '../../../lib/rsvp-otp';
 import * as M from '../../../lib/email/messages';
@@ -13,6 +13,7 @@ export const GET: APIRoute = async ({ url }) => {
     '01': () => M.otpEmail('482913', Date.now() + 15 * 60_000),
     '02': () => M.youreInEmail(p), '03': () => M.guestListEmail(g),
     '04a': () => M.tomorrowParticipantEmail(p), '04b': () => M.tomorrowGuestEmail(g),
+    '03s': () => M.streamListEmail(g), '04c': () => M.tomorrowStreamEmail(g), '05c': () => M.todayStreamEmail(g),
     '05a': () => M.todayParticipantEmail(p), '05b': () => M.todayGuestEmail(g),
   };
   const pick = all[url.searchParams.get('mail') ?? ''];

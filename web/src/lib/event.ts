@@ -24,6 +24,14 @@ export const LINKS = {
     `&dates=${EVENT.startUtc}/${EVENT.endUtc}` +
     `&location=${encodeURIComponent(EVENT.venueFull)}` +
     `&details=${encodeURIComponent('Show your ticket email at the gate. ' + SITE())}`,
+  // people watching online: the page with every platform's link (lib/live.ts), and a calendar entry that points to it
+  live: () => `${SITE()}/live`,
+  streamCalendar: () =>
+    'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+    `&text=${encodeURIComponent(`${EVENT.name} (livestream)`)}` +
+    `&dates=${EVENT.startUtc}/${EVENT.endUtc}` +
+    `&location=${encodeURIComponent(`${SITE()}/live`)}` +
+    `&details=${encodeURIComponent(`Watch here: ${SITE()}/live`)}`,
   whatsapp: () => env('WHATSAPP_GROUP_URL') || `${SITE()}/rsvp`,
   x: 'https://x.com/onevacantseat',
   instagram: 'https://www.instagram.com/onevacantseat/',

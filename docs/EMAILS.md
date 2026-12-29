@@ -7,15 +7,18 @@ All the emails for One Vacant Seat EXB 2027 come from one template, built from t
 | 01 | Your OTP | Anyone who taps Get code on /rsvp | Straight away |
 | 02 | You're in | Participants (on a seat) | Straight after they confirm |
 | 03 | You're on the guest list | Guests (watching only) | Straight after they sign up |
+| 03s | You're on the livestream list | Guests who picked "Join livestream" | Straight after they sign up |
 | 04a | Tomorrow (participants) | Everyone on a seat | Fri 8 Jan, 7pm Lagos |
 | 04b | Tomorrow (guests) | Everyone on the guest list | Fri 8 Jan, 7pm Lagos |
+| 04c | Tomorrow (livestream) | Guests watching online | Fri 8 Jan, 7pm Lagos |
 | 05a | Today (participants) | Everyone on a seat | Sat 9 Jan, 7am Lagos |
 | 05b | Today (guests) | Everyone on the guest list | Sat 9 Jan, 7am Lagos |
+| 05c | Today (livestream) | Guests watching online | Sat 9 Jan, 7am Lagos |
 
 Code: `web/src/lib/email/template.ts` (layout) and `web/src/lib/email/messages.ts` (the words).
 Images the emails load: `web/public/email/`.
 
-To see any email in the browser after deploy: `/api/rsvp/preview?key=<ADMIN_PASSWORD>` (pick 01 to 05b).
+To see any email in the browser after deploy: `/api/rsvp/preview?key=<ADMIN_PASSWORD>` (pick 01 to 05c).
 
 ## Pages the emails link to
 
@@ -25,6 +28,12 @@ To see any email in the browser after deploy: `/api/rsvp/preview?key=<ADMIN_PASS
 - `/api/rsvp/seat-row.png?t=…`: the live chair row in email 02. It's drawn again every time the email is opened.
 
 `t` is a per-person code (a signature of their email). It can't be guessed and doesn't show the address.
+
+## The livestream
+
+`onevacantseat.com/live` is the one link to share. It shows a button for each platform, saved in `/admin` → Livestream (no deploy needed). Until there are links it says when the stream starts.
+Who picked "Join livestream" is kept in the Upstash database that also counts visits (`web/src/lib/live.ts`). The `Guests` tab of the Sheet gets it as a fourth column: Livestream or In person.
+Vercel previews share the live site's lists and links if they share its environment variables, so clean up after testing there.
 
 ## Team alerts and the Google Sheet
 

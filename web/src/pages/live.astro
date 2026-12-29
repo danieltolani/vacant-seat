@@ -1,0 +1,53 @@
+---
+// onevacantseat.com/live: the one link to share for the livestream. It shows a button per platform, added in
+// /admin → Livestream. Before there are any, it says when the stream starts, so the link can go out early.
+import Action from '../layouts/Action.astro';
+import { linksForPage } from '../lib/live';
+import { LINKS } from '../lib/event';
+export const prerender = false;
+
+const found = await linksForPage();   // null: couldn't read them, and this server hasn't seen any yet
+const links = found ?? [];
+// kept at Vercel's edge for a few seconds, so a crowd opening it at once doesn't hit the database each time
+Astro.response.headers.set('Cache-Control', found ? 'public, max-age=0, s-maxage=15, stale-while-revalidate=30' : 'no-store');
+const share = 'https://res.cloudinary.com/a9rj2ssy/image/upload/c_fill,w_1200,h_630,q_auto:good/v1798373998/open-graph/vacantseat-exb-flyer-og.jpg';
+const about = 'Four people try to stay seated for four hours. Watch it live on Saturday 9 January, from 11am Nigerian time.';
+---
+<Action title="Watch the livestream">
+  <Fragment slot="head">
+    <meta name="description" content={about} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://onevacantseat.com/live" />
+    <meta property="og:title" content="One Vacant Seat · Watch the livestream" />
+    <meta property="og:description" content={about} />
+    <meta property="og:image" content={share} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </Fragment>
+  <section class="card">
+    <div class="tag"><span>Livestream</span></div>
+    <h1>Watch One Vacant Seat live</h1>
+    {links.length ? (<>
+      <p>We start at 11am Nigerian time on Saturday 9 January. Pick wherever you like to watch.</p>
+      <div class="btns">
+        {links.map((l) => <a class="btn" href={l.url} target="_blank" rel="noopener">{l.name} ↗</a>)}
+      </div>
+    </>) : (<>
+      <p>{found ? 'We start at 11am Nigerian time on Saturday 9 January. The links to watch will show up right here, so keep this page handy.'
+        : 'We couldn’t load the links just now. This page will try again by itself in a few seconds.'}</p>
+      <div class="btns">
+        <a class="btn" href={LINKS.streamCalendar()} target="_blank" rel="noopener">Add to calendar</a>
+        <a class="btn outline" href={LINKS.instagram} target="_blank" rel="noopener">Follow on Instagram ↗</a>
+      </div>
+    </>)}
+    <p class="small">In Abuja that day? <a href="/exb#rsvp">Come and watch in person</a>. It’s free.</p>
+  </section>
+  {!links.length && <script is:inline define:vars={{ every: found ? 60000 : 8000 }}>
+    // still waiting for the links: look again, only while the page is being looked at
+    setInterval(function () { if (!document.hidden) location.reload(); }, every);
+  </script>}
+</Action>
+<style>
+  .small a { color: inherit; }
+</style>

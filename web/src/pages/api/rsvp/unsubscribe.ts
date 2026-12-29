@@ -4,6 +4,7 @@
 import type { APIRoute } from 'astro';
 import { env, json } from '../../../lib/rsvp-otp';
 import { dropSeatCache, findGuest, findParticipant, resendSend } from '../../../lib/people';
+import { setWatching } from '../../../lib/live';
 import { teamAlert } from '../../../lib/alerts';
 import { lagosNow, logRow } from '../../../lib/sheets';
 export const prerender = false;
@@ -21,6 +22,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     const r = await resendSend('PATCH', `/contacts/${encodeURIComponent(email)}`, key, { unsubscribed: true });
     if (!r.ok) { console.error('[rsvp/unsubscribe] Resend', r.status, await r.text().catch(() => '')); return json({ error: "Couldn't unsubscribe. Try again." }, 502); }
     dropSeatCache();
+    await setWatching(email, false).catch(() => {});
     const who = p ? `${p.name}, ${p.seat.label}` : `guest ${g!.ticket}`;
     await Promise.all([
       teamAlert(`Unsubscribed: ${who}`, [`Email: ${email}`, p ? `Their spot on ${p.seat.label} is now open.` : 'Guest list.', `Time (Lagos): ${lagosNow()}`]),
