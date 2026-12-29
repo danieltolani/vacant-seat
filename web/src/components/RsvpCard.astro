@@ -62,7 +62,7 @@ const seats = [
           <fieldset class="consent guest-only">
             <legend>How do you want to watch?</legend>
             <div class="choices">
-              <label class="choice"><input type="radio" name="watch" value="live" checked /><span class="dot" aria-hidden="true"></span>Watch live</label>
+              <label class="choice"><input type="radio" name="watch" value="live" checked /><span class="dot" aria-hidden="true"></span>Join live</label>
               <label class="choice"><input type="radio" name="watch" value="stream" /><span class="dot" aria-hidden="true"></span>Join livestream</label>
             </div>
           </fieldset>
@@ -293,7 +293,7 @@ const seats = [
   // things coming in settle fast-then-long (cubic-bezier(0,0,0,1)); exits are shorter than entries; fades are linear.
   // The card keeps its width; only its height glides to the new form, and the parts that change fade.
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // "Come to watch" has its own choice: "Watch live" (in Abuja, the default) or "Join livestream"
+  // "Come to watch" has its own choice: "Join live" (in Abuja, the default) or "Join livestream"
   const watchIn = [...document.querySelectorAll<HTMLInputElement>('.form input[name="watch"]')];
   const watch = () => watchIn.find((r) => r.checked)?.value ?? 'live';
   const guestLabel = () => (watch() === 'stream' ? 'Send me the link' : 'Join the guest list');
